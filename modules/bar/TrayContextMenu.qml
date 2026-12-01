@@ -31,6 +31,18 @@ PopupWindow {
 
     readonly property int outerPadding: Appearance.px(15)
     readonly property int contentWidth: Appearance.px(280)
+    // This menu is a small standalone PopupWindow. Keep its shadow inside the
+    // fixed padding instead of clipping the much larger global bar shadow.
+    readonly property int menuShadowOffsetY: Math.round(
+        Math.max(-3, Math.min(3, ShellSettings.shadowOffsetY))
+            * Appearance.scale)
+    readonly property int menuShadowBlurRadius: Math.max(1, Math.min(
+        Math.round(ShellSettings.shadowBlurRadius
+            * Appearance.scale * 0.3),
+        outerPadding - Math.abs(menuShadowOffsetY)
+            - Math.max(1, Math.round(2 * Appearance.scale))))
+    readonly property real menuShadowOpacity:
+        Math.min(ShellSettings.shadowOpacity, 0.45)
 
     color: "transparent"
     visible: false
@@ -234,16 +246,12 @@ PopupWindow {
             layer.enabled: ShellSettings.shadowEnabled
             layer.effect: MultiEffect {
                 shadowEnabled: ShellSettings.shadowEnabled
-                shadowBlur: 1
-                blurMax: Math.max(1, Math.round(
-                    ShellSettings.shadowBlurRadius
-                        * Appearance.scale))
+                shadowBlur: 1.3
+                blurMax: root.menuShadowBlurRadius
                 shadowColor: Appearance.withAlpha(
                     Appearance.barShadow,
-                    ShellSettings.shadowOpacity)
-                shadowVerticalOffset: Math.round(
-                    ShellSettings.shadowOffsetY
-                        * Appearance.scale)
+                    root.menuShadowOpacity)
+                shadowVerticalOffset: root.menuShadowOffsetY
             }
 
             MouseArea {
