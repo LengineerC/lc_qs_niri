@@ -28,6 +28,9 @@ Item {
 
         anchors.fill: parent
         antialiasing: true
+        // Match the clock digits: render into a QImage so redraws cannot
+        // expose an intermediate framebuffer while the ring animates.
+        renderTarget: Canvas.Image
         readonly property color trackColor:
             Appearance.withAlpha(Appearance.barSubtext, 0.24)
         readonly property color progressColor: root.warning
