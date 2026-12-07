@@ -61,6 +61,13 @@ Singleton {
     property bool showCpuUsage: true
     property bool showMemoryUsage: true
     property bool showCpuTemperature: false
+    property bool dockEnabled: false
+    property string dockPosition: "bottom"
+    property int dockIconSize: 42
+    property real dockMagnification: 1.28
+    property bool dockMagnificationEnabled: true
+    property bool dockShowRunning: true
+    property var dockPinnedApps: []
     property var pinnedTrayItemIds: []
     property var trayItemOrderKeys: []
     property string userAvatarPath: ""
@@ -137,6 +144,42 @@ Singleton {
                 break;
         }
         return result;
+    }
+
+    function sanitizedDockPinnedApps(value) {
+        const result = [];
+        if (!Array.isArray(value))
+            return result;
+        for (const entry of value) {
+            const id = String(entry ?? "").trim().slice(0, 512);
+            if (id && result.indexOf(id) < 0)
+                result.push(id);
+            if (result.length >= 64)
+                break;
+        }
+        return result;
+    }
+
+    function setDockPinned(pinned, id) {
+        const appId = String(id ?? "").trim();
+        if (!appId)
+            return;
+        const next = sanitizedDockPinnedApps(dockPinnedApps);
+        const index = next.indexOf(appId);
+        if (pinned && index < 0)
+            next.push(appId);
+        else if (!pinned && index >= 0)
+            next.splice(index, 1);
+        dockPinnedApps = next;
+    }
+
+    function moveDockPinned(source, target) {
+        const next = sanitizedDockPinnedApps(dockPinnedApps);
+        if (source < 0 || source >= next.length || target < 0
+                || target >= next.length || source === target)
+            return;
+        next.splice(target, 0, next.splice(source, 1)[0]);
+        dockPinnedApps = next;
     }
 
     function trayItemId(item) {
@@ -328,7 +371,7 @@ Singleton {
             return;
 
         settingsStorage.setText(JSON.stringify({
-            version: 29,
+            version: 30,
             showActiveWindowIcon: showActiveWindowIcon,
             showEmptyWorkspaces: showEmptyWorkspaces,
             workspaceIndicatorStyle: workspaceIndicatorStyle,
@@ -369,6 +412,13 @@ Singleton {
             showCpuUsage: showCpuUsage,
             showMemoryUsage: showMemoryUsage,
             showCpuTemperature: showCpuTemperature,
+            dockEnabled: dockEnabled,
+            dockPosition: dockPosition,
+            dockIconSize: dockIconSize,
+            dockMagnification: dockMagnification,
+            dockMagnificationEnabled: dockMagnificationEnabled,
+            dockShowRunning: dockShowRunning,
+            dockPinnedApps: dockPinnedApps,
             pinnedTrayItemIds: pinnedTrayItemIds,
             trayItemOrderKeys: trayItemOrderKeys,
             userAvatarPath: userAvatarPath,
@@ -384,7 +434,7 @@ Singleton {
         let needsMigration = false;
         try {
             const state = JSON.parse(data);
-            if (state.version !== 29)
+            if (state.version !== 30)
                 needsMigration = true;
             if (typeof state.showActiveWindowIcon === "boolean")
                 showActiveWindowIcon = state.showActiveWindowIcon;
@@ -568,6 +618,42 @@ Singleton {
                 showCpuTemperature = state.showCpuTemperature;
             else
                 needsMigration = true;
+            if (typeof state.dockEnabled === "boolean")
+                dockEnabled = state.dockEnabled;
+            else
+                needsMigration = true;
+            if (["top", "bottom", "left", "right"].indexOf(
+                    state.dockPosition) >= 0) {
+                dockPosition = state.dockPosition;
+            } else {
+                needsMigration = true;
+            }
+            if (state.dockIconSize !== undefined)
+                dockIconSize = Math.round(clamped(state.dockIconSize, 28, 64));
+            else
+                needsMigration = true;
+            if (state.dockMagnification !== undefined)
+                dockMagnification = clamped(state.dockMagnification, 1, 1.8);
+            else
+                needsMigration = true;
+            if (typeof state.dockMagnificationEnabled === "boolean")
+                dockMagnificationEnabled = state.dockMagnificationEnabled;
+            else
+                needsMigration = true;
+            if (typeof state.dockShowRunning === "boolean")
+                dockShowRunning = state.dockShowRunning;
+            else
+                needsMigration = true;
+            if (Array.isArray(state.dockPinnedApps)) {
+                dockPinnedApps = sanitizedDockPinnedApps(state.dockPinnedApps);
+                if (JSON.stringify(state.dockPinnedApps)
+                        !== JSON.stringify(dockPinnedApps)) {
+                    needsMigration = true;
+                }
+            } else {
+                dockPinnedApps = [];
+                needsMigration = true;
+            }
             if (Array.isArray(state.pinnedTrayItemIds)) {
                 const sanitizedIds = sanitizedTrayItemIds(
                     state.pinnedTrayItemIds);
@@ -673,6 +759,13 @@ Singleton {
         showCpuUsage = true;
         showMemoryUsage = true;
         showCpuTemperature = false;
+        dockEnabled = false;
+        dockPosition = "bottom";
+        dockIconSize = 42;
+        dockMagnification = 1.28;
+        dockMagnificationEnabled = true;
+        dockShowRunning = true;
+        dockPinnedApps = [];
         pinnedTrayItemIds = [];
         trayItemOrderKeys = [];
         userAvatarPath = "";
@@ -727,6 +820,13 @@ Singleton {
     onShowCpuUsageChanged: scheduleSave()
     onShowMemoryUsageChanged: scheduleSave()
     onShowCpuTemperatureChanged: scheduleSave()
+    onDockEnabledChanged: scheduleSave()
+    onDockPositionChanged: scheduleSave()
+    onDockIconSizeChanged: scheduleSave()
+    onDockMagnificationChanged: scheduleSave()
+    onDockMagnificationEnabledChanged: scheduleSave()
+    onDockShowRunningChanged: scheduleSave()
+    onDockPinnedAppsChanged: scheduleSave()
     onPinnedTrayItemIdsChanged: scheduleSave()
     onTrayItemOrderKeysChanged: scheduleSave()
     onUserAvatarPathChanged: scheduleSave()
@@ -816,6 +916,14 @@ Singleton {
 
         function setTrayItemPinned(itemId: string, pinned: bool): void {
             root.setTrayItemPinned(itemId, pinned);
+        }
+
+        function setDockPinned(appId: string, pinned: bool): void {
+            root.setDockPinned(pinned, appId);
+        }
+
+        function moveDockPinned(source: int, target: int): void {
+            root.moveDockPinned(source, target);
         }
 
         function setFontWeight(weight: int): void {
@@ -920,6 +1028,13 @@ Singleton {
                 showCpuUsage: root.showCpuUsage,
                 showMemoryUsage: root.showMemoryUsage,
                 showCpuTemperature: root.showCpuTemperature,
+                dockEnabled: root.dockEnabled,
+                dockPosition: root.dockPosition,
+                dockIconSize: root.dockIconSize,
+                dockMagnification: root.dockMagnification,
+                dockMagnificationEnabled: root.dockMagnificationEnabled,
+                dockShowRunning: root.dockShowRunning,
+                dockPinnedApps: root.dockPinnedApps,
                 pinnedTrayItemIds: root.pinnedTrayItemIds,
                 trayItemOrderKeys: root.trayItemOrderKeys,
                 userAvatarPath: root.userAvatarPath,

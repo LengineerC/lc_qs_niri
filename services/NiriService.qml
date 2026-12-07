@@ -78,6 +78,15 @@ Singleton {
         return result;
     }
 
+    function closeWindow(windowId) {
+        const result = backend.closeWindow(windowId);
+        if (!result.ok) {
+            lastError = result.error ?? "Unknown Niri IPC error";
+            console.warn("Failed to close Niri window:", lastError);
+        }
+        return result;
+    }
+
     function publishWorkspaceStates(states) {
         workspaceStates = states;
         ++stateRevision;

@@ -183,6 +183,28 @@ Bar 左侧系统图标仍打开原来的小型面板。
 | `qs ipc call settingsWindow system` | 打开网络、蓝牙和音频页面 |
 | `qs ipc call settingsWindow style` | 打开 Style 页面 |
 | `qs ipc call settingsWindow displays` | 打开显示器页面 |
+| `qs ipc call settingsWindow dock` | 打开 Dock 设置页面 |
+
+### `dock`
+
+Dock 会在每个显示器上创建实例，默认关闭。开启后固定在所选屏幕边缘，并与 Niri 的窗口状态同步。
+
+| 命令 | 说明 |
+| --- | --- |
+| `qs ipc call dock status` | 返回显示状态、位置、项目数和固定列表 JSON |
+| `qs ipc call dock setEnabled true` | 显示 Dock |
+| `qs ipc call dock setEnabled false` | 隐藏 Dock |
+| `qs ipc call dock setPosition bottom` | 设置位置，支持 `top`、`bottom`、`left`、`right` |
+| `qs ipc call dock pin firefox` | 固定应用，接受 desktop ID、启动类或应用名 |
+| `qs ipc call dock unpin firefox` | 取消固定 |
+| `qs ipc call dock launch firefox` | 启动应用，或聚焦/循环其已有窗口 |
+
+- 左键：未运行时启动；已运行时聚焦；多窗口时依次循环。
+- 中键：关闭该应用的当前焦点窗口。
+- 右键：固定/取消固定、关闭窗口、关闭全部窗口。
+- 长按已固定的图标后可拖动排序；未固定的运行应用追加在固定项之后。
+- 设置页 **Dock** 可调整位置、图标大小、悬停放大和运行应用显示；Dock 与 Bar 同侧时会自动让开 Bar。
+- 配置保存在 `$XDG_STATE_HOME/quickshell/lc_qs_niri/settings.json` 的 `dock*` 字段中。
 
 ## 5. 锁屏
 
