@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.common
 import qs.services
+import "BarResourceMetrics.js" as BarResourceMetrics
 
 MouseArea {
     id: root
@@ -17,42 +18,13 @@ MouseArea {
     readonly property int temperatureTextWidth:
         Math.ceil(temperatureWidthMeasure.implicitWidth)
 
-    readonly property var shownResources: {
-        const resources = [];
-        if (ShellSettings.showCpuUsage) {
-            resources.push({
-                key: "cpu",
-                icon: "󰻠",
-                value: ResourceService.cpuUsage,
-                text: Math.round(ResourceService.cpuUsage * 100) + "%",
-                warning: ResourceService.cpuUsage >= 0.9
-            });
-        }
-        if (ShellSettings.showMemoryUsage) {
-            resources.push({
-                key: "memory",
-                icon: "󰍛",
-                value: ResourceService.memoryUsage,
-                text: Math.round(ResourceService.memoryUsage * 100) + "%",
-                warning: ResourceService.memoryUsage >= 0.9
-            });
-        }
-        if (ShellSettings.showCpuTemperature) {
-            const available = ResourceService.temperatureAvailable;
-            resources.push({
-                key: "temperature",
-                icon: "󰔏",
-                value: available
-                    ? ResourceService.cpuTemperature / 100 : 0,
-                text: available
-                    ? Math.round(ResourceService.cpuTemperature) + "°C"
-                    : "--°C",
-                warning: available
-                    && ResourceService.cpuTemperature >= 85
-            });
-        }
-        return resources;
-    }
+    // Only the visibility toggles may rebuild this model. Reading live
+    // ResourceService values here would recreate every delegate on each sample
+    // and restart the rings, which reads as a flicker.
+    readonly property var shownMetrics: BarResourceMetrics.resourceKeys(
+        ShellSettings.showCpuUsage,
+        ShellSettings.showMemoryUsage,
+        ShellSettings.showCpuTemperature)
 
     hoverEnabled: true
     cursorShape: Qt.PointingHandCursor
@@ -61,8 +33,8 @@ MouseArea {
     onClicked: activated()
 
     function textWidthFor(resourceKey) {
-        return resourceKey === "temperature"
-            ? temperatureTextWidth : percentageTextWidth;
+        return BarResourceMetrics.reservedTextWidthFor(resourceKey,
+            percentageTextWidth, temperatureTextWidth);
     }
 
     AppText {
@@ -123,7 +95,7 @@ MouseArea {
         anchors.centerIn: parent
 
         AppText {
-            visible: root.shownResources.length === 0
+            visible: root.shownMetrics.length === 0
             text: "󰍛"
             color: Appearance.barLayer0Text
             font {
@@ -134,29 +106,33 @@ MouseArea {
         }
 
         Repeater {
-            model: root.shownResources
+            model: root.shownMetrics
 
             delegate: RowLayout {
                 Layout.alignment: Qt.AlignHCenter
-                required property var modelData
+                required property string modelData
                 spacing: Appearance.px(3)
 
                 ResourceRing {
-                    icon: parent.modelData.icon
-                    value: parent.modelData.value
-                    warning: parent.modelData.warning
+                    icon: BarResourceMetrics.iconFor(parent.modelData)
+                    value: BarResourceMetrics.ringValueFor(
+                        parent.modelData, ResourceService)
+                    warning: BarResourceMetrics.warningFor(
+                        parent.modelData, ResourceService)
                 }
 
                 AppText {
                     visible: !root.vertical
                     readonly property int reservedWidth:
-                        root.textWidthFor(parent.modelData.key)
+                        root.textWidthFor(parent.modelData)
 
                     Layout.minimumWidth: reservedWidth
                     Layout.preferredWidth: reservedWidth
                     Layout.maximumWidth: reservedWidth
-                    text: parent.modelData.text
-                    color: parent.modelData.warning
+                    text: BarResourceMetrics.textFor(
+                        parent.modelData, ResourceService)
+                    color: BarResourceMetrics.warningFor(
+                            parent.modelData, ResourceService)
                         ? Appearance.barError : Appearance.barLayer0Text
                     horizontalAlignment: Text.AlignLeft
                     font {
