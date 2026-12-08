@@ -86,7 +86,8 @@ Item {
         radius: Appearance.normalRadius
         color: ShellSettings.barFrostedGlass
             ? Appearance.withAlpha(
-                Appearance.barGlassBaseColor, 0.62)
+                Appearance.popupSurfaceColor,
+                Appearance.popupGlassTintOpacity)
             : Appearance.layer1
         border.width: 1
         border.color: root.notificationEntry.urgency === 2
