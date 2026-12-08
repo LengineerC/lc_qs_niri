@@ -39,7 +39,12 @@ Variants {
         // these rectangles avoid the transformed-item overflow bug, but
         // explicitly follow each delegate while it slides. Keeping separate
         // regions also leaves the space between cards untouched.
-        BackgroundEffect.blurRegion: Region {
+        BackgroundEffect.blurRegion: ShellSettings.barFrostedGlass
+            ? toastBlurRegion : null
+
+        Region {
+            id: toastBlurRegion
+
             Region {
                 x: toastColumn.x
                     + (toastRepeater.count > 0
@@ -49,8 +54,7 @@ Variants {
                     + (toastRepeater.count > 0
                         ? (toastRepeater.itemAt(0)?.y ?? 0)
                             + Appearance.px(8) : 0)
-                width: ShellSettings.barFrostedGlass
-                        && toastRepeater.count > 0
+                width: toastRepeater.count > 0
                     ? toastColumn.width - Appearance.px(16) : 0
                 height: width > 0
                     ? (toastRepeater.itemAt(0)?.blurSurfaceHeight ?? 0) : 0
@@ -65,8 +69,7 @@ Variants {
                     + (toastRepeater.count > 1
                         ? (toastRepeater.itemAt(1)?.y ?? 0)
                             + Appearance.px(8) : 0)
-                width: ShellSettings.barFrostedGlass
-                        && toastRepeater.count > 1
+                width: toastRepeater.count > 1
                     ? toastColumn.width - Appearance.px(16) : 0
                 height: width > 0
                     ? (toastRepeater.itemAt(1)?.blurSurfaceHeight ?? 0) : 0
@@ -81,8 +84,7 @@ Variants {
                     + (toastRepeater.count > 2
                         ? (toastRepeater.itemAt(2)?.y ?? 0)
                             + Appearance.px(8) : 0)
-                width: ShellSettings.barFrostedGlass
-                        && toastRepeater.count > 2
+                width: toastRepeater.count > 2
                     ? toastColumn.width - Appearance.px(16) : 0
                 height: width > 0
                     ? (toastRepeater.itemAt(2)?.blurSurfaceHeight ?? 0) : 0
@@ -97,8 +99,7 @@ Variants {
                     + (toastRepeater.count > 3
                         ? (toastRepeater.itemAt(3)?.y ?? 0)
                             + Appearance.px(8) : 0)
-                width: ShellSettings.barFrostedGlass
-                        && toastRepeater.count > 3
+                width: toastRepeater.count > 3
                     ? toastColumn.width - Appearance.px(16) : 0
                 height: width > 0
                     ? (toastRepeater.itemAt(3)?.blurSurfaceHeight ?? 0) : 0
@@ -113,8 +114,7 @@ Variants {
                     + (toastRepeater.count > 4
                         ? (toastRepeater.itemAt(4)?.y ?? 0)
                             + Appearance.px(8) : 0)
-                width: ShellSettings.barFrostedGlass
-                        && toastRepeater.count > 4
+                width: toastRepeater.count > 4
                     ? toastColumn.width - Appearance.px(16) : 0
                 height: width > 0
                     ? (toastRepeater.itemAt(4)?.blurSurfaceHeight ?? 0) : 0
