@@ -7,6 +7,7 @@ import Quickshell
 import qs.common
 import qs.common.widgets
 import qs.services
+import "BarGeometry.js" as BarGeometry
 
 Item {
     id: root
@@ -37,9 +38,21 @@ Item {
         NiriService.activeWindowForOutput(outputName)
     readonly property int edgeMargin: Appearance.cornerSize
     readonly property int connectorTop: Appearance.barHeight - Appearance.px(1)
+    readonly property real groupSpacing: Appearance.spacingTiny
+    readonly property real middleStart: edgeMargin + launcherControl.width + groupSpacing
+    readonly property real middleEnd: rightArea.x - groupSpacing
+    readonly property real middleCoreWidth: workspaceSwitcher.width + weatherModule.width
+        + timeModule.width + 2 * groupSpacing
+    readonly property real mediaCapacity: {
+        const coreStart = ShellSettings.barCenterAlignment === "clock"
+            ? BarGeometry.fitMiddleSection(width, middleStart, middleEnd,
+                middleCoreWidth, middleSection.clockCenterInRow).position
+            : middleStart;
+        return Math.max(0, middleEnd - coreStart - middleCoreWidth - groupSpacing);
+    }
 
     property real effectsOpacity: 1
-    readonly property real compactLevel: width <= Appearance.px(1000) ? 2 : width <= Appearance.px(1200) ? 1 : 0
+    readonly property bool compactControls: width <= Appearance.px(1200)
     property string outputName: ""
 
     function closePopup() {
@@ -310,7 +323,7 @@ Item {
         y: root.barY
         anchors {
             left: parent.left
-            right: middleSection.left
+            right: middleViewport.left
         }
         height: Appearance.barHeight
 
@@ -394,98 +407,207 @@ Item {
         }
     }
 
-    Row {
-        id: middleSection
+    Flickable {
+        id: middleViewport
         visible: !root.vertical
         y: root.barY
-
-        readonly property real clockCenterInRow: workspaceSwitcher.width + spacing + weatherModule.width + spacing + timeModule.width / 2
-
-        x: {
-            const barCenter = parent.width / 2;
-            if (ShellSettings.barCenterAlignment === "clock") {
-                return Math.round(barCenter - clockCenterInRow);
-            }
-            return Math.round(barCenter - implicitWidth / 2);
-        }
-        width: implicitWidth
+        readonly property var placement: BarGeometry.fitMiddleSection(root.width,
+            root.middleStart, root.middleEnd, middleSection.implicitWidth,
+            ShellSettings.barCenterAlignment === "clock" ? middleSection.clockCenterInRow
+                : middleSection.implicitWidth / 2)
+        x: placement.position
+        width: placement.extent
         height: Appearance.barHeight
-        spacing: Appearance.spacingTiny
-
-        WorkspaceSwitcher {
-            id: workspaceSwitcher
-
-            anchors.verticalCenter: parent.verticalCenter
-            outputName: root.outputName
+        contentWidth: middleSection.implicitWidth
+        contentHeight: height
+        clip: true
+        interactive: contentWidth > width
+        boundsBehavior: Flickable.StopAtBounds
+        flickableDirection: Flickable.HorizontalFlick
+        property ScrollWheelHandler scrollWheel: ScrollWheelHandler {
+            flickable: middleViewport
+            horizontal: true
         }
 
-        WeatherModule {
-            id: weatherModule
+        Row {
+            id: middleSection
+            readonly property real clockCenterInRow: workspaceSwitcher.width
+                + weatherModule.width + 2 * spacing + timeModule.width / 2
+            height: Appearance.barHeight
+            spacing: root.groupSpacing
 
-            anchors.verticalCenter: parent.verticalCenter
-            onActivated: root.showPopup(weatherModule, "weather")
-        }
+            WorkspaceSwitcher {
+                id: workspaceSwitcher
 
-        TimeModule {
-            id: timeModule
+                anchors.verticalCenter: parent.verticalCenter
+                outputName: root.outputName
+            }
 
-            showDate: root.compactLevel < 2
-            anchors.verticalCenter: parent.verticalCenter
-            onActivated: root.showPopup(timeModule, "calendar")
-        }
+            WeatherModule {
+                id: weatherModule
 
-        MediaModule {
-            id: mediaModule
+                anchors.verticalCenter: parent.verticalCenter
+                onActivated: root.showPopup(weatherModule, "weather")
+            }
 
-            compact: root.compactLevel > 0
-            visible: root.compactLevel < 2
-            anchors.verticalCenter: parent.verticalCenter
-            onActivated: root.showPopup(mediaModule, "media")
+            TimeModule {
+                id: timeModule
+
+                showDate: root.middleEnd - root.middleStart >= workspaceSwitcher.width
+                    + weatherModule.width + horizontalClockWidth + horizontalDateWidth
+                    + 2 * root.groupSpacing
+                anchors.verticalCenter: parent.verticalCenter
+                onActivated: root.showPopup(timeModule, "calendar")
+            }
+
+            MediaModule {
+                id: mediaModule
+
+                width: Math.max(minimumHorizontalWidth, Math.min(implicitWidth, root.mediaCapacity))
+                compact: root.compactControls
+                visible: MediaService.available || root.mediaCapacity >= minimumHorizontalWidth
+                showTrackText: root.mediaCapacity >= minimumHorizontalWidth + Appearance.px(40)
+                anchors.verticalCenter: parent.verticalCenter
+                onActivated: root.showPopup(mediaModule, "media")
+            }
         }
     }
 
     Item {
         id: rightArea
+
         visible: !root.vertical
+        x: root.width - root.edgeMargin - width
         y: root.barY
-        anchors {
-            left: middleSection.right
-            right: parent.right
-        }
+        width: BarGeometry.endSectionLength(
+            root.width - 2 * root.edgeMargin,
+            rightControls.implicitWidth + powerModule.width + root.groupSpacing,
+            powerModule.width, launcherControl.width,
+            Math.min(workspaceSwitcher.width, Appearance.px(64)) + weatherModule.width
+                + timeModule.horizontalClockWidth + 2 * root.groupSpacing,
+            root.groupSpacing)
         height: Appearance.barHeight
 
-        BatteryModule {
-            id: batteryModule
+        Flickable {
+            id: rightViewport
 
             anchors {
-                right: systemModule.left
-                rightMargin: Appearance.px(4)
-                verticalCenter: parent.verticalCenter
-            }
-            onActivated: root.showPopup(batteryModule, "battery")
-        }
-
-        PerformanceModule {
-            id: performanceModule
-
-            anchors {
-                right: batteryModule.left
-                rightMargin: Appearance.px(4)
-                verticalCenter: parent.verticalCenter
-            }
-            onActivated: root.showPopup(performanceModule, "resources")
-        }
-
-        SystemModule {
-            id: systemModule
-
-            compact: root.compactLevel > 0
-            anchors {
+                left: parent.left
                 right: powerModule.left
-                rightMargin: Appearance.px(4)
+                rightMargin: Math.min(root.groupSpacing, Math.max(0, rightArea.width - powerModule.width))
+            }
+            height: parent.height
+            contentWidth: rightControls.implicitWidth
+            contentHeight: height
+            clip: true
+            interactive: contentWidth > width
+            boundsBehavior: Flickable.StopAtBounds
+            flickableDirection: Flickable.HorizontalFlick
+            property ScrollWheelHandler scrollWheel: ScrollWheelHandler {
+                flickable: rightViewport
+                horizontal: true
             }
 
-            onActivated: root.showPopup(systemModule, "system")
+            Row {
+                id: rightControls
+
+                height: rightViewport.height
+                spacing: root.groupSpacing
+
+                TrayModule {
+                    id: trayModule
+
+                    expanded: popup.shown && popup.anchorItem === trayModule && popup.page === "tray"
+                    anchors.verticalCenter: parent.verticalCenter
+                    onActivated: root.showPopup(trayModule, "tray")
+                    onCloseRequested: popup.close()
+                }
+
+                NotificationModule {
+                    id: notificationModule
+
+                    anchors.verticalCenter: parent.verticalCenter
+                    onActivated: root.showPopup(notificationModule, "notifications")
+                }
+
+                ClipboardModule {
+                    id: clipboardModule
+
+                    anchors.verticalCenter: parent.verticalCenter
+                    onActivated: root.showPopup(clipboardModule, "clipboard")
+                }
+
+                MouseArea {
+                    id: settingsControl
+
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Appearance.px(30)
+                    height: parent.height
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        trayModule.closeContextMenu();
+                        verticalContent.closeContextMenu();
+                        SettingsLauncher.open();
+                    }
+
+                    Rectangle {
+                        width: Appearance.px(30)
+                        height: Appearance.px(30)
+                        anchors.verticalCenter: parent.verticalCenter
+                        radius: Appearance.fullRadius
+                        color: settingsControl.containsMouse ? Appearance.barLayer1Hover : Appearance.withAlpha(Appearance.barLayer1Hover, 0)
+                        scale: settingsControl.pressed ? 0.88 : 1
+
+                        AppText {
+                            anchors.centerIn: parent
+                            text: "󰒓"
+                            color: Appearance.barLayer0Text
+                            font {
+                                family: Appearance.iconFontFamily
+                                weight: Font.Normal
+                                pixelSize: Appearance.px(17)
+                            }
+                        }
+
+                        Behavior on color {
+                            enabled: !Theme.paletteTransitionRunning
+                            ColorAnimation {
+                                duration: Appearance.fastDuration
+                            }
+                        }
+
+                        Behavior on scale {
+                            NumberAnimation {
+                                duration: Appearance.fastDuration
+                                easing.type: Easing.OutCubic
+                            }
+                        }
+                    }
+                }
+
+                PerformanceModule {
+                    id: performanceModule
+
+                    anchors.verticalCenter: parent.verticalCenter
+                    onActivated: root.showPopup(performanceModule, "resources")
+                }
+
+                BatteryModule {
+                    id: batteryModule
+
+                    anchors.verticalCenter: parent.verticalCenter
+                    onActivated: root.showPopup(batteryModule, "battery")
+                }
+
+                SystemModule {
+                    id: systemModule
+
+                    compact: root.compactControls
+                    anchors.verticalCenter: parent.verticalCenter
+                    onActivated: root.showPopup(systemModule, "system")
+                }
+            }
         }
 
         PowerModule {
@@ -493,106 +615,17 @@ Item {
 
             anchors {
                 right: parent.right
-                rightMargin: root.edgeMargin
                 verticalCenter: parent.verticalCenter
             }
             onActivated: root.showPopup(powerModule, "power")
         }
+    }
 
-        ClipboardModule {
-            id: clipboardModule
+    Connections {
+        target: NotificationService
 
-            anchors {
-                right: settingsControl.left
-                rightMargin: Appearance.px(4)
-                verticalCenter: parent.verticalCenter
-            }
-            onActivated: root.showPopup(clipboardModule, "clipboard")
-        }
-
-        NotificationModule {
-            id: notificationModule
-
-            anchors {
-                right: clipboardModule.left
-                rightMargin: Appearance.px(3)
-                verticalCenter: parent.verticalCenter
-            }
-            onActivated: root.showPopup(root.vertical ? verticalContent.notificationAnchor : notificationModule, "notifications")
-        }
-
-        Connections {
-            target: NotificationService
-
-            function onPanelActionRequested(action, outputName) {
-                root.handleNotificationPanelAction(action, outputName);
-            }
-        }
-
-        TrayModule {
-            id: trayModule
-
-            expanded: popup.shown && popup.anchorItem === trayModule && popup.page === "tray"
-            anchors {
-                right: notificationModule.left
-                rightMargin: Appearance.px(3)
-                verticalCenter: parent.verticalCenter
-            }
-            onActivated: root.showPopup(trayModule, "tray")
-            onCloseRequested: popup.close()
-        }
-
-        MouseArea {
-            id: settingsControl
-
-            anchors {
-                right: performanceModule.left
-                rightMargin: Appearance.px(4)
-                verticalCenter: parent.verticalCenter
-            }
-            width: Appearance.px(30)
-            height: parent.height
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: {
-                trayModule.closeContextMenu();
-        verticalContent.closeContextMenu();
-                SettingsLauncher.open();
-            }
-
-            Rectangle {
-                width: Appearance.px(30)
-                height: Appearance.px(30)
-                anchors.verticalCenter: parent.verticalCenter
-                radius: Appearance.fullRadius
-                color: settingsControl.containsMouse ? Appearance.barLayer1Hover : Appearance.withAlpha(Appearance.barLayer1Hover, 0)
-                scale: settingsControl.pressed ? 0.88 : 1
-
-                AppText {
-                    anchors.centerIn: parent
-                    text: "󰒓"
-                    color: Appearance.barLayer0Text
-                    font {
-                        family: Appearance.iconFontFamily
-                        weight: Font.Normal
-                        pixelSize: Appearance.px(17)
-                    }
-                }
-
-                Behavior on color {
-                    enabled: !Theme.paletteTransitionRunning
-                    ColorAnimation {
-                        duration: Appearance.fastDuration
-                    }
-                }
-
-                Behavior on scale {
-                    NumberAnimation {
-                        duration: Appearance.fastDuration
-                        easing.type: Easing.OutCubic
-                    }
-                }
-            }
+        function onPanelActionRequested(action, outputName) {
+            root.handleNotificationPanelAction(action, outputName);
         }
     }
 

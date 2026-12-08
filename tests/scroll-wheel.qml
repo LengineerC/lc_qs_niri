@@ -99,6 +99,19 @@ ShellRoot {
                 flickable: grid
             }
         }
+        Flickable {
+            id: horizontalView
+            y: 500
+            width: 300
+            height: 100
+            contentWidth: 900
+            flickableDirection: Flickable.HorizontalFlick
+            visible: false
+            property ScrollWheelHandler scrollWheel: ScrollWheelHandler {
+                flickable: horizontalView
+                horizontal: true
+            }
+        }
         TestCase {
             name: "ScrollSpeed"
             when: win.visible
@@ -148,6 +161,22 @@ ShellRoot {
                 mouseWheel(list, 50, 50, 0, -120);
                 wait(200);
                 compare(list.contentY, step);
+                horizontalView.visible = true;
+                mouseWheel(horizontalView, 50, 50, 0, -120);
+                wait(200);
+                compare(horizontalView.contentX, step);
+                mouseWheel(horizontalView, 50, 50, -120, 0);
+                wait(200);
+                verify(horizontalView.contentX > step);
+                horizontalView.cancelFlick();
+                const horizontalPosition = horizontalView.contentX;
+                horizontalView.scrollWheel.scroll({
+                    pixelDelta: Qt.point(-20, 0),
+                    angleDelta: Qt.point(0, 0),
+                    accepted: false
+                });
+                compare(horizontalView.contentX, horizontalPosition + 20 * Appearance.touchpadScrollMultiplier);
+                compare(horizontalView.contentY, 0);
                 console.log('SCROLL_WHEEL_TEST_PASSED');
             }
         }

@@ -11,12 +11,14 @@ MouseArea {
     property int verticalTextLimit: 6
     property bool vertical: false
     property bool compact: false
+    property bool showTrackText: true
+    readonly property int minimumHorizontalWidth: Appearance.px(23) + 2 * Appearance.px(9)
     signal activated
 
     implicitWidth: vertical ? Appearance.barHeight : Math.min(
-        mediaRow.implicitWidth + Appearance.px(18),
+        mediaRow.implicitWidth + 2 * Appearance.px(9),
         Appearance.px(compact ? 270 : 350))
-    implicitHeight: vertical ? Appearance.px(44 + verticalTextLimit * 16) : Appearance.barHeight
+    implicitHeight: vertical ? Appearance.px(44) + verticalTextLimit * Appearance.px(16) : Appearance.barHeight
     hoverEnabled: true
     cursorShape: Qt.PointingHandCursor
     acceptedButtons: Qt.LeftButton | Qt.MiddleButton
@@ -130,7 +132,9 @@ MouseArea {
         }
 
         AppText {
+            visible: root.showTrackText
             Layout.fillWidth: true
+            Layout.minimumWidth: 0
             Layout.maximumWidth: Appearance.px(root.compact ? 200 : 325)
             text: {
                 const player = MediaService.activePlayer;
@@ -160,6 +164,7 @@ MouseArea {
             font.pixelSize: Appearance.px(14)
         }
         Row {
+            visible: root.verticalTextLimit > 0
             anchors.horizontalCenter: parent.horizontalCenter
             spacing: Appearance.px(2)
             Repeater {

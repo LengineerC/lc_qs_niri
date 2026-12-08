@@ -5,30 +5,25 @@ import QtQuick.Effects
 import qs.common
 import qs.common.widgets
 import qs.services
+import "BarGeometry.js" as BarGeometry
 
 Item {
     id: root
 
     property string outputName: ""
-    readonly property bool compact: height < Appearance.px(1000)
     readonly property real groupSpacing: Appearance.spacingTiny
     readonly property real edgeMargin: Appearance.cornerSize
-    readonly property real middleAvailableHeight: Math.max(0,
-        bottomGroup.y - topGroup.height - root.edgeMargin - root.groupSpacing * 2)
-    readonly property real middleHeight: Math.min(middleContents.implicitHeight, middleAvailableHeight)
-    readonly property real desiredMiddleY: ShellSettings.barCenterAlignment === "clock"
-        ? height / 2 - (verticalClock.y + verticalClock.height / 2)
-        : (height - middleContents.implicitHeight) / 2
+    readonly property real middleStart: edgeMargin + launcher.height + groupSpacing
+    readonly property real middleEnd: bottomGroup.y - groupSpacing
+    readonly property var middlePlacement: BarGeometry.fitMiddleSection(height,
+        middleStart, middleEnd,
+        middleContents.implicitHeight, ShellSettings.barCenterAlignment === "clock"
+            ? verticalClock.y + verticalClock.height / 2 : middleContents.implicitHeight / 2)
     readonly property real textLineHeight: Appearance.px(14)
-    readonly property real topMaximumHeight: Math.max(Appearance.px(30)
-        + (focusedWindowIcon.visible ? focusedWindowIcon.height : 0)
-        + root.groupSpacing * 2 + root.textLineHeight * 2,
-        Math.min(root.desiredMiddleY, bottomGroup.y - middleContents.implicitHeight - root.groupSpacing)
-            - root.edgeMargin - root.groupSpacing)
-    readonly property int windowTextCapacity: Math.max(2, Math.floor(
-        (topMaximumHeight - Appearance.px(30)
-            - (focusedWindowIcon.visible ? focusedWindowIcon.height : 0)
-            - root.groupSpacing * 2) / textLineHeight))
+    readonly property real topMaximumHeight: middlePlacement.position - edgeMargin - groupSpacing
+    readonly property int windowTextCapacity: Math.max(0, Math.floor(
+        (topMaximumHeight - launcher.height - groupSpacing
+            - (focusedWindowIcon.visible ? focusedWindowIcon.height + groupSpacing : 0)) / textLineHeight))
     property bool launcherExpanded: false
     readonly property Item launcherAnchor: launcher
     signal sidebarRequested
@@ -79,6 +74,7 @@ Item {
                 width: Appearance.px(20)
                 height: visible ? width : 0
                 visible: ShellSettings.showActiveWindowIcon && source !== ""
+                    && root.topMaximumHeight >= launcher.height + root.groupSpacing + width
                 source: root.activeWindow?.iconSource ?? ""
                 sourceSize.width: width
                 sourceSize.height: height
@@ -89,6 +85,7 @@ Item {
             }
 
             Row {
+                visible: root.windowTextCapacity >= 2
                 anchors.horizontalCenter: parent.horizontalCenter
                 spacing: Appearance.px(2)
                 AppText {
@@ -115,10 +112,9 @@ Item {
     Flickable {
         id: middleGroup
         property ScrollWheelHandler scrollWheel: ScrollWheelHandler { flickable: middleGroup; }
-        y: Math.max(topGroup.y + topGroup.height + root.groupSpacing,
-            Math.min(root.desiredMiddleY, bottomGroup.y - root.groupSpacing - height))
+        y: root.middlePlacement.position
         width: parent.width
-        height: root.middleHeight
+        height: root.middlePlacement.extent
         contentWidth: width
         contentHeight: middleContents.implicitHeight
         clip: true
@@ -142,6 +138,8 @@ Item {
                 }
             }
             WeatherModule {
+                id: verticalWeather
+
                 vertical: true
                 onActivated: root.popupRequested(this, "weather")
             }
@@ -152,7 +150,12 @@ Item {
             }
             MediaModule {
                 vertical: true
-                verticalTextLimit: root.compact ? 4 : 6
+                verticalTextLimit: {
+                    const space = root.middleEnd - root.middleStart - workspaces.implicitWidth
+                        - verticalWeather.height - verticalClock.height - 3 * root.groupSpacing;
+                    return Math.max(0, Math.min(6,
+                        Math.floor((space - Appearance.px(44)) / Appearance.px(16))));
+                }
                 visible: MediaService.available
                 onActivated: root.popupRequested(this, "media")
             }
@@ -164,13 +167,17 @@ Item {
         anchors.bottom: parent.bottom
         anchors.bottomMargin: root.edgeMargin
         width: parent.width
-        height: Math.min(bottomContents.implicitHeight + Appearance.px(30) + root.groupSpacing,
-            root.height * 0.45)
+        height: BarGeometry.endSectionLength(root.height - 2 * root.edgeMargin,
+            Math.min(bottomContents.implicitHeight + powerModule.height + root.groupSpacing,
+                Math.max(powerModule.height, root.height * 0.45)),
+            powerModule.height, launcher.height,
+            Math.min(workspaces.implicitWidth, Appearance.px(64)) + verticalWeather.height
+                + verticalClock.height + 2 * root.groupSpacing, root.groupSpacing)
         Flickable {
             id: bottomScroll
             property ScrollWheelHandler scrollWheel: ScrollWheelHandler { flickable: bottomScroll; }
             width: parent.width
-            height: Math.max(0, parent.height - Appearance.px(30) - root.groupSpacing)
+            height: Math.max(0, parent.height - powerModule.height - root.groupSpacing)
             contentWidth: width
             contentHeight: bottomContents.implicitHeight
             clip: true
@@ -230,6 +237,8 @@ Item {
             }
         }
         PowerModule {
+            id: powerModule
+
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom
             anchors.bottomMargin: 0

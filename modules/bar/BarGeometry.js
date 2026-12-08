@@ -4,6 +4,22 @@ function isVertical(edge) {
     return edge === "left" || edge === "right";
 }
 
+function endSectionLength(available, preferred, minimum, startMinimum,
+                          middleMinimum, gap) {
+    const maximum = Math.max(minimum,
+        available - startMinimum - middleMinimum - 2 * gap);
+    return Math.max(0, Math.min(available, preferred, maximum));
+}
+
+// The same bounds apply on the horizontal and vertical axes. Center the
+// selected anchor when possible, and move the section inside the free span.
+function fitMiddleSection(length, start, end, preferred, anchor) {
+    const extent = Math.min(preferred, Math.max(0, end - start));
+    const position = Math.max(start, Math.min(end - extent,
+        Math.round(length / 2 - anchor)));
+    return {position: position, extent: extent};
+}
+
 function popupRect(edge, screenWidth, screenHeight, thickness, width, height,
                    centerX, centerY, progress) {
     const vertical = isVertical(edge);

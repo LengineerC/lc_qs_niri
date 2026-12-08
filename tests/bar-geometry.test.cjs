@@ -43,6 +43,40 @@ for (const edge of ['top', 'bottom', 'left', 'right']) {
         }
     }
 }
+
+// The available span uses logical width for top/bottom and logical height for
+// left/right. Large tray/workspace groups must stay inside their own sections.
+for (const edge of ['top', 'bottom', 'left', 'right']) {
+    for (const [width, height] of [[2048, 1152], [1280, 720], [640, 360]]) {
+        for (const scale of [1, 1.25, 1.5]) {
+            const px = value => Math.round(value * scale);
+            const length = context.isVertical(edge) ? height : width;
+            const margin = px(20);
+            const gap = px(4);
+            const launcher = px(30);
+            const power = px(30);
+            for (const controls of [px(260), px(800), px(1200)]) {
+                const endExtent = context.endSectionLength(length - 2 * margin,
+                    controls + power, power, launcher, px(160), gap);
+                const start = margin + launcher + gap;
+                const end = length - margin - endExtent - gap;
+                assert.ok(endExtent >= power);
+                for (const preferred of [px(240), px(520), px(1200)]) {
+                    for (const anchor of [preferred / 2, px(120)]) {
+                        const middle = context.fitMiddleSection(length, start, end, preferred, anchor);
+                        assert.ok(middle.position >= start);
+                        assert.ok(middle.position + middle.extent <= end);
+                        assert.equal(middle.extent, Math.min(end - start, preferred));
+                        const centered = Math.round(length / 2 - anchor);
+                        if (centered >= start && centered + preferred <= end)
+                            assert.equal(middle.position, centered);
+                    }
+                }
+            }
+        }
+    }
+}
+
 // Exercise the real settings save/load functions without file IO.
 const settings = fs.readFileSync(path.join(__dirname, '../common/ShellSettings.qml'), 'utf8');
 const savedFields = [...settings.slice(settings.indexOf('    function save()'),

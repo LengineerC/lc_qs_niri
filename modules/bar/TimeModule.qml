@@ -19,6 +19,9 @@ MouseArea {
         ? Appearance.barSubtext : Appearance.tertiary
     readonly property color colonColor:
         Appearance.withAlpha(Appearance.barSubtext, 0.45)
+    readonly property real horizontalClockWidth: horizontalClock.implicitWidth + Appearance.px(18)
+    readonly property real horizontalDateWidth: dateSeparator.implicitWidth + dateLabel.implicitWidth
+        + 2 * (Appearance.px(4) + timeRow.spacing)
     readonly property int clockFontSize:
         Appearance.fontSize + Appearance.px(3)
     property real digitWeight: 3 * Appearance.scale
@@ -88,53 +91,59 @@ MouseArea {
         anchors.centerIn: parent
         spacing: Appearance.px(1)
 
-        Repeater {
-            model: root.timeText.length
+        Row {
+            id: horizontalClock
+            spacing: timeRow.spacing
 
-            delegate: Item {
-                required property int index
+            Repeater {
+                model: root.timeText.length
 
-                readonly property string character:
-                    root.timeText.charAt(index)
-                readonly property bool isDigit: /[0-9]/.test(character)
-                readonly property bool isColon: character === ":"
+                delegate: Item {
+                    required property int index
 
-                implicitWidth: isDigit
-                    ? root.digitWidth
-                    : isColon ? root.colonWidth
-                    : staticCharacter.implicitWidth
-                implicitHeight: root.digitHeight
+                    readonly property string character:
+                        root.timeText.charAt(index)
+                    readonly property bool isDigit: /[0-9]/.test(character)
+                    readonly property bool isColon: character === ":"
 
-                AnimatedDigit {
-                    visible: parent.isDigit
-                    anchors.fill: parent
-                    value: parent.character
-                    fillColor: root.digitColorAt(parent.index)
-                }
+                    implicitWidth: isDigit
+                        ? root.digitWidth
+                        : isColon ? root.colonWidth
+                        : staticCharacter.implicitWidth
+                    implicitHeight: root.digitHeight
 
-                ClockColonImage {
-                    visible: parent.isColon
-                    anchors.fill: parent
-                    fillColor: root.colonColor
-                }
+                    AnimatedDigit {
+                        visible: parent.isDigit
+                        anchors.fill: parent
+                        value: parent.character
+                        fillColor: root.digitColorAt(parent.index)
+                    }
 
-                AppText {
-                    id: staticCharacter
+                    ClockColonImage {
+                        visible: parent.isColon
+                        anchors.fill: parent
+                        fillColor: root.colonColor
+                    }
 
-                    visible: !parent.isDigit && !parent.isColon
-                    anchors.centerIn: parent
-                    text: parent.character
-                    color: root.firstDigitColor
-                    font {
-                        family: Appearance.fontFamily
-                        pixelSize: root.clockFontSize
-                        weight: Font.ExtraBold
+                    AppText {
+                        id: staticCharacter
+
+                        visible: !parent.isDigit && !parent.isColon
+                        anchors.centerIn: parent
+                        text: parent.character
+                        color: root.firstDigitColor
+                        font {
+                            family: Appearance.fontFamily
+                            pixelSize: root.clockFontSize
+                            weight: Font.ExtraBold
+                        }
                     }
                 }
             }
         }
 
         AppText {
+            id: dateSeparator
             visible: root.showDate
             Layout.leftMargin: Appearance.px(4)
             Layout.rightMargin: Appearance.px(4)
@@ -148,6 +157,7 @@ MouseArea {
         }
 
         AppText {
+            id: dateLabel
             visible: root.showDate
             text: root.dateText
             color: Appearance.barLayer1Text
@@ -203,7 +213,7 @@ MouseArea {
             model: root.showDate ? BarDateTime.fieldFormats(ShellSettings.dateFormat, true) : []
             delegate: AppText {
                 required property string modelData
-                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.horizontalCenter: verticalTime.horizontalCenter
                 text: I18n.locale.toString(root.now, modelData)
                 scale: Math.min(1, (root.width - Appearance.px(6)) / Math.max(1, implicitWidth))
                 color: Appearance.barLayer1Text
