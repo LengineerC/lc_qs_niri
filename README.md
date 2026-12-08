@@ -183,6 +183,32 @@ Bar 左侧系统图标仍打开原来的小型面板。
 | `qs ipc call settingsWindow system` | 打开网络、蓝牙和音频页面 |
 | `qs ipc call settingsWindow style` | 打开 Style 页面 |
 | `qs ipc call settingsWindow displays` | 打开显示器页面 |
+| `qs ipc call settingsWindow dock` | 打开 Dock 设置页面 |
+
+### `dock`
+
+Dock 会在每个显示器上创建实例，默认关闭。开启后固定在所选屏幕边缘，并与 Niri 的窗口状态同步。
+
+| 命令 | 说明 |
+| --- | --- |
+| `qs ipc call dock status` | 返回显示状态、位置、项目数和固定列表 JSON |
+| `qs ipc call dock setEnabled true` | 显示 Dock |
+| `qs ipc call dock setEnabled false` | 隐藏 Dock |
+| `qs ipc call dock setAutoHide true` | 开启自动隐藏，移到所选屏幕边缘显示 |
+| `qs ipc call dock setPosition bottom` | 设置位置，支持 `top`、`bottom`、`left`、`right` |
+| `qs ipc call dock pin firefox` | 固定应用，接受 desktop ID、启动类或应用名 |
+| `qs ipc call dock unpin firefox` | 取消固定 |
+| `qs ipc call dock launch firefox` | 启动应用，或聚焦/循环其已有窗口 |
+
+- 左键：先恢复该应用的所有最小化窗口；其余情况下启动应用或在其窗口间切换。
+- 中键：关闭该应用的当前焦点窗口。
+- 右键：打开新窗口、固定/取消固定、关闭窗口或关闭全部窗口，按应用状态显示。
+- 长按已固定的图标后可拖动排序；分隔线将固定应用和运行中的临时应用分成两组。
+- Dock 会在 Niri 的 Overview 中收起。自动隐藏默认关闭并保留固定空间，开启后 Dock 随鼠标到达边缘而浮现，窗口布局空间保持完整。
+- 设置页 **Dock** 可搜索并固定应用，以及调整位置、图标大小、悬停放大和运行应用显示。Dock 与 Bar 同侧时会让开 Bar，应用过多时可沿 Dock 滚动。
+- 普通样式跟随 Matugen 配色和亮暗主题。开启 Bar 的磨砂玻璃后，Dock 和右键菜单使用同一套玻璃配色，模糊范围限定在各自的圆角区域。
+- 悬停放大时，鼠标附近的图标逐渐放大并自动拉开间距。悬停在运行中的应用上可选中并切换其窗口。窗口缩略图需要 niri 支持 Wayland 单窗口捕获协议，并在首次使用时通过 `cc`、`pkg-config`、`wayland-scanner`、Wayland 协议定义及 `libpng` 构建辅助程序。无法取图时，窗口标题仍可点击切换。
+- 配置保存在 `$XDG_STATE_HOME/quickshell/lc_qs_niri/settings.json` 的 `dock*` 字段中。
 
 ## 5. 锁屏
 

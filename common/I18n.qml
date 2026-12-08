@@ -32,6 +32,41 @@ Singleton {
         spotlightCalculator: ["计算器", "Calculator"],
         spotlightCopyHint: ["回车  复制结果", "Enter  Copy result"],
         spotlightCopied: ["已复制结果", "Result copied"],
+        dock: ["Dock", "Dock"],
+        dockSettings: ["Dock 设置", "Dock settings"],
+        dockEnabled: ["显示 Dock", "Show dock"],
+        dockEnabledHint: [
+            "在每个显示器边缘显示应用 Dock",
+            "Show the application dock on every display"],
+        dockAutoHide: ["自动隐藏 Dock", "Automatically hide Dock"],
+        dockAutoHideHint: [
+            "鼠标移到对应屏幕边缘时，在窗口上方显示 Dock",
+            "Reveal the Dock over windows when the pointer reaches its screen edge"],
+        dockPosition: ["Dock 位置", "Dock position"],
+        dockBottom: ["底部", "Bottom"],
+        dockTop: ["顶部", "Top"],
+        dockLeft: ["左侧", "Left"],
+        dockRight: ["右侧", "Right"],
+        dockIconSize: ["图标大小", "Icon size"],
+        dockMagnification: ["悬停放大", "Hover magnification"],
+        dockMagnificationEnabled: [
+            "启用悬停放大", "Enable hover magnification"],
+        dockMagnificationHint: [
+            "指针经过时放大附近图标",
+            "Enlarge nearby icons as the pointer moves"],
+        dockRunningApps: ["运行中的应用", "Running apps"],
+        dockShowRunning: ["显示运行中的应用", "Show running apps"],
+        dockShowRunningHint: [
+            "将未固定的运行应用追加到 Dock",
+            "Append running apps that are not pinned"],
+        dockPin: ["固定到 Dock", "Pin to Dock"],
+        dockUnpin: ["从 Dock 取消固定", "Unpin from Dock"],
+        dockNewWindow: ["打开新窗口", "Open new window"],
+        dockCloseWindow: ["关闭窗口", "Close window"],
+        dockCloseAll: ["关闭全部窗口", "Close all windows"],
+        dockEmptyHint: [
+            "右键应用图标即可固定，或从设置中添加",
+            "Right-click an app icon to pin it, or add apps in settings"],
         spotlightResultCount: ["%1 个结果", "%1 results"],
         performanceMonitor: ["性能监控", "Performance monitor"],
         performanceMonitorHint: [

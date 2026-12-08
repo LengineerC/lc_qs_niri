@@ -99,9 +99,18 @@ for (const edge of ['top', 'bottom', 'left', 'right']) {
     assert.equal(settingsContext.barPosition, edge);
 }
 settingsContext.resetDefaults();
+assert.equal(settingsContext.dockAutoHide, false);
+settingsContext.dockAutoHide = true;
+settingsContext.save();
+assert.equal(settingsContext.saved.dockAutoHide, true);
+const autoHideSettings = JSON.stringify(settingsContext.saved);
+settingsContext.resetDefaults();
+settingsContext.applySavedSettings(autoHideSettings);
+assert.equal(settingsContext.dockAutoHide, true);
 settingsContext.applySavedSettings('{}');
 assert.equal(settingsContext.barPosition, 'top');
+assert.equal(settingsContext.dockAutoHide, false);
 settingsContext.applySavedSettings('{"barPosition":"invalid"}');
 assert.equal(settingsContext.barPosition, 'top');
 assert.match(settings, /onBarPositionChanged: scheduleSave\(\)/);
-console.log(`${cases} popup geometry cases and bar position persistence tests passed`);
+console.log(`${cases} popup geometry cases and shell settings persistence tests passed`);

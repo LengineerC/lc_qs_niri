@@ -78,6 +78,24 @@ Singleton {
         return result;
     }
 
+    function unminimizeWindow(windowId) {
+        const result = backend.sendRawAction({UnminimizeWindow: {id: Number(windowId)}});
+        if (!result.ok) {
+            lastError = result.error ?? "Unknown Niri IPC error";
+            console.warn("Failed to restore Niri window:", lastError);
+        }
+        return result;
+    }
+
+    function closeWindow(windowId) {
+        const result = backend.closeWindow(windowId);
+        if (!result.ok) {
+            lastError = result.error ?? "Unknown Niri IPC error";
+            console.warn("Failed to close Niri window:", lastError);
+        }
+        return result;
+    }
+
     function publishWorkspaceStates(states) {
         workspaceStates = states;
         ++stateRevision;
@@ -315,6 +333,11 @@ Singleton {
             const windowChanged = event?.WindowOpenedOrChanged;
             if (windowChanged)
                 root.updateWindow(windowChanged.window);
+
+            const minimized = event?.WindowMinimizedChanged;
+            const window = minimized && root.windowStates[String(minimized.id)];
+            if (window && typeof minimized.is_minimized === "boolean")
+                root.updateWindow(Object.assign({}, window, {is_minimized: minimized.is_minimized}));
 
             const layoutsChanged = event["WindowLayoutsChanged"];
             if (layoutsChanged)

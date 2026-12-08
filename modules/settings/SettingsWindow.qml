@@ -31,6 +31,7 @@ ApplicationWindow {
         case 2: return stylePageComponent;
         case 3: return displayPageComponent;
         case 4: return orbitPageComponent;
+        case 5: return dockPageComponent;
         default: return settingsPageComponent;
         }
     }
@@ -102,6 +103,14 @@ ApplicationWindow {
         }
     }
 
+    Component {
+        id: dockPageComponent
+        DockContent {
+            anchors.fill: parent
+            onCloseRequested: root.closeWindow()
+        }
+    }
+
     Connections {
         target: SettingsLauncher
 
@@ -159,6 +168,11 @@ ApplicationWindow {
 
         function displays(): void {
             root.currentPage = 3;
+            root.openWindow();
+        }
+
+        function dock(): void {
+            root.currentPage = 5;
             root.openWindow();
         }
     }
@@ -500,6 +514,66 @@ ApplicationWindow {
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: root.currentPage = 2
+                        }
+                    }
+
+                    Rectangle {
+                        id: dockTab
+
+                        Layout.fillWidth: true
+                        implicitHeight: Appearance.largeControlHeight
+                        radius: Appearance.cardRadius
+                        color: root.currentPage === 5
+                            ? SettingsPalette.secondaryContainer
+                            : dockMouse.containsMouse
+                                ? SettingsPalette.layer1Hover
+                                : root.idleTabColor
+
+                        Behavior on color {
+                            enabled: !Theme.paletteTransitionRunning
+                            ColorAnimation { duration: Appearance.fastDuration }
+                        }
+
+                        RowLayout {
+                            anchors {
+                                fill: parent
+                                leftMargin: Appearance.px(12)
+                                rightMargin: Appearance.px(12)
+                            }
+                            spacing: Appearance.spacingMedium
+
+                            AppText {
+                                text: "󰨇"
+                                color: root.currentPage === 5
+                                    ? SettingsPalette.secondaryContainerText
+                                    : SettingsPalette.layer1Text
+                                font {
+                                    family: Appearance.iconFontFamily
+                                    weight: Font.Normal
+                                    pixelSize: Appearance.px(18)
+                                }
+                            }
+
+                            AppText {
+                                Layout.fillWidth: true
+                                text: I18n.tr("dock")
+                                color: root.currentPage === 5
+                                    ? SettingsPalette.secondaryContainerText
+                                    : SettingsPalette.layer1Text
+                                font {
+                                    family: Appearance.fontFamily
+                                    pixelSize: Appearance.fontSize
+                                    weight: Font.DemiBold
+                                }
+                            }
+                        }
+
+                        MouseArea {
+                            id: dockMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.currentPage = 5
                         }
                     }
 

@@ -11,6 +11,7 @@ import qs.modules.orbit
 import qs.modules.desktop
 import qs.modules.wallpaper
 import qs.modules.lock
+import qs.modules.dock
 import "modules/launcher" as LauncherModule
 import qs.services
 
@@ -46,6 +47,7 @@ ShellRoot {
     }
 
     LauncherModule.Launchpad {
+        id: launchpad
     }
 
     SettingsWindow {
@@ -61,6 +63,10 @@ ShellRoot {
     }
 
     Bar {
+    }
+
+    Dock {
+        onLauncherRequested: outputName => launchpad.showOnOutput(outputName)
     }
 
 }
