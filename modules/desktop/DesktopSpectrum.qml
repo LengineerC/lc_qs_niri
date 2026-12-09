@@ -76,7 +76,7 @@ Item {
 
         anchors.fill: parent
         visible: root.gpuWave
-        fragmentShader: Qt.resolvedUrl("../../shaders/desktop_spectrum_wave.frag.qsb")
+        fragmentShader: Qt.resolvedUrl("../../shaders/desktop_spectrum_waveform.frag.qsb")
 
         readonly property real mode: root.waveMode
         readonly property real strokeWidth: Appearance.px(2)
@@ -140,6 +140,15 @@ Item {
             return Appearance.withAlpha(color, alpha);
         }
 
+        function fadedStroke(ctx, color, alpha) {
+            const start = Math.max(0, height - 9 * pixel);
+            const end = Math.max(start + pixel, height - 3 * pixel);
+            const gradient = ctx.createLinearGradient(0, start, 0, end);
+            gradient.addColorStop(0, tint(color, alpha));
+            gradient.addColorStop(1, tint(color, 0));
+            return gradient;
+        }
+
         function bands(ctx, count, mode) {
             const slot = width / count;
             const gap = Math.min(slot / 3, 5 * pixel);
@@ -173,17 +182,20 @@ Item {
         function curves(ctx, mode) {
             const mirrored = mode === "wave" || mode === "waveSpectrum";
             const smooth = mirrored || mode === "curve-outline" || mode === "curve-filled";
+            const filled = mode === "area" || mode === "curve-filled" || mode === "waveSpectrum";
             const baseline = mirrored ? height / 2 : height - pixel;
             const top = Array.from({ length: 65 }, (_, i) => {
                 const t = i / 64;
                 return Qt.point(t * width, baseline - root.sample(t) * (baseline - pixel));
             });
             const bottom = mirrored ? top.map(point => Qt.point(point.x, height - point.y)) : [];
-            const gradient = ctx.createLinearGradient(0, 0, 0, height);
+            const fillEnd = Math.max(pixel, height - 3 * pixel);
+            const gradient = ctx.createLinearGradient(0, 0, 0, fillEnd);
             gradient.addColorStop(0, tint(root.primary, 0.58));
-            gradient.addColorStop(1, tint(root.secondary, 0.09));
+            gradient.addColorStop(0.72, tint(root.secondary, 0.18));
+            gradient.addColorStop(1, tint(root.secondary, 0));
 
-            if (mode === "area" || mode === "curve-filled" || mode === "waveSpectrum") {
+            if (filled) {
                 ctx.beginPath();
                 root.trace(ctx, top, smooth, false);
                 if (mirrored) {
@@ -198,12 +210,12 @@ Item {
             }
 
             ctx.lineWidth = 2 * pixel;
-            ctx.strokeStyle = tint(root.primary, 0.94);
+            ctx.strokeStyle = filled ? fadedStroke(ctx, root.primary, 0.94) : tint(root.primary, 0.94);
             ctx.beginPath();
             root.trace(ctx, top, smooth, false);
             ctx.stroke();
             if (mirrored) {
-                ctx.strokeStyle = tint(root.secondary, 0.65);
+                ctx.strokeStyle = filled ? fadedStroke(ctx, root.secondary, 0.65) : tint(root.secondary, 0.65);
                 ctx.beginPath();
                 root.trace(ctx, bottom, true, false);
                 ctx.stroke();
@@ -317,7 +329,7 @@ Item {
                     const crest = 0.28 + layer * 0.085 + root.sample(t) * 0.36 + sway * 0.12;
                     return Qt.point(t * width, height * (1 - crest));
                 });
-                const gradient = ctx.createLinearGradient(0, 0, 0, height);
+                const gradient = ctx.createLinearGradient(0, 0, 0, Math.max(pixel, height - 3 * pixel));
                 gradient.addColorStop(0, tint(colors[layer], 0.07));
                 gradient.addColorStop(0.48, tint(colors[layer], 0.43));
                 gradient.addColorStop(1, tint(colors[layer], 0));

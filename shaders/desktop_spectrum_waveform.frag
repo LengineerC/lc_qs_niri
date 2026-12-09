@@ -76,15 +76,19 @@ void main() {
     if (mirrored || mode >= 4)
         progress = smoothstep(0.0, 1.0, progress);
     float height = mix(level(index), level(min(index + 1, lastBand)), progress);
-    float baseline = mirrored ? 0.5 : 1.0 - 1.0 / ubuf.resolution.y;
-    float top = baseline - height * (baseline - 1.0 / ubuf.resolution.y);
+    float pixel = 1.0 / ubuf.resolution.y;
+    float baseline = mirrored ? 0.5 : 1.0 - pixel;
+    float top = baseline - height * (baseline - pixel);
     float bottom = mirrored ? 1.0 - top : baseline;
 
     vec3 primary = ubuf.primaryColor.rgb;
     vec3 secondary = ubuf.secondaryColor.rgb;
     vec4 color = vec4(0.0);
     if (filled) {
-        float alpha = mix(0.58, 0.09, uv.y) * step(top, uv.y) * step(uv.y, bottom);
+        // Reach zero before the fill ends so its last pixels blend into the wallpaper.
+        float fadeWidth = max(pixel, min(0.28, (bottom - top) * 0.65));
+        float fade = smoothstep(0.0, fadeWidth, bottom - 2.0 * pixel - uv.y);
+        float alpha = mix(0.58, 0.09, uv.y) * step(top, uv.y) * fade;
         color = over(color, mix(primary, secondary, uv.y), alpha);
     }
     if (mirrored)
@@ -97,5 +101,7 @@ void main() {
         float distance = length((uv - position) * ubuf.resolution);
         color = over(color, primary, 1.0 - smoothstep(1.0, 3.0, distance));
     }
+    if (filled)
+        color *= smoothstep(3.0 * pixel, 9.0 * pixel, 1.0 - uv.y);
     fragColor = color * ubuf.qt_Opacity;
 }
