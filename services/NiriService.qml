@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Niri
 import qs.common
 
@@ -26,6 +27,76 @@ Singleton {
     property var workspaceStates: ({})
     property var windowStates: ({})
     property int stateRevision: 0
+    property bool layoutReady: false
+    property bool emptyWorkspaceAboveFirst: false
+    property string layoutError: ""
+    readonly property bool layoutApplying: layoutProcess.running
+    readonly property string overviewBackdropColor: String(Theme.palette.m3background)
+
+    function applyLayout(value) {
+        if (!connected || !ShellSettings.ready)
+            return;
+        if (layoutApplying) {
+            layoutSyncTimer.restart();
+            return;
+        }
+        const first = value === undefined ? ShellSettings.niriEmptyWorkspaceAboveFirst : value;
+        layoutError = "";
+        const script = decodeURIComponent(
+            String(Qt.resolvedUrl("../scripts/niri_layout.py")).replace(/^file:\/\//, ""));
+        layoutProcess.exec(["python3", script, first === null ? "read" : String(first),
+            overviewBackdropColor]);
+    }
+
+    function scheduleLayoutSync() {
+        if (connected && ShellSettings.ready)
+            layoutSyncTimer.restart();
+    }
+
+    onConnectedChanged: scheduleLayoutSync()
+    onOverviewBackdropColorChanged: scheduleLayoutSync()
+
+    Connections {
+        target: ShellSettings
+        function onReadyChanged() { root.scheduleLayoutSync(); }
+        function onNiriEmptyWorkspaceAboveFirstChanged() {
+            if (ShellSettings.niriEmptyWorkspaceAboveFirst !== root.emptyWorkspaceAboveFirst)
+                root.scheduleLayoutSync();
+        }
+    }
+
+    Timer {
+        id: layoutSyncTimer
+        interval: 180
+        onTriggered: root.applyLayout()
+    }
+
+    Process {
+        id: layoutProcess
+
+        onExited: exitCode => {
+            if (exitCode !== 0)
+                root.layoutError = I18n.tr("niriLayoutApplyFailed");
+        }
+
+        stdout: StdioCollector {
+            waitForEnd: true
+            onStreamFinished: {
+                try {
+                    const result = JSON.parse(text);
+                    if (typeof result.aboveFirst === "boolean") {
+                        root.emptyWorkspaceAboveFirst = result.aboveFirst;
+                        ShellSettings.niriEmptyWorkspaceAboveFirst = result.aboveFirst;
+                        root.layoutReady = true;
+                    } else {
+                        root.layoutError = result.error || I18n.tr("niriLayoutApplyFailed");
+                    }
+                } catch (error) {
+                    root.layoutError = I18n.tr("niriLayoutApplyFailed");
+                }
+            }
+        }
+    }
 
     Behavior on overviewProgress {
         NumberAnimation {

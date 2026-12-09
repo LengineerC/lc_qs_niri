@@ -12,6 +12,9 @@ Singleton {
 
     property bool showActiveWindowIcon: true
     property bool showEmptyWorkspaces: true
+    property bool overviewBlurEnabled: true
+    // Null lets the first run adopt the existing Niri layout setting.
+    property var niriEmptyWorkspaceAboveFirst: null
     // circle, dots
     property string workspaceIndicatorStyle: "circle"
     property bool barFrostedGlass: false
@@ -376,6 +379,8 @@ Singleton {
             version: 30,
             showActiveWindowIcon: showActiveWindowIcon,
             showEmptyWorkspaces: showEmptyWorkspaces,
+            overviewBlurEnabled: overviewBlurEnabled,
+            niriEmptyWorkspaceAboveFirst: niriEmptyWorkspaceAboveFirst,
             workspaceIndicatorStyle: workspaceIndicatorStyle,
             barFrostedGlass: barFrostedGlass,
             monochromeAppIcons: monochromeAppIcons,
@@ -446,6 +451,9 @@ Singleton {
                 showEmptyWorkspaces = state.showEmptyWorkspaces;
             else
                 needsMigration = true;
+            overviewBlurEnabled = state.overviewBlurEnabled !== false;
+            niriEmptyWorkspaceAboveFirst = typeof state.niriEmptyWorkspaceAboveFirst === "boolean"
+                ? state.niriEmptyWorkspaceAboveFirst : null;
             if (["circle", "dots"].indexOf(
                     state.workspaceIndicatorStyle) >= 0) {
                 workspaceIndicatorStyle = state.workspaceIndicatorStyle;
@@ -738,6 +746,8 @@ Singleton {
     function resetDefaults() {
         showActiveWindowIcon = true;
         showEmptyWorkspaces = true;
+        overviewBlurEnabled = true;
+        niriEmptyWorkspaceAboveFirst = false;
         workspaceIndicatorStyle = "circle";
         barFrostedGlass = false;
         monochromeAppIcons = true;
@@ -801,6 +811,8 @@ Singleton {
 
     onShowActiveWindowIconChanged: scheduleSave()
     onShowEmptyWorkspacesChanged: scheduleSave()
+    onOverviewBlurEnabledChanged: scheduleSave()
+    onNiriEmptyWorkspaceAboveFirstChanged: scheduleSave()
     onWorkspaceIndicatorStyleChanged: scheduleSave()
     onBarFrostedGlassChanged: scheduleSave()
     onMonochromeAppIconsChanged: scheduleSave()
@@ -1014,6 +1026,8 @@ Singleton {
             return JSON.stringify({
                 showActiveWindowIcon: root.showActiveWindowIcon,
                 showEmptyWorkspaces: root.showEmptyWorkspaces,
+                overviewBlurEnabled: root.overviewBlurEnabled,
+                niriEmptyWorkspaceAboveFirst: root.niriEmptyWorkspaceAboveFirst,
                 workspaceIndicatorStyle: root.workspaceIndicatorStyle,
                 barFrostedGlass: root.barFrostedGlass,
                 monochromeAppIcons: root.monochromeAppIcons,

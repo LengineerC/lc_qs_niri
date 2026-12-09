@@ -264,7 +264,8 @@ Scope {
 
     // Overview backdrop: Niri keeps this blurred copy stationary.
     Variants {
-        model: Quickshell.screens.filter(screen => screen && screen.name)
+        model: ShellSettings.ready && ShellSettings.overviewBlurEnabled && NiriService.layoutReady
+            ? Quickshell.screens.filter(screen => screen && screen.name) : []
 
         WallpaperWindow {
             overviewBackdrop: true

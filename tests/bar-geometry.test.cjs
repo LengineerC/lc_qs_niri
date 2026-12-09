@@ -130,5 +130,16 @@ assert.equal(settingsContext.dockAnimationDuration, 600);
 settingsContext.applySavedSettings('{"dockAnimationDuration": 10}');
 assert.equal(settingsContext.dockAnimationDuration, 40);
 
+settingsContext.resetDefaults();
+assert.equal(settingsContext.overviewBlurEnabled, true);
+settingsContext.overviewBlurEnabled = false;
+settingsContext.save();
+const overviewSettings = JSON.stringify(settingsContext.saved);
+settingsContext.resetDefaults();
+settingsContext.applySavedSettings(overviewSettings);
+assert.equal(settingsContext.overviewBlurEnabled, false);
+settingsContext.applySavedSettings('{}');
+assert.equal(settingsContext.overviewBlurEnabled, true);
+
 assert.match(settings, /onBarPositionChanged: scheduleSave\(\)/);
 console.log(`${cases} popup geometry cases and shell settings persistence tests passed`);

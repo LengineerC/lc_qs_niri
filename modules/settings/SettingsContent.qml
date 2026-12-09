@@ -1807,6 +1807,74 @@ Item {
                 }
 
                 SectionTitle {
+                    icon: "󰕰"
+                    title: I18n.tr("niriWorkspaceSettings")
+                }
+
+                SettingCard {
+                    Repeater {
+                        model: [
+                            { title: "overviewBlurEnabled", hint: "overviewBlurHint" },
+                            { title: "emptyWorkspaceAboveFirst", hint: "emptyWorkspaceAboveFirstHint" },
+                            { title: "emptyWorkspaceAfterLast", hint: "emptyWorkspaceAfterLastHint" }
+                        ]
+
+                        delegate: RowLayout {
+                            id: niriOption
+                            required property var modelData
+                            readonly property bool overview: modelData.title === "overviewBlurEnabled"
+                            readonly property bool trailing: modelData.title === "emptyWorkspaceAfterLast"
+                            Layout.fillWidth: true
+
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: Appearance.px(1)
+
+                                PanelText {
+                                    Layout.fillWidth: true
+                                    text: I18n.tr(niriOption.modelData.title)
+                                    color: SettingsPalette.layer0Text
+                                    wrapMode: Text.Wrap
+                                }
+
+                                PanelText {
+                                    Layout.fillWidth: true
+                                    text: I18n.tr(niriOption.modelData.hint)
+                                    color: SettingsPalette.subtext
+                                    font.pixelSize: Appearance.smallFontSize
+                                    wrapMode: Text.Wrap
+                                }
+                            }
+
+                            SettingSwitch {
+                                useBarPalette: SettingsPalette.glassMode
+                                checked: niriOption.overview ? ShellSettings.overviewBlurEnabled
+                                    : niriOption.trailing || NiriService.emptyWorkspaceAboveFirst
+                                enabled: NiriService.layoutReady && !niriOption.trailing
+                                    && (niriOption.overview || !NiriService.layoutApplying)
+                                onToggled: checked => {
+                                    if (niriOption.overview)
+                                        ShellSettings.overviewBlurEnabled = checked;
+                                    else
+                                        NiriService.applyLayout(checked);
+                                }
+                            }
+                        }
+                    }
+
+                    PanelText {
+                        Layout.fillWidth: true
+                        visible: NiriService.layoutError !== ""
+                        text: I18n.tr("niriLayoutApplyFailed")
+                            + "\n" + NiriService.layoutError
+                        textFormat: Text.PlainText
+                        wrapMode: Text.WrapAnywhere
+                        color: SettingsPalette.error
+                        font.pixelSize: Appearance.smallFontSize
+                    }
+                }
+
+                SectionTitle {
                     icon: "󰛖"
                     title: I18n.tr("barFontSize")
                 }
