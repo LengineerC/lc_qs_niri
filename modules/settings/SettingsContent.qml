@@ -1875,6 +1875,50 @@ Item {
                 }
 
                 SectionTitle {
+                    icon: "󰝚"
+                    title: I18n.tr("desktopSpectrum")
+                }
+
+                SettingCard {
+                    RowLayout {
+                        Layout.fillWidth: true
+
+                        PanelText {
+                            Layout.fillWidth: true
+                            text: I18n.tr("showDesktopSpectrum")
+                            color: SettingsPalette.layer0Text
+                            wrapMode: Text.Wrap
+                        }
+
+                        SettingSwitch {
+                            useBarPalette: SettingsPalette.glassMode
+                            checked: ShellSettings.desktopSpectrumEnabled
+                            onToggled: checked => ShellSettings.desktopSpectrumEnabled = checked
+                        }
+                    }
+
+                    GridLayout {
+                        Layout.fillWidth: true
+                        columns: Math.max(2, Math.min(4, Math.floor(width / Appearance.px(128))))
+                        columnSpacing: Appearance.spacingSmall
+                        rowSpacing: Appearance.spacingSmall
+                        uniformCellWidths: true
+
+                        Repeater {
+                            model: ShellSettings.desktopSpectrumStyles()
+
+                            delegate: ChoiceChip {
+                                required property string modelData
+                                useBarPalette: SettingsPalette.glassMode
+                                label: I18n.tr("spectrum_" + modelData)
+                                selected: ShellSettings.desktopSpectrumStyle === modelData
+                                onChosen: ShellSettings.desktopSpectrumStyle = modelData
+                            }
+                        }
+                    }
+                }
+
+                SectionTitle {
                     icon: "󰛖"
                     title: I18n.tr("barFontSize")
                 }

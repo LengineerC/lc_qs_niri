@@ -86,6 +86,7 @@ Item {
 
     Timer {
         id: bluetoothDetailsScroll
+
         interval: 32
         onTriggered: {
             if (!bluetoothDetailsCard.visible)

@@ -53,6 +53,8 @@ Singleton {
     property bool lockOnStartup: false
     property string wallpaperDirectory: ""
     property bool wallpaperAutoTheme: true
+    property bool desktopSpectrumEnabled: true
+    property string desktopSpectrumStyle: "bars"
     property string wallpaperFillMode: "PreserveAspectCrop"
     property string wallpaperTransition: "random"
     // "window" uses Niri's regular compositor blur; "wallpaper" renders a
@@ -99,6 +101,12 @@ Singleton {
 
     function stripFileProtocol(path) {
         return String(path).replace(/^file:\/\//, "");
+    }
+
+    function desktopSpectrumStyles() {
+        return ["bars", "mirror", "line", "wave", "dots", "area", "circular",
+            "particles", "spectrum", "waveSpectrum", "aurora", "ring",
+            "curve-outline", "curve-filled"];
     }
 
     function clamped(value, minimum, maximum) {
@@ -412,6 +420,8 @@ Singleton {
             lockOnStartup: lockOnStartup,
             wallpaperDirectory: wallpaperDirectory,
             wallpaperAutoTheme: wallpaperAutoTheme,
+            desktopSpectrumEnabled: desktopSpectrumEnabled,
+            desktopSpectrumStyle: desktopSpectrumStyle,
             wallpaperFillMode: wallpaperFillMode,
             wallpaperTransition: wallpaperTransition,
             launchpadBackgroundMode: launchpadBackgroundMode,
@@ -587,6 +597,9 @@ Singleton {
                 wallpaperAutoTheme = state.wallpaperAutoTheme;
             else
                 needsMigration = true;
+            desktopSpectrumEnabled = state.desktopSpectrumEnabled !== false;
+            desktopSpectrumStyle = desktopSpectrumStyles().includes(state.desktopSpectrumStyle)
+                ? state.desktopSpectrumStyle : "bars";
             if (typeof state.wallpaperFillMode === "string"
                     && [
                         "Stretch",
@@ -779,6 +792,8 @@ Singleton {
         lockOnStartup = false;
         wallpaperDirectory = "";
         wallpaperAutoTheme = true;
+        desktopSpectrumEnabled = true;
+        desktopSpectrumStyle = "bars";
         wallpaperFillMode = "PreserveAspectCrop";
         wallpaperTransition = "random";
         launchpadBackgroundMode = "window";
@@ -844,6 +859,8 @@ Singleton {
     onLockOnStartupChanged: scheduleSave()
     onWallpaperDirectoryChanged: scheduleSave()
     onWallpaperAutoThemeChanged: scheduleSave()
+    onDesktopSpectrumEnabledChanged: scheduleSave()
+    onDesktopSpectrumStyleChanged: scheduleSave()
     onWallpaperFillModeChanged: scheduleSave()
     onWallpaperTransitionChanged: scheduleSave()
     onLaunchpadBackgroundModeChanged: scheduleSave()
@@ -1056,6 +1073,8 @@ Singleton {
                 lockOnStartup: root.lockOnStartup,
                 wallpaperDirectory: root.wallpaperDirectory,
                 wallpaperAutoTheme: root.wallpaperAutoTheme,
+                desktopSpectrumEnabled: root.desktopSpectrumEnabled,
+                desktopSpectrumStyle: root.desktopSpectrumStyle,
                 wallpaperFillMode: root.wallpaperFillMode,
                 wallpaperTransition: root.wallpaperTransition,
                 launchpadBackgroundMode: root.launchpadBackgroundMode,

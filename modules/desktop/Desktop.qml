@@ -4,12 +4,60 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Dialogs
 import Quickshell
+import Quickshell.Io
 import Quickshell.Wayland
 import qs.common
 import qs.common.widgets
 import qs.services
+import "." as DesktopWidgets
 
 Scope {
+    id: root
+
+    property var spectrumLevels: []
+    property bool spectrumAudible: false
+    readonly property bool spectrumEnabled: ShellSettings.ready
+        && ShellSettings.desktopSpectrumEnabled && Quickshell.screens.length > 0
+        && !LockService.locked && !NiriService.overviewOpen && NiriService.launchpadProgress <= 0
+
+    Timer {
+        id: spectrumSilenceTimer
+        interval: 650
+        onTriggered: root.spectrumAudible = false
+    }
+
+    // One capture feeds every desktop output. This reads frequency bands
+    // from the default audio output while the media card uses waveform mode.
+    Process {
+        id: spectrumProcess
+        running: root.spectrumEnabled
+        command: ["cava", "-p", decodeURIComponent(String(
+            Qt.resolvedUrl("../../scripts/cava/desktop_spectrum.conf")).replace(/^file:\/\//, ""))]
+
+        onRunningChanged: {
+            if (!running) {
+                spectrumSilenceTimer.stop();
+                root.spectrumAudible = false;
+            }
+        }
+
+        stdout: SplitParser {
+            onRead: line => {
+                if (!root.spectrumEnabled)
+                    return;
+                const frame = line.split(";").filter(value => value.trim() !== "").map(Number);
+                if (frame.length < 2 || frame.some(value => !Number.isFinite(value) || value < 0))
+                    return;
+                if (frame.some(value => value > 3)) {
+                    root.spectrumAudible = true;
+                    spectrumSilenceTimer.restart();
+                }
+                if (root.spectrumAudible)
+                    root.spectrumLevels = frame;
+            }
+        }
+    }
+
     Variants {
         model: Quickshell.screens.filter(screen => screen && screen.name)
         PanelWindow {
@@ -22,6 +70,19 @@ Scope {
             WlrLayershell.namespace: "quickshell:desktop"
             WlrLayershell.layer: WlrLayer.Bottom
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+
+            DesktopWidgets.DesktopSpectrum {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: surface.bottom
+                anchors.bottomMargin: ShellSettings.dockEnabled && ShellSettings.dockPosition === "bottom"
+                    ? Appearance.px(ShellSettings.dockIconSize + 25) : Appearance.px(24)
+                height: Math.min(parent.height * 0.27, Appearance.px(260))
+                levels: root.spectrumLevels
+                audible: root.spectrumEnabled && root.spectrumAudible
+                style: ShellSettings.desktopSpectrumStyle
+                coverSource: style === "ring" ? MediaService.artSource(MediaService.activePlayer) : ""
+            }
 
             Item {
                 id: surface
