@@ -49,7 +49,7 @@ Item {
     SequentialAnimation {
         id: scroll
         loops: Animation.Infinite
-        PauseAnimation { duration: 2000 }
+        PauseAnimation { duration: 3000 }
         NumberAnimation {
             target: root
             property: "offset"
@@ -57,7 +57,7 @@ Item {
             to: root.overflow
             duration: root.travelDuration
         }
-        PauseAnimation { duration: 2000 }
+        PauseAnimation { duration: 3000 }
         NumberAnimation {
             target: root
             property: "offset"
