@@ -339,6 +339,13 @@ Singleton {
         }
     }
 
+    function unpairBluetoothDevice(device) {
+        if (device?.pairing)
+            device.cancelPair();
+        else if (device?.paired || device?.bonded)
+            device.forget();
+    }
+
     function setVolume(value) {
         if (sink?.audio)
             sink.audio.volume = Math.max(0, Math.min(1, value));

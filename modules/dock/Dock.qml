@@ -531,7 +531,7 @@ Scope {
             Item {
                 id: edgeTrigger
 
-                readonly property int thickness: Appearance.px(2)
+                readonly property int thickness: Appearance.px(7)
                 visible: dockWindow.autoHide && !NiriService.overviewOpen
                 z: 1
                 x: root.edge === "right" ? dockWindow.width - width : 0

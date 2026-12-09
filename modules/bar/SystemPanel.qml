@@ -7,6 +7,7 @@ import Quickshell.Bluetooth
 import qs.common
 import qs.common.widgets
 import qs.services
+import "." as SystemWidgets
 
 Item {
     id: root
@@ -18,6 +19,7 @@ Item {
     property string outputName: ""
     property string expandedSection: embedded ? "wifi" : ""
     property bool wifiPasswordVisible: false
+    property BluetoothDevice bluetoothDetailsDevice: null
     readonly property var brightnessState:
         BrightnessService.stateFor(outputName)
     signal closeRequested
@@ -56,6 +58,41 @@ Item {
         ];
         return rows.filter(row => String(row.value ?? "").length > 0
             && row.value !== "—");
+    }
+
+    function bluetoothDetailRows(device) {
+        if (!device)
+            return [];
+        const battery = SystemService.bluetoothBatteryLevel(device);
+        const rows = [
+            { label: I18n.tr("macAddress"), value: device.address },
+            { label: I18n.tr("bluetoothAdapter"), value: device.adapter?.name },
+            { label: I18n.tr("bluetoothPairingStatus"), value: device.pairing
+                ? I18n.tr("pairing") : device.paired || device.bonded
+                    ? I18n.tr("paired") : I18n.tr("bluetoothNotPaired") },
+            { label: I18n.tr("bluetoothTrustStatus"), value: device.trusted
+                ? I18n.tr("bluetoothTrusted") : I18n.tr("bluetoothNotTrusted") },
+            { label: I18n.tr("bluetoothBattery"),
+                value: battery < 0 ? "" : Math.round(battery * 100) + "%" }
+        ];
+        return rows.filter(row => row.value);
+    }
+
+    function toggleBluetoothDetails(device) {
+        bluetoothDetailsDevice = bluetoothDetailsDevice === device ? null : device;
+        if (bluetoothDetailsDevice)
+            bluetoothDetailsScroll.restart();
+    }
+
+    Timer {
+        id: bluetoothDetailsScroll
+        interval: 32
+        onTriggered: {
+            if (!bluetoothDetailsCard.visible)
+                return;
+            const top = bluetoothDetailsCard.mapToItem(scroll.contentItem, 0, 0).y;
+            scroll.contentY = Math.max(0, Math.min(top, scroll.contentHeight - scroll.height));
+        }
     }
 
     onActiveChanged: {
@@ -723,45 +760,11 @@ Item {
                                 opacity: 0.7
                             }
 
-                            GridLayout {
-                                id: wifiDetailsGrid
-
+                            SystemWidgets.SystemDetailGrid {
                                 Layout.fillWidth: true
-                                columns: 2
-                                uniformCellWidths: true
-                                columnSpacing: Appearance.px(16)
-                                rowSpacing: Appearance.px(9)
-
-                                Repeater {
-                                    model: root.wifiDetailRows(
-                                        SystemService.wifiDetails)
-
-                                    delegate: ColumnLayout {
-                                        id: wifiDetailField
-
-                                        required property var modelData
-
-                                        Layout.fillWidth: true
-                                        spacing: Appearance.px(1)
-
-                                        PanelText {
-                                            Layout.fillWidth: true
-                                            text: wifiDetailField.modelData.label
-                                            color: panelPalette.subtext
-                                            font.pixelSize:
-                                                Appearance.smallFontSize
-                                        }
-
-                                        PanelText {
-                                            Layout.fillWidth: true
-                                            text: wifiDetailField.modelData.value
-                                            color: panelPalette.layer0Text
-                                            wrapMode: Text.WrapAnywhere
-                                            maximumLineCount: 2
-                                            elide: Text.ElideRight
-                                        }
-                                    }
-                                }
+                                rows: root.wifiDetailRows(SystemService.wifiDetails)
+                                labelColor: panelPalette.subtext
+                                valueColor: panelPalette.layer0Text
                             }
                         }
                     }
@@ -1042,10 +1045,11 @@ Item {
                     }
 
                     Repeater {
-                        model: SystemService.bluetoothDevices.slice(0, 8)
+                        model: SystemService.bluetoothDevices
                         delegate: Rectangle {
                             id: bluetoothDeviceRow
-                            required property var modelData
+                            required property BluetoothDevice modelData
+                            readonly property bool detailsOpen: root.bluetoothDetailsDevice === modelData
                             readonly property real batteryLevel: SystemService.bluetoothBatteryLevel(modelData)
                             readonly property bool hasBattery: batteryLevel >= 0
                             readonly property int batteryPercent: hasBattery
@@ -1055,6 +1059,8 @@ Item {
                             radius: Appearance.controlRadius
                             color: bluetoothMouse.containsMouse
                                 ? panelPalette.layer1Hover : panelPalette.layer2
+                            border.width: detailsOpen ? 1 : 0
+                            border.color: panelPalette.primary
                             RowLayout {
                                 anchors {
                                     fill: parent
@@ -1110,13 +1116,152 @@ Item {
                                         ? I18n.tr("disconnect") : I18n.tr("connect")
                                     color: panelPalette.primary
                                 }
+
+                                Rectangle {
+                                    Layout.preferredWidth: Appearance.px(34)
+                                    Layout.preferredHeight: Appearance.px(34)
+                                    radius: Appearance.fullRadius
+                                    color: bluetoothDeviceRow.detailsOpen
+                                        ? panelPalette.primaryContainer
+                                        : bluetoothInfoMouse.containsMouse
+                                            ? panelPalette.layer1Active : "transparent"
+
+                                    AppText {
+                                        anchors.centerIn: parent
+                                        text: "󰋼"
+                                        color: bluetoothDeviceRow.detailsOpen
+                                            ? panelPalette.primaryContainerText : panelPalette.subtext
+                                        font {
+                                            family: Appearance.iconFontFamily
+                                            weight: Font.Normal
+                                            pixelSize: Appearance.px(17)
+                                        }
+                                    }
+
+                                    MouseArea {
+                                        id: bluetoothInfoMouse
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: root.toggleBluetoothDetails(bluetoothDeviceRow.modelData)
+                                    }
+                                }
                             }
                             MouseArea {
                                 id: bluetoothMouse
-                                anchors.fill: parent
+                                anchors {
+                                    fill: parent
+                                    rightMargin: Appearance.spacingMedium + Appearance.px(34)
+                                }
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: SystemService.toggleBluetoothDevice(modelData)
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        id: bluetoothDetailsCard
+
+                        readonly property BluetoothDevice device: root.bluetoothDetailsDevice
+                        visible: device !== null
+                        Layout.fillWidth: true
+                        implicitHeight: bluetoothDetailsColumn.implicitHeight + 2 * Appearance.spacingMedium
+                        radius: Appearance.cardRadius
+                        color: panelPalette.layer2
+                        border.width: 1
+                        border.color: panelPalette.outline
+
+                        ColumnLayout {
+                            id: bluetoothDetailsColumn
+                            anchors {
+                                top: parent.top
+                                left: parent.left
+                                right: parent.right
+                                margins: Appearance.spacingMedium
+                            }
+                            spacing: Appearance.spacingSmall
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: Appearance.spacingSmall
+
+                                Rectangle {
+                                    Layout.preferredWidth: Appearance.px(38)
+                                    Layout.preferredHeight: Appearance.px(38)
+                                    radius: Appearance.fullRadius
+                                    color: panelPalette.primaryContainer
+
+                                    AppText {
+                                        anchors.centerIn: parent
+                                        text: "󰂯"
+                                        color: panelPalette.primaryContainerText
+                                        font {
+                                            family: Appearance.iconFontFamily
+                                            weight: Font.Normal
+                                            pixelSize: Appearance.px(19)
+                                        }
+                                    }
+                                }
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 0
+
+                                    PanelText {
+                                        Layout.fillWidth: true
+                                        text: bluetoothDetailsCard.device?.name
+                                            || bluetoothDetailsCard.device?.deviceName
+                                            || bluetoothDetailsCard.device?.address || ""
+                                        textFormat: Text.PlainText
+                                        color: panelPalette.layer0Text
+                                        elide: Text.ElideRight
+                                        font.weight: Font.DemiBold
+                                    }
+
+                                    PanelText {
+                                        Layout.fillWidth: true
+                                        text: I18n.tr("bluetoothDeviceDetails") + " · "
+                                            + I18n.tr(bluetoothDetailsCard.device?.connected
+                                                ? "connected" : "bluetoothNotConnected")
+                                        color: panelPalette.subtext
+                                        font.pixelSize: Appearance.smallFontSize
+                                        elide: Text.ElideRight
+                                    }
+                                }
+
+                                CloseButton {
+                                    iconColor: panelPalette.subtext
+                                    hoverColor: panelPalette.layer1Active
+                                    onClicked: root.bluetoothDetailsDevice = null
+                                }
+                            }
+
+                            Rectangle {
+                                Layout.fillWidth: true
+                                implicitHeight: 1
+                                color: panelPalette.outline
+                                opacity: 0.7
+                            }
+
+                            SystemWidgets.SystemDetailGrid {
+                                Layout.fillWidth: true
+                                rows: root.bluetoothDetailRows(bluetoothDetailsCard.device)
+                                labelColor: panelPalette.subtext
+                                valueColor: panelPalette.layer0Text
+                            }
+
+                            ActionButton {
+                                readonly property bool pairing: bluetoothDetailsCard.device?.pairing ?? false
+                                visible: pairing || !!(bluetoothDetailsCard.device?.paired
+                                    || bluetoothDetailsCard.device?.bonded)
+                                Layout.alignment: Qt.AlignRight
+                                useBarPalette: root.useBarPalette
+                                compact: true
+                                destructive: !pairing
+                                icon: ""
+                                label: I18n.tr(pairing ? "bluetoothCancelPairing" : "bluetoothUnpair")
+                                onClicked: SystemService.unpairBluetoothDevice(bluetoothDetailsCard.device)
                             }
                         }
                     }
