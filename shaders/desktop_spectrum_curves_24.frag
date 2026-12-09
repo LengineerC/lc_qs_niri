@@ -17,40 +17,36 @@ layout(std140, binding = 0) uniform buf {
     vec4 bands3;
     vec4 bands4;
     vec4 bands5;
-    vec4 bands6;
-    vec4 bands7;
-    vec4 bands8;
-    vec4 bands9;
-    vec4 bands10;
-    vec4 bands11;
-    vec4 bands12;
-    vec4 bands13;
-    vec4 bands14;
-    vec4 bands15;
 } ubuf;
 
-const int lastBand = 63;
+const int lastPoint = 23;
 
 float level(int index) {
-    int band = index % 4;
+    int point = index % 4;
     switch (index / 4) {
-    case 0: return ubuf.bands0[band];
-    case 1: return ubuf.bands1[band];
-    case 2: return ubuf.bands2[band];
-    case 3: return ubuf.bands3[band];
-    case 4: return ubuf.bands4[band];
-    case 5: return ubuf.bands5[band];
-    case 6: return ubuf.bands6[band];
-    case 7: return ubuf.bands7[band];
-    case 8: return ubuf.bands8[band];
-    case 9: return ubuf.bands9[band];
-    case 10: return ubuf.bands10[band];
-    case 11: return ubuf.bands11[band];
-    case 12: return ubuf.bands12[band];
-    case 13: return ubuf.bands13[band];
-    case 14: return ubuf.bands14[band];
-    default: return ubuf.bands15[band];
+    case 0: return ubuf.bands0[point];
+    case 1: return ubuf.bands1[point];
+    case 2: return ubuf.bands2[point];
+    case 3: return ubuf.bands3[point];
+    case 4: return ubuf.bands4[point];
+    default: return ubuf.bands5[point];
     }
+}
+
+float curveSlope(float left, float right) {
+    return left * right > 0.0 ? 2.0 * left * right / (left + right) : 0.0;
+}
+
+float curveHeight(float point) {
+    int i = min(int(point), lastPoint - 1);
+    float progress = point - float(i);
+    float start = level(i);
+    float end = level(i + 1);
+    float delta = end - start;
+    float startSlope = curveSlope(start - level(max(i - 1, 0)), delta);
+    float endSlope = curveSlope(delta, level(min(i + 2, lastPoint)) - end);
+    return start + progress * (startSlope + progress * (3.0 * delta - 2.0 * startSlope - endSlope
+        + progress * (startSlope + endSlope - 2.0 * delta)));
 }
 
 vec4 over(vec4 background, vec3 color, float alpha) {
@@ -69,16 +65,13 @@ void main() {
     int mode = int(ubuf.mode);
     bool mirrored = mode == 1 || mode == 3;
     bool filled = mode == 2 || mode == 3 || mode == 5;
+    bool area = mode == 2;
 
-    float band = clamp(uv.x, 0.0, 1.0) * float(lastBand);
-    int index = int(floor(band));
-    float progress = fract(band);
-    if (mirrored || mode >= 4)
-        progress = smoothstep(0.0, 1.0, progress);
-    float height = mix(level(index), level(min(index + 1, lastBand)), progress);
     float pixel = 1.0 / ubuf.resolution.y;
     float baseline = mirrored ? 0.5 : 1.0 - pixel;
-    float top = baseline - height * (baseline - pixel);
+    float amplitude = baseline - pixel;
+    float point = clamp(uv.x, 0.0, 1.0) * float(lastPoint);
+    float top = baseline - curveHeight(point) * amplitude;
     float bottom = mirrored ? 1.0 - top : baseline;
 
     vec3 primary = ubuf.primaryColor.rgb;
@@ -88,16 +81,16 @@ void main() {
         // Reach zero before the fill ends so its last pixels blend into the wallpaper.
         float fadeWidth = max(pixel, min(0.28, (bottom - top) * 0.65));
         float fade = smoothstep(0.0, fadeWidth, bottom - 2.0 * pixel - uv.y);
-        float alpha = mix(0.58, 0.09, uv.y) * step(top, uv.y) * fade;
+        float alpha = mix(area ? 0.78 : 0.58, 0.09, uv.y) * step(top, uv.y) * fade;
         color = over(color, mix(primary, secondary, uv.y), alpha);
     }
     if (mirrored)
         color = over(color, secondary, 0.65 * stroke(uv.y - bottom));
-    color = over(color, primary, 0.94 * stroke(uv.y - top));
+    color = over(color, primary, (area ? 0.8 : 0.94) * stroke(uv.y - top));
 
     if (mode == 0) {
-        int point = int(round(band));
-        vec2 position = vec2(float(point) / float(lastBand), baseline - level(point) * baseline);
+        int nearest = int(round(point));
+        vec2 position = vec2(float(nearest) / float(lastPoint), baseline - level(nearest) * amplitude);
         float distance = length((uv - position) * ubuf.resolution);
         color = over(color, primary, 1.0 - smoothstep(1.0, 3.0, distance));
     }

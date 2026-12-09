@@ -15,9 +15,11 @@ Item {
     readonly property color primary: Theme.palette.m3primary
     readonly property color secondary: Theme.palette.m3secondary
     readonly property color tertiary: Theme.palette.m3tertiary
+    readonly property bool radialStyle: style === "circular" || style === "ring"
     readonly property int waveMode: ["line", "wave", "area", "waveSpectrum",
         "curve-outline", "curve-filled"].indexOf(style)
     readonly property bool gpuWave: waveMode >= 0 && GraphicsInfo.api !== GraphicsInfo.Software
+    readonly property int curvePointCount: 24 // Matches the number of control points in the spline shader.
 
     opacity: audible ? 1 : 0
     visible: opacity > 0
@@ -54,7 +56,20 @@ Item {
         return Math.sqrt(Math.min(1, (first + (next - first) * fraction) / 1000));
     }
 
-    function trace(ctx, points, smooth, extend) {
+    function curveSample(index) {
+        const step = 1 / (curvePointCount - 1);
+        const t = index / (curvePointCount - 1);
+        return (sample(Math.max(0, t - step))
+            + 4 * sample(Math.max(0, t - step / 2)) + 6 * sample(t)
+            + 4 * sample(Math.min(1, t + step / 2))
+            + sample(Math.min(1, t + step))) / 16;
+    }
+
+    function curveSlope(left, right) {
+        return left * right > 0 ? 2 * left * right / (left + right) : 0;
+    }
+
+    function trace(ctx, points, extend) {
         if (extend)
             ctx.lineTo(points[0].x, points[0].y);
         else
@@ -62,12 +77,14 @@ Item {
         for (let i = 1; i < points.length; i++) {
             const a = points[i - 1];
             const b = points[i];
-            if (smooth) {
-                const middle = (a.x + b.x) / 2;
-                ctx.bezierCurveTo(middle, a.y, middle, b.y, b.x, b.y);
-            } else {
-                ctx.lineTo(b.x, b.y);
-            }
+            const delta = b.y - a.y;
+            const before = points[Math.max(0, i - 2)];
+            const after = points[Math.min(points.length - 1, i + 1)];
+            const startSlope = curveSlope(a.y - before.y, delta);
+            const endSlope = curveSlope(delta, after.y - b.y);
+            const dx = (b.x - a.x) / 3;
+            ctx.bezierCurveTo(a.x + dx, a.y + startSlope / 3,
+                b.x - dx, b.y - endSlope / 3, b.x, b.y);
         }
     }
 
@@ -76,7 +93,7 @@ Item {
 
         anchors.fill: parent
         visible: root.gpuWave
-        fragmentShader: Qt.resolvedUrl("../../shaders/desktop_spectrum_waveform.frag.qsb")
+        fragmentShader: Qt.resolvedUrl("../../shaders/desktop_spectrum_curves_24.frag.qsb")
 
         readonly property real mode: root.waveMode
         readonly property real strokeWidth: Appearance.px(2)
@@ -89,17 +106,9 @@ Item {
         property vector4d bands3
         property vector4d bands4
         property vector4d bands5
-        property vector4d bands6
-        property vector4d bands7
-        property vector4d bands8
-        property vector4d bands9
-        property vector4d bands10
-        property vector4d bands11
-        property vector4d bands12
-        property vector4d bands13
-        property vector4d bands14
-        property vector4d bands15
-        property var displayedLevels: Array(64).fill(0)
+        property var displayedLevels: Array(root.curvePointCount).fill(0)
+        readonly property var targetLevels: root.gpuWave && root.audible
+            ? Array.from({ length: root.curvePointCount }, (_, i) => root.curveSample(i)) : []
 
         FrameAnimation {
             running: root.visible && root.audible && root.gpuWave
@@ -109,7 +118,7 @@ Item {
                 const release = 1 - Math.exp(-elapsed * 38);
                 const levels = waveform.displayedLevels;
                 for (let i = 0; i < levels.length; i++) {
-                    const target = root.sample(i / (levels.length - 1));
+                    const target = waveform.targetLevels[i];
                     levels[i] += (target - levels[i]) * (target > levels[i] ? attack : release);
                 }
                 for (let i = 0; i < levels.length; i += 4) {
@@ -149,57 +158,67 @@ Item {
             return gradient;
         }
 
-        function bands(ctx, count, mode) {
-            const slot = width / count;
-            const gap = Math.min(slot / 3, 5 * pixel);
+        function bands(ctx, mode) {
+            const bottom = mode === "bars";
+            const centered = mode === "spectrum";
+            const span = width * (bottom ? 1 : centered ? 0.78 : 0.86);
+            const count = centered ? 64 : Math.max(2, Math.floor(width / (12 * pixel)));
+            const slot = span / count;
+            const barWidth = bottom ? Math.min(4 * pixel, slot * 0.75)
+                : slot - Math.min(2 * pixel, slot / 3);
+            const start = (width - span + slot - barWidth) / 2;
+            const maxHeight = Math.min(height - 2 * pixel, 220 * pixel);
+            const baseline = height - pixel;
             const center = height / 2;
             const gradient = ctx.createLinearGradient(0, 0, 0, height);
-            gradient.addColorStop(0, tint(root.primary, 0.96));
-            if (mode === "spectrum")
-                gradient.addColorStop(0.5, tint(root.primary, 0.9));
-            gradient.addColorStop(1, tint(root.secondary, 0.63));
+            gradient.addColorStop(0, tint(bottom ? root.primary : root.secondary, 0.96));
+            if (!bottom)
+                gradient.addColorStop(0.5, tint(root.primary, 0.96));
+            gradient.addColorStop(1, tint(root.secondary, bottom ? 0.63 : 0.96));
+            ctx.fillStyle = gradient;
+            ctx.beginPath();
             for (let i = 0; i < count; i++) {
-                const x = slot * i + (i === 0 ? 0 : gap / 2);
-                const right = slot * (i + 1) - (i === count - 1 ? 0 : gap / 2);
-                const w = right - x;
-                const strength = root.sample(i / (count - 1));
-                const amplitude = Math.max(2 * pixel, strength * height);
-                ctx.fillStyle = gradient;
-                if (mode === "mirror") {
-                    ctx.fillRect(x, center - amplitude / 2, w, amplitude / 2);
-                    ctx.fillStyle = tint(root.secondary, 0.38);
-                    ctx.fillRect(x, center, w, amplitude / 2);
-                } else {
-                    const y = mode === "bars" ? height - amplitude : center - amplitude / 2;
-                    const radius = Math.min(w / 4, amplitude / 2, 4 * pixel);
-                    ctx.beginPath();
-                    ctx.roundedRect(x, y, w, amplitude, radius, radius);
-                    ctx.fill();
+                const x = start + slot * i;
+                const amplitude = Math.max(pixel, root.sample(i / (count - 1)) * maxHeight);
+                if (!bottom) {
+                    ctx.rect(x, center - amplitude / 2, barWidth, amplitude);
+                    continue;
                 }
+                const y = baseline - amplitude;
+                const right = x + barWidth;
+                const radius = Math.min(barWidth / 2, amplitude);
+                ctx.moveTo(x, baseline);
+                ctx.lineTo(x, y + radius);
+                ctx.quadraticCurveTo(x, y, x + radius, y);
+                ctx.lineTo(right - radius, y);
+                ctx.quadraticCurveTo(right, y, right, y + radius);
+                ctx.lineTo(right, baseline);
+                ctx.closePath();
             }
+            ctx.fill();
         }
 
         function curves(ctx, mode) {
             const mirrored = mode === "wave" || mode === "waveSpectrum";
-            const smooth = mirrored || mode === "curve-outline" || mode === "curve-filled";
-            const filled = mode === "area" || mode === "curve-filled" || mode === "waveSpectrum";
+            const area = mode === "area";
+            const filled = area || mode === "curve-filled" || mode === "waveSpectrum";
             const baseline = mirrored ? height / 2 : height - pixel;
-            const top = Array.from({ length: 65 }, (_, i) => {
-                const t = i / 64;
-                return Qt.point(t * width, baseline - root.sample(t) * (baseline - pixel));
+            const top = Array.from({ length: root.curvePointCount }, (_, i) => {
+                const x = i / (root.curvePointCount - 1) * width;
+                return Qt.point(x, baseline - root.curveSample(i) * (baseline - pixel));
             });
             const bottom = mirrored ? top.map(point => Qt.point(point.x, height - point.y)) : [];
             const fillEnd = Math.max(pixel, height - 3 * pixel);
             const gradient = ctx.createLinearGradient(0, 0, 0, fillEnd);
-            gradient.addColorStop(0, tint(root.primary, 0.58));
-            gradient.addColorStop(0.72, tint(root.secondary, 0.18));
+            gradient.addColorStop(0, tint(root.primary, area ? 0.78 : 0.58));
+            gradient.addColorStop(0.72, tint(root.secondary, area ? 0.28 : 0.18));
             gradient.addColorStop(1, tint(root.secondary, 0));
 
             if (filled) {
                 ctx.beginPath();
-                root.trace(ctx, top, smooth, false);
+                root.trace(ctx, top, false);
                 if (mirrored) {
-                    root.trace(ctx, bottom.slice().reverse(), smooth, true);
+                    root.trace(ctx, bottom.slice().reverse(), true);
                 } else {
                     ctx.lineTo(width, baseline);
                     ctx.lineTo(0, baseline);
@@ -210,23 +229,25 @@ Item {
             }
 
             ctx.lineWidth = 2 * pixel;
-            ctx.strokeStyle = filled ? fadedStroke(ctx, root.primary, 0.94) : tint(root.primary, 0.94);
+            ctx.strokeStyle = filled ? fadedStroke(ctx, root.primary, area ? 0.8 : 0.94)
+                : tint(root.primary, 0.94);
             ctx.beginPath();
-            root.trace(ctx, top, smooth, false);
+            root.trace(ctx, top, false);
             ctx.stroke();
             if (mirrored) {
                 ctx.strokeStyle = filled ? fadedStroke(ctx, root.secondary, 0.65) : tint(root.secondary, 0.65);
                 ctx.beginPath();
-                root.trace(ctx, bottom, true, false);
+                root.trace(ctx, bottom, false);
                 ctx.stroke();
             }
             if (mode === "line") {
                 ctx.fillStyle = root.primary;
-                for (let i = 0; i < top.length; i += 4) {
-                    ctx.beginPath();
-                    ctx.arc(top[i].x, top[i].y, 2 * pixel, 0, 2 * Math.PI);
-                    ctx.fill();
+                ctx.beginPath();
+                for (const point of top) {
+                    ctx.moveTo(point.x + 2 * pixel, point.y);
+                    ctx.arc(point.x, point.y, 2 * pixel, 0, 2 * Math.PI);
                 }
+                ctx.fill();
             }
         }
 
@@ -272,8 +293,8 @@ Item {
 
         function radial(ctx, ring) {
             const x = width / 2;
-            const y = height / 2;
-            const outer = Math.min(x, y) - 3 * pixel;
+            const y = height;
+            const outer = Math.min(width * 0.23, y - 4 * pixel);
             if (outer <= 0)
                 return;
             const inner = outer * (ring ? 0.5 : 0.48);
@@ -281,32 +302,32 @@ Item {
             ctx.lineWidth = 1.5 * pixel;
             ctx.strokeStyle = tint(root.secondary, 0.75);
             ctx.beginPath();
-            ctx.arc(x, y, inner, 0, 2 * Math.PI);
+            ctx.arc(x, y, inner, Math.PI, 2 * Math.PI);
             ctx.stroke();
 
             if (ring) {
                 ctx.save();
                 ctx.beginPath();
-                ctx.arc(x, y, cover, 0, 2 * Math.PI);
+                ctx.arc(x, y, cover, Math.PI, 2 * Math.PI);
+                ctx.closePath();
                 ctx.clip();
                 if (root.coverSource.toString() !== "" && isImageLoaded(root.coverSource))
                     ctx.drawImage(root.coverSource, x - cover, y - cover, 2 * cover, 2 * cover);
                 else {
-                    const disc = ctx.createLinearGradient(x, y - cover, x, y + cover);
+                    const disc = ctx.createLinearGradient(x, y - cover, x, y);
                     disc.addColorStop(0, tint(root.primary, 0.8));
                     disc.addColorStop(1, tint(root.tertiary, 0.45));
                     ctx.fillStyle = disc;
-                    ctx.fillRect(x - cover, y - cover, 2 * cover, 2 * cover);
+                    ctx.fillRect(x - cover, y - cover, 2 * cover, cover);
                 }
                 ctx.restore();
             }
 
-            const spokes = ring ? 84 : 54;
-            const rotation = ring ? Date.now() / 18000 : 0;
-            ctx.lineWidth = (ring ? 2.2 : 2.8) * pixel;
+            const spokes = ring ? 72 : 54;
+            ctx.lineWidth = (ring ? 2 : 2.8) * pixel;
             for (let i = 0; i < spokes; i++) {
-                const phase = i / (spokes - (ring ? 0 : 1));
-                const angle = rotation + (ring ? 2 * Math.PI * phase : Math.PI * (0.75 + 1.5 * phase));
+                const phase = i / (spokes - 1);
+                const angle = Math.PI * (1 + phase);
                 const amplitude = root.sample(ring ? Math.abs(2 * phase - 1) : phase);
                 const radius = inner + (outer - inner) * (0.1 + 0.9 * amplitude);
                 const cos = Math.cos(angle);
@@ -334,7 +355,7 @@ Item {
                 gradient.addColorStop(0.48, tint(colors[layer], 0.43));
                 gradient.addColorStop(1, tint(colors[layer], 0));
                 ctx.beginPath();
-                root.trace(ctx, ribbon, true, false);
+                root.trace(ctx, ribbon, false);
                 ctx.lineTo(width, height);
                 ctx.lineTo(0, height);
                 ctx.closePath();
@@ -342,7 +363,7 @@ Item {
                 ctx.fill();
 
                 ctx.beginPath();
-                root.trace(ctx, ribbon, true, false);
+                root.trace(ctx, ribbon, false);
                 ctx.strokeStyle = tint(colors[layer], 0.7);
                 ctx.lineWidth = 2 * pixel;
                 ctx.stroke();
@@ -362,8 +383,7 @@ Item {
             case "bars":
             case "mirror":
             case "spectrum":
-                bands(ctx, root.style === "spectrum" ? Math.max(64, root.levels.length)
-                    : root.levels.length, root.style);
+                bands(ctx, root.style);
                 break;
             case "dots":
             case "particles":

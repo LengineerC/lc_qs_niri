@@ -74,9 +74,16 @@ Scope {
             DesktopWidgets.DesktopSpectrum {
                 anchors.left: parent.left
                 anchors.right: parent.right
-                anchors.bottom: surface.bottom
-                anchors.bottomMargin: ShellSettings.dockEnabled && ShellSettings.dockPosition === "bottom"
-                    ? Appearance.px(ShellSettings.dockIconSize + 25) : Appearance.px(24)
+                anchors.bottom: radialStyle ? parent.bottom : surface.bottom
+                anchors.bottomMargin: {
+                    if (radialStyle)
+                        return 0;
+                    const bars = style === "bars";
+                    const bottomDock = ShellSettings.dockEnabled && ShellSettings.dockPosition === "bottom";
+                    if (bottomDock && (!bars || !ShellSettings.dockAutoHide))
+                        return Appearance.px(ShellSettings.dockIconSize + 25);
+                    return Appearance.px(bars ? 12 : 24);
+                }
                 height: Math.min(parent.height * 0.27, Appearance.px(260))
                 levels: root.spectrumLevels
                 audible: root.spectrumEnabled && root.spectrumAudible
