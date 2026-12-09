@@ -48,6 +48,7 @@ Scope {
 
         width: Math.min(implicitWidth, Appearance.px(174))
         useBarPalette: true
+        animationDuration: ShellSettings.dockAnimationDuration
         x: root.vertical ? (root.edge === "left" ? parent.width + gap : -width - gap)
             : fitToEdge(parent.width, width, owner.width, parent.mapToItem(owner.contentItem, 0, 0).x)
         y: root.vertical ? fitToEdge(parent.height, height, owner.height,
@@ -113,7 +114,7 @@ Scope {
         }
         Behavior on slotOffset {
             enabled: !icon.dock.committingDrag
-            NumberAnimation { duration: Appearance.fastDuration; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: ShellSettings.dockAnimationDuration; easing.type: Easing.OutCubic }
         }
 
         magnification: slot?.scale ?? 1
@@ -178,7 +179,7 @@ Scope {
 
         Timer {
             id: holdTimer
-            interval: 300
+            interval: 200
             onTriggered: icon.holdReady = icon.pressed && icon.pinned
         }
 
@@ -272,9 +273,13 @@ Scope {
                 || !!draggedIcon || contextMenu.visible || preview.visible
             property real autoHideProgress: autoHide && !edgeRevealed ? 1 : 0
             Behavior on autoHideProgress {
-                NumberAnimation { duration: Appearance.fastDuration; easing.type: Easing.OutCubic }
+                NumberAnimation { duration: ShellSettings.dockAnimationDuration; easing.type: Easing.OutCubic }
             }
-            readonly property real retraction: Math.max(NiriService.overviewProgress, autoHideProgress)
+            property real overviewProgress: NiriService.overviewOpen ? 1 : 0
+            Behavior on overviewProgress {
+                NumberAnimation { duration: ShellSettings.dockAnimationDuration; easing.type: Easing.Linear }
+            }
+            readonly property real retraction: Math.max(overviewProgress, autoHideProgress)
             readonly property real slide: (growsFromStart ? -1 : 1) * root.windowThickness * retraction
             readonly property real slideX: root.vertical ? slide : 0
             readonly property real slideY: root.vertical ? 0 : slide
@@ -282,7 +287,7 @@ Scope {
             property real zoomProgress: menuKey ? menuZoom
                 : (dockHover.hovered || preview.pointerInside) && !draggedIcon ? 1 : 0
             Behavior on zoomProgress {
-                NumberAnimation { duration: Appearance.fastDuration; easing.type: Easing.OutCubic }
+                NumberAnimation { duration: ShellSettings.dockAnimationDuration; easing.type: Easing.OutCubic }
             }
 
             readonly property real scroll: root.vertical ? viewport.contentY : viewport.contentX
@@ -363,7 +368,7 @@ Scope {
                 running: false
                 from: 0
                 to: 1
-                duration: Appearance.fastDuration
+                duration: ShellSettings.dockAnimationDuration
                 easing.type: Easing.OutCubic
                 onFinished: {
                     const icon = dockWindow.draggedIcon;
@@ -469,12 +474,14 @@ Scope {
             }
 
             screen: modelData
-            visible: ShellSettings.dockEnabled && !!modelData?.name
+            visible: ShellSettings.ready && ShellSettings.dockEnabled && !!modelData?.name
             color: "transparent"
             implicitWidth: root.vertical ? root.windowThickness
                 : Math.max(1, screenWidth - barLeft - barRight)
             implicitHeight: root.vertical ? Math.max(1, screenHeight - barTop - barBottom)
                 : root.windowThickness
+            // Use the configured zone even when its initial value is zero.
+            exclusionMode: ExclusionMode.Normal
             exclusiveZone: autoHide ? 0 : root.capsuleThickness + root.bleed
 
             anchors {

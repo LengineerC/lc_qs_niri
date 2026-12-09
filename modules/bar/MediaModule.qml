@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.common
 import qs.services
+import "." as MediaWidgets
 
 MouseArea {
     id: root
@@ -13,6 +14,12 @@ MouseArea {
     property bool compact: false
     property bool showTrackText: true
     readonly property int minimumHorizontalWidth: Appearance.px(23) + 2 * Appearance.px(9)
+    readonly property string mediaTitle:
+        MediaService.cleanTitle(MediaService.activePlayer?.trackTitle) || I18n.tr("noMedia")
+    readonly property string mediaArtist: MediaService.activePlayer?.trackArtist || ""
+    readonly property string fallbackText: mediaArtist
+        ? mediaTitle + "  •  " + mediaArtist : mediaTitle
+    readonly property string lyric: MediaService.activeLyric
     signal activated
 
     implicitWidth: vertical ? Appearance.barHeight : Math.min(
@@ -131,25 +138,16 @@ MouseArea {
             }
         }
 
-        AppText {
+        MediaWidgets.MediaMarquee {
             visible: root.showTrackText
             Layout.fillWidth: true
             Layout.minimumWidth: 0
             Layout.maximumWidth: Appearance.px(root.compact ? 200 : 325)
-            text: {
-                const player = MediaService.activePlayer;
-                const title = MediaService.cleanTitle(player?.trackTitle)
-                    || I18n.tr("noMedia");
-                return player?.trackArtist
-                    ? title + "  •  " + player.trackArtist : title;
-            }
+            // Reserve a stable width while the song has lyrics.
+            Layout.preferredWidth: MediaService.activeHasLyrics ? Layout.maximumWidth : implicitWidth
+            text: (root.lyric || root.fallbackText).replace(/[\r\n]+/g, " ")
             color: MediaService.available
                 ? Appearance.barLayer0Text : Appearance.barSubtext
-            elide: Text.ElideRight
-            font {
-                family: Appearance.fontFamily
-                pixelSize: Appearance.smallFontSize
-            }
         }
     }
     Column {
@@ -168,16 +166,15 @@ MouseArea {
             anchors.horizontalCenter: parent.horizontalCenter
             spacing: Appearance.px(2)
             Repeater {
-                model: [MediaService.cleanTitle(MediaService.activePlayer?.trackTitle)
-                    || I18n.tr("noMedia"), MediaService.activePlayer?.trackArtist || ""]
-                delegate: AppText {
+                model: root.lyric ? [root.lyric] : [root.mediaTitle, root.mediaArtist]
+                delegate: MediaWidgets.MediaMarquee {
                     required property string modelData
                     visible: modelData !== ""
-                    text: Array.from(modelData).slice(0, root.verticalTextLimit).join("\n")
-                        + (Array.from(modelData).length > root.verticalTextLimit ? "\n…" : "")
-                    horizontalAlignment: Text.AlignHCenter
+                    width: implicitWidth
+                    height: Math.min(implicitHeight, root.verticalTextLimit * Appearance.px(16))
+                    vertical: true
+                    text: modelData.replace(/[\r\n]+/g, " ")
                     color: Appearance.barLayer0Text
-                    font.pixelSize: Appearance.px(11)
                 }
             }
         }

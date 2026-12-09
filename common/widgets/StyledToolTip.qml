@@ -12,6 +12,7 @@ Controls.ToolTip {
     property bool showBelow: true
     property int gap: Appearance.px(5)
     property bool useBarPalette: false
+    property int animationDuration: Appearance.fastDuration
 
     BarPalette {
         id: palette
@@ -52,14 +53,14 @@ Controls.ToolTip {
                 property: "opacity"
                 from: 0
                 to: 1
-                duration: Appearance.fastDuration
+                duration: root.animationDuration
                 easing.type: Easing.OutCubic
             }
             NumberAnimation {
                 property: "scale"
                 from: 0.94
                 to: 1
-                duration: Appearance.fastDuration
+                duration: root.animationDuration
                 easing.type: Easing.OutCubic
             }
         }
@@ -71,14 +72,14 @@ Controls.ToolTip {
                 property: "opacity"
                 from: 1
                 to: 0
-                duration: Appearance.fastDuration
+                duration: root.animationDuration
                 easing.type: Easing.InCubic
             }
             NumberAnimation {
                 property: "scale"
                 from: 1
                 to: 0.97
-                duration: Appearance.fastDuration
+                duration: root.animationDuration
                 easing.type: Easing.InCubic
             }
         }

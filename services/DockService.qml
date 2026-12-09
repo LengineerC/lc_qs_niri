@@ -109,6 +109,7 @@ Singleton {
         return JSON.stringify({
             enabled: ShellSettings.dockEnabled,
             autoHide: ShellSettings.dockAutoHide,
+            animationDuration: ShellSettings.dockAnimationDuration,
             position: ShellSettings.dockPosition,
             itemCount: itemCount,
             pinned: ShellSettings.dockPinnedApps,

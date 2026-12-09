@@ -6,6 +6,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Mpris
+import "." as MediaServices
 
 Singleton {
     id: root
@@ -27,6 +28,8 @@ Singleton {
     readonly property bool isPlaying:
         activePlayer?.playbackState === MprisPlaybackState.Playing
     readonly property real progress: ratioFor(activePlayer)
+    readonly property bool activeHasLyrics: activeTrack.hasLyrics
+    readonly property string activeLyric: activeTrack.text
 
     function hasMediaMetadata(player) {
         if (!player)
@@ -268,8 +271,14 @@ Singleton {
         }
     }
 
+    MediaServices.TrackLyrics {
+        id: activeTrack
+        player: root.activePlayer
+        title: root.cleanTitle(player?.trackTitle)
+    }
+
     Timer {
-        interval: 1000
+        interval: root.activeHasLyrics ? 100 : 1000
         repeat: true
         running: root.isPlaying
         onTriggered: root.activePlayer?.positionChanged()

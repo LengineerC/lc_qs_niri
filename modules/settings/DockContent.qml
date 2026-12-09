@@ -193,6 +193,44 @@ Item {
                             }
                         }
                     }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: Appearance.spacingMedium
+
+                        PanelText {
+                            Layout.preferredWidth: Appearance.px(
+                                I18n.language === "en_US" ? 150 : 118)
+                            text: I18n.tr("dockAnimationDuration")
+                            wrapMode: Text.Wrap
+                        }
+
+                        SettingSlider {
+                            useBarPalette: SettingsPalette.glassMode
+                            Accessible.name: I18n.tr("dockAnimationDuration")
+                            Layout.fillWidth: true
+                            from: 40
+                            to: 600
+                            stepSize: 10
+                            value: ShellSettings.dockAnimationDuration
+                            onMoved: ShellSettings.dockAnimationDuration =
+                                Math.round(value)
+                        }
+
+                        Rectangle {
+                            Layout.preferredWidth: Appearance.px(58)
+                            implicitHeight: Appearance.compactControlHeight
+                            radius: Appearance.fieldRadius
+                            color: SettingsPalette.layer1
+
+                            PanelText {
+                                anchors.centerIn: parent
+                                text: ShellSettings.dockAnimationDuration + " ms"
+                                color: SettingsPalette.subtext
+                                font.pixelSize: Appearance.smallFontSize
+                            }
+                        }
+                    }
                 }
 
                 SectionTitle {

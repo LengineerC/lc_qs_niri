@@ -16,7 +16,8 @@ ClippingRectangle {
     property var visualizerPoints: []
     readonly property real progress: seekBar.displayValue
 
-    implicitHeight: Appearance.px(184)
+    implicitHeight: Math.max(Appearance.px(184),
+        details.implicitHeight + 2 * Appearance.px(13))
     radius: Appearance.normalRadius
     color: ShellSettings.barFrostedGlass
         ? Appearance.withAlpha(Appearance.barGlassBaseColor, 0.36)
@@ -106,6 +107,8 @@ ClippingRectangle {
         }
 
         ColumnLayout {
+            id: details
+
             Layout.fillWidth: true
             Layout.fillHeight: true
             spacing: Appearance.px(2)
@@ -185,6 +188,15 @@ ClippingRectangle {
             }
 
             Item { Layout.fillHeight: true }
+
+            MediaLyrics {
+                id: lyrics
+
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                player: root.player
+                tracking: root.visible
+            }
 
             RowLayout {
                 Layout.fillWidth: true
@@ -323,10 +335,9 @@ ClippingRectangle {
     }
 
     Timer {
-        interval: 1000
+        interval: lyrics.hasLyrics ? 100 : 1000
         repeat: true
-        running: root.player.playbackState
-            === MprisPlaybackState.Playing
+        running: root.player !== MediaService.activePlayer && root.player.isPlaying
         onTriggered: root.player.positionChanged()
     }
 }

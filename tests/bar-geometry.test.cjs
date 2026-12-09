@@ -112,5 +112,23 @@ assert.equal(settingsContext.barPosition, 'top');
 assert.equal(settingsContext.dockAutoHide, false);
 settingsContext.applySavedSettings('{"barPosition":"invalid"}');
 assert.equal(settingsContext.barPosition, 'top');
+
+settingsContext.resetDefaults();
+assert.equal(settingsContext.dockAnimationDuration, 200);
+settingsContext.animationDuration = 900;
+settingsContext.dockAnimationDuration = 340;
+settingsContext.save();
+const durationSettings = JSON.stringify(settingsContext.saved);
+settingsContext.resetDefaults();
+settingsContext.applySavedSettings(durationSettings);
+assert.equal(settingsContext.animationDuration, 900);
+assert.equal(settingsContext.dockAnimationDuration, 340);
+settingsContext.applySavedSettings('{"animationDuration": 1100}');
+assert.equal(settingsContext.dockAnimationDuration, 200);
+settingsContext.applySavedSettings('{"dockAnimationDuration": 900}');
+assert.equal(settingsContext.dockAnimationDuration, 600);
+settingsContext.applySavedSettings('{"dockAnimationDuration": 10}');
+assert.equal(settingsContext.dockAnimationDuration, 40);
+
 assert.match(settings, /onBarPositionChanged: scheduleSave\(\)/);
 console.log(`${cases} popup geometry cases and shell settings persistence tests passed`);

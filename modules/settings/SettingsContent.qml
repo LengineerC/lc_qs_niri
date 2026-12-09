@@ -2055,33 +2055,19 @@ Item {
 
                     PanelText {
                         text: I18n.tr("bezierCurve")
-                        color: SettingsPalette.subtext
-                        font.pixelSize: Appearance.smallFontSize
+                        color: SettingsPalette.layer1Text
                     }
 
-                    SliderRow {
-                        label: "X₁"
-                        currentValue: ShellSettings.popupBezierX1
-                        onMoved: value => ShellSettings.popupBezierX1 = value
-                    }
-                    SliderRow {
-                        label: "Y₁"
-                        currentValue: ShellSettings.popupBezierY1
-                        from: -0.5
-                        to: 2
-                        onMoved: value => ShellSettings.popupBezierY1 = value
-                    }
-                    SliderRow {
-                        label: "X₂"
-                        currentValue: ShellSettings.popupBezierX2
-                        onMoved: value => ShellSettings.popupBezierX2 = value
-                    }
-                    SliderRow {
-                        label: "Y₂"
-                        currentValue: ShellSettings.popupBezierY2
-                        from: -0.5
-                        to: 2
-                        onMoved: value => ShellSettings.popupBezierY2 = value
+                    BezierCurveEditor {
+                        Layout.fillWidth: true
+                        curve: ShellSettings.popupBezierCurve
+                        previewDuration: ShellSettings.animationDuration
+                        onCurveEdited: next => {
+                            ShellSettings.popupBezierX1 = next[0];
+                            ShellSettings.popupBezierY1 = next[1];
+                            ShellSettings.popupBezierX2 = next[2];
+                            ShellSettings.popupBezierY2 = next[3];
+                        }
                     }
                 }
 

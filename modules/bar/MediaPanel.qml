@@ -23,8 +23,7 @@ Item {
     implicitHeight: Math.min(Appearance.px(630),
         Appearance.px(72)
             + Math.max(Appearance.px(150),
-                MediaService.players.length
-                    * Appearance.px(194)))
+                playerColumn.implicitHeight + Appearance.px(10)))
 
     ColumnLayout {
         anchors {

@@ -63,6 +63,7 @@ Singleton {
     property bool showCpuTemperature: false
     property bool dockEnabled: false
     property bool dockAutoHide: false
+    property int dockAnimationDuration: 200
     property string dockPosition: "bottom"
     property int dockIconSize: 42
     property real dockMagnification: 1.28
@@ -415,6 +416,7 @@ Singleton {
             showCpuTemperature: showCpuTemperature,
             dockEnabled: dockEnabled,
             dockAutoHide: dockAutoHide,
+            dockAnimationDuration: dockAnimationDuration,
             dockPosition: dockPosition,
             dockIconSize: dockIconSize,
             dockMagnification: dockMagnification,
@@ -627,6 +629,16 @@ Singleton {
             dockAutoHide = state.dockAutoHide === true;
             if (typeof state.dockAutoHide !== "boolean")
                 needsMigration = true;
+            if (typeof state.dockAnimationDuration === "number"
+                    && Number.isFinite(state.dockAnimationDuration)) {
+                dockAnimationDuration = Math.round(clamped(
+                    state.dockAnimationDuration, 40, 600));
+                if (dockAnimationDuration !== state.dockAnimationDuration)
+                    needsMigration = true;
+            } else {
+                dockAnimationDuration = 200;
+                needsMigration = true;
+            }
             if (["top", "bottom", "left", "right"].indexOf(
                     state.dockPosition) >= 0) {
                 dockPosition = state.dockPosition;
@@ -766,6 +778,7 @@ Singleton {
         showCpuTemperature = false;
         dockEnabled = false;
         dockAutoHide = false;
+        dockAnimationDuration = 200;
         dockPosition = "bottom";
         dockIconSize = 42;
         dockMagnification = 1.28;
@@ -828,6 +841,7 @@ Singleton {
     onShowCpuTemperatureChanged: scheduleSave()
     onDockEnabledChanged: scheduleSave()
     onDockAutoHideChanged: scheduleSave()
+    onDockAnimationDurationChanged: scheduleSave()
     onDockPositionChanged: scheduleSave()
     onDockIconSizeChanged: scheduleSave()
     onDockMagnificationChanged: scheduleSave()
@@ -1037,6 +1051,7 @@ Singleton {
                 showCpuTemperature: root.showCpuTemperature,
                 dockEnabled: root.dockEnabled,
                 dockAutoHide: root.dockAutoHide,
+                dockAnimationDuration: root.dockAnimationDuration,
                 dockPosition: root.dockPosition,
                 dockIconSize: root.dockIconSize,
                 dockMagnification: root.dockMagnification,
