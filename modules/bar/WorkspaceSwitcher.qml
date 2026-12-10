@@ -26,14 +26,54 @@ Item {
     readonly property real delegateWidth: dotIndicator
         ? Appearance.px(24) : Appearance.px(26)
     readonly property real activeIndicatorWidth:
-        indicatorStyle === "circle" ? Appearance.px(22)
+        indicatorStyle === "circle" ? Appearance.px(24)
         : Appearance.px(20)
     readonly property real activeIndicatorHeight:
-        indicatorStyle === "circle" ? Appearance.px(22)
+        indicatorStyle === "circle" ? Appearance.px(24)
         : Appearance.px(9)
+    readonly property color numberColor: Appearance.withAlpha(Appearance.barOnPrimary, 1)
+    readonly property real numberLuminance: Theme.relativeLuminance(numberColor)
+    readonly property bool darkNumbers: numberLuminance < 0.179
+    readonly property color circleColor: Appearance.withAlpha(Appearance.barPrimary, 1)
+    readonly property color black: "#000000"
+    readonly property color white: "#ffffff"
+    readonly property color circleContrastLimit: contrastingCircle(darkNumbers
+        ? Appearance.mix(circleColor, black, 0.24) : Appearance.mix(circleColor, white, 0.13))
+    readonly property color activeCircle: darkNumbers
+        ? circleContrastLimit : Appearance.mix(circleContrastLimit, black, 0.25)
+    readonly property color raisedCircle: darkNumbers
+        ? Appearance.mix(circleContrastLimit, white, 0.34) : circleContrastLimit
+    readonly property color idleNumberColor: Appearance.withAlpha(
+        Appearance.mix(Appearance.barLayer0Text, Appearance.barSubtext,
+            Theme.darkMode && !ShellSettings.barFrostedGlass ? 0.13 : 0.42),
+        ShellSettings.barFrostedGlass ? 0.94 : 1)
 
     implicitWidth: workspaceRow.implicitWidth + padding * 2
     implicitHeight: Appearance.barHeight
+
+    function contrastingCircle(color) {
+        // Keep the same number color as the resource icons, including while
+        // the wallpaper palette is changing.
+        const text = numberLuminance + 0.05;
+        const minimum = 4.6;
+        const limit = darkNumbers ? minimum * text : text / minimum;
+        const luminance = Theme.relativeLuminance(color) + 0.05;
+        if (darkNumbers ? luminance >= limit : luminance <= limit)
+            return color;
+
+        const endpoint = darkNumbers ? white : black;
+        let low = 0;
+        let high = 1;
+        for (let i = 0; i < 10; ++i) {
+            const blend = (low + high) / 2;
+            const candidate = Theme.relativeLuminance(Appearance.mix(color, endpoint, blend)) + 0.05;
+            if (darkNumbers ? candidate >= limit : candidate <= limit)
+                high = blend;
+            else
+                low = blend;
+        }
+        return Appearance.mix(color, endpoint, high);
+    }
 
     function refreshActiveItem() {
         for (let index = 0; index < workspaceRepeater.count; ++index) {
@@ -266,6 +306,16 @@ Item {
         onTapped: NiriService.toggleOverview()
     }
 
+    Rectangle {
+        anchors {
+            fill: parent
+            topMargin: Appearance.spacingTiny
+            bottomMargin: Appearance.spacingTiny
+        }
+        radius: height / 2
+        color: Appearance.barLayer1
+    }
+
     Item {
         id: content
 
@@ -296,7 +346,7 @@ Item {
             height: root.activeIndicatorHeight
             radius: Appearance.fullRadius
             color: root.indicatorStyle === "circle"
-                ? Appearance.barSecondaryContainer : Appearance.barPrimary
+                ? root.activeCircle : Appearance.barPrimary
 
             Behavior on x {
                 NumberAnimation {
@@ -328,7 +378,7 @@ Item {
             id: hoverIndicator
 
             z: 0.5
-            visible: root.draggedItem === null
+            visible: root.dotIndicator && root.draggedItem === null
                 && root.hoverItem !== null && root.hoverItem.visible
             x: root.hoverItem
                 ? workspaceRow.x + root.hoverItem.x
@@ -336,14 +386,10 @@ Item {
                 : 0
             anchors.verticalCenter: parent.verticalCenter
             width: Appearance.px(22)
-            height: root.dotIndicator
-                ? Appearance.px(18) : Appearance.px(22)
+            height: Appearance.px(18)
             radius: Appearance.fullRadius
-            color: root.dotIndicator && root.hoverItem?.selected
+            color: root.hoverItem?.selected
                 ? Appearance.withAlpha(Appearance.barLayer0Text, 0.08)
-                : root.hoverItem?.selected
-                ? Appearance.mix(Appearance.barSecondaryContainer,
-                    Appearance.barSecondaryContainerText, 0.12)
                 : Appearance.barLayer1Hover
         }
 
@@ -383,7 +429,7 @@ Item {
                     height: shouldShow ? Appearance.px(26) : 0
                     z: beingDragged ? 3 : 1
                     scale: beingDragged ? 1.13 : 1
-                    opacity: beingDragged ? 0.92 : 1
+                    opacity: beingDragged && root.dotIndicator ? 0.92 : 1
 
                     transform: Translate {
                         x: workspaceDelegate.beingDragged
@@ -421,16 +467,15 @@ Item {
                     }
 
                     Rectangle {
-                        id: dragBackground
-
                         anchors.centerIn: parent
                         width: root.indicatorStyle === "circle"
-                            ? Appearance.px(22) : Appearance.px(20)
+                            ? root.activeIndicatorWidth : Appearance.px(20)
                         height: root.indicatorStyle === "circle"
-                            ? Appearance.px(22) : Appearance.px(20)
+                            ? root.activeIndicatorHeight : Appearance.px(20)
                         radius: Appearance.fullRadius
                         color: workspaceDelegate.beingDragged
-                            ? Appearance.barPrimaryContainer : "transparent"
+                            ? (root.dotIndicator ? Appearance.barPrimaryContainer : root.raisedCircle)
+                            : "transparent"
                         border.width: root.indicatorStyle === "circle"
                                 && workspaceDelegate.model.isUrgent ? 1 : 0
                         border.color: Appearance.barTertiary
@@ -451,7 +496,7 @@ Item {
                         height: root.activeIndicatorHeight
                         radius: Appearance.fullRadius
                         color: root.indicatorStyle === "circle"
-                            ? Appearance.barSecondaryContainer
+                            ? root.activeCircle
                             : Appearance.barPrimary
                     }
 
@@ -483,22 +528,19 @@ Item {
                         anchors.centerIn: parent
                         visible: !root.dotIndicator
                         rotation: root.verticalPresentation ? -90 : 0
+                        width: root.activeIndicatorWidth - Appearance.px(2)
+                        horizontalAlignment: Text.AlignHCenter
+                        elide: Text.ElideRight
                         text: model.name || model.index
-                        color: workspaceDelegate.selected
-                            ? Appearance.barSecondaryContainerText
-                            : model.isUrgent
-                                ? Appearance.barTertiary : Appearance.barSubtext
+                        color: workspaceDelegate.selected || workspaceDelegate.beingDragged
+                            ? root.numberColor
+                            : root.draggedItem === null && root.hoverItem === workspaceDelegate
+                                ? root.circleColor
+                                : (model.isUrgent ? Appearance.barTertiary : root.idleNumberColor)
                         font {
                             family: Appearance.fontFamily
-                            pixelSize: Appearance.smallFontSize
-                            weight: workspaceDelegate.selected
-                                ? Font.DemiBold : Font.Medium
-                        }
-
-                        Behavior on color {
-                            ColorAnimation {
-                                duration: Appearance.fastDuration
-                            }
+                            pixelSize: Appearance.fontSize + Appearance.px(1)
+                            weight: Font.Bold
                         }
                     }
 

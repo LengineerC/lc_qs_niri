@@ -767,7 +767,7 @@ Item {
                     color: panelPalette.outline
                 }
 
-                Item {
+                RoundedViewport {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
 

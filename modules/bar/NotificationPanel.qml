@@ -80,12 +80,19 @@ Item {
             }
         }
 
+        RoundedViewport {
+            id: notificationViewport
+
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+        }
+
         ListView {
             id: notificationList
             property ScrollWheelHandler scrollWheel: ScrollWheelHandler { flickable: notificationList; }
 
-            Layout.fillWidth: true
-            Layout.fillHeight: true
+            parent: notificationViewport.contentItem
+            anchors.fill: parent
             clip: true
             spacing: Appearance.spacingSmall
             boundsBehavior: Flickable.StopAtBounds

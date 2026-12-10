@@ -79,7 +79,13 @@ Item {
         default: return null;
         }
     }
-    readonly property int popupWidth: Appearance.px(popupBaseWidth)
+    readonly property int popupWidth: {
+        const preferred = Appearance.px(popupBaseWidth);
+        if (page !== "weather" || !parent)
+            return preferred;
+        return Math.max(1, Math.min(preferred,
+            parent.width - (vertical ? Appearance.barHeight : 0)));
+    }
     readonly property int popupHeight: {
         if (page === "launcher") {
             const availableHeight =
@@ -320,6 +326,7 @@ Item {
 
         WeatherPanel {
             active: root.shown && !root.geometryAnimationRunning
+            finalContentWidth: Math.max(1, root.popupWidth - 16)
             onCloseRequested: root.close()
         }
     }
@@ -543,9 +550,7 @@ Item {
             // its final width and let the popup clip/reveal it while growing;
             // otherwise every child is relaid out on every animation frame.
             width: root.page === "weather"
-                ? Math.max(
-                    panelBounds.width,
-                    Appearance.px(850) - 16)
+                ? Math.max(0, root.popupWidth - 16)
                 : Math.max(0, panelBounds.width)
         }
 

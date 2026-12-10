@@ -283,7 +283,7 @@ Item {
             }
         }
 
-        Item {
+        RoundedViewport {
             Layout.fillWidth: true
             Layout.fillHeight: true
 

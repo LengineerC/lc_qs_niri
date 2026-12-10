@@ -167,25 +167,25 @@ Item {
     onFilteredApplicationsChanged: Qt.callLater(resetSelection)
 
     component GlassSurface: Rectangle {
+        id: surface
+
         radius: Appearance.px(24)
         color: root.surfaceColor
         border.width: 1
         border.color: root.surfaceBorder
-        clip: true
-        layer.enabled: ShellSettings.shadowEnabled
-            && root.revealProgress > 0.001
-        layer.effect: MultiEffect {
-            autoPaddingEnabled: true
-            shadowEnabled: true
-            shadowBlur: 1
-            blurMax: Math.max(1, Math.round(Math.min(
+        RectangularShadow {
+            anchors.fill: parent
+            z: -1
+            visible: ShellSettings.shadowEnabled && root.revealProgress > 0.001
+            radius: surface.radius
+            blur: Math.max(1, Math.round(Math.min(
                 ShellSettings.shadowBlurRadius, 18) * Appearance.scale))
-            shadowColor: Appearance.withAlpha(root.black,
+            color: Appearance.withAlpha(root.black,
                 Math.min(0.5, ShellSettings.shadowOpacity
                     * (root.dark ? 0.68 : 0.42)))
-            shadowVerticalOffset: Math.round(
+            offset: Qt.vector2d(0, Math.round(
                 Math.min(ShellSettings.shadowOffsetY + 2, 7)
-                    * Appearance.scale)
+                    * Appearance.scale))
         }
 
         Behavior on color {

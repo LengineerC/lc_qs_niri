@@ -486,7 +486,7 @@ Item {
             root.width - 2 * root.edgeMargin,
             rightControls.implicitWidth + powerModule.width + root.groupSpacing,
             powerModule.width, launcherControl.width,
-            Math.min(workspaceSwitcher.width, Appearance.px(64)) + weatherModule.width
+            workspaceSwitcher.width + weatherModule.width
                 + timeModule.horizontalClockWidth + 2 * root.groupSpacing,
             root.groupSpacing)
         height: Appearance.barHeight

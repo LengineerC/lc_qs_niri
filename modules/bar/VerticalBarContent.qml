@@ -172,7 +172,7 @@ Item {
             Math.min(bottomContents.implicitHeight + powerModule.height + root.groupSpacing,
                 Math.max(powerModule.height, root.height * 0.45)),
             powerModule.height, launcher.height,
-            Math.min(workspaces.implicitWidth, Appearance.px(64)) + verticalWeather.height
+            workspaces.implicitWidth + verticalWeather.height
                 + verticalClock.height + 2 * root.groupSpacing, root.groupSpacing)
         Flickable {
             id: bottomScroll

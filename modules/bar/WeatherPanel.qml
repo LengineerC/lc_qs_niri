@@ -30,16 +30,12 @@ Item {
         ShellSettings.barFrostedGlass
             ? Appearance.withAlpha(Appearance.barGlassBaseColor, 0.48)
             : Appearance.barLayer3
-    readonly property real finalContentWidth:
+    property real finalContentWidth:
         Math.max(1, Appearance.px(850) - 16)
     readonly property real finalChartWidth:
         Math.max(1, finalContentWidth
             - Appearance.panelPadding * 2
             - Appearance.spacingSmall * 2)
-    readonly property real finalBackdropWidth:
-        Math.max(1, finalContentWidth
-            - Appearance.panelPadding * 2
-            - Appearance.px(2))
 
     implicitWidth: Appearance.px(850)
     implicitHeight: contentColumn.implicitHeight
@@ -1814,20 +1810,18 @@ Item {
             border.width: 1
             border.color: Appearance.barOutline
 
-            WeatherBackdrop {
-                x: 1
-                y: 1
-                width: Math.max(
-                    parent.width - Appearance.px(2),
-                    root.finalBackdropWidth)
-                height: parent.height - Appearance.px(2)
-
+            RoundedViewport {
+                anchors.fill: parent
+                anchors.margins: currentWeatherCard.border.width
+                radius: Math.max(0, currentWeatherCard.radius - currentWeatherCard.border.width)
                 visible: WeatherService.ready
-                weatherCode: Number(
-                    WeatherService.current.weatherCode ?? -1)
-                daytime: Number(
-                    WeatherService.current.isDay ?? 1) !== 0
-                animationsActive: root.active
+
+                WeatherBackdrop {
+                    anchors.fill: parent
+                    weatherCode: Number(WeatherService.current.weatherCode ?? -1)
+                    daytime: Number(WeatherService.current.isDay ?? 1) !== 0
+                    animationsActive: root.active
+                }
             }
 
             RowLayout {
