@@ -10,7 +10,7 @@ Item {
     property real animatedValue: Number.isFinite(value)
         ? Math.max(0, Math.min(1, value)) : 0
     required property string icon
-    property int iconSize: 13
+    property int iconSize: 15
     property bool warning: false
     property bool animated: true
     property int implicitSize: Appearance.px(24)
@@ -20,7 +20,8 @@ Item {
     readonly property color iconColor: Appearance.withAlpha(
         warning && !ShellSettings.barFrostedGlass
             ? Appearance.barOnError : Appearance.barOnPrimary, 1)
-    readonly property color trackColor: Appearance.mix(fillColor, iconColor, 0.30)
+    readonly property color trackColor:
+        Appearance.withAlpha(Appearance.mix(fillColor, iconColor, 0.30), 0.78)
 
     implicitWidth: implicitSize
     implicitHeight: implicitSize
@@ -39,7 +40,7 @@ Item {
         renderTarget: Canvas.Image
 
         readonly property real progress: root.animatedValue
-        readonly property real inset: Appearance.px(2)
+        readonly property int inset: Appearance.px(1)
         readonly property color trackColor: root.trackColor
         readonly property color fillColor: root.fillColor
 
