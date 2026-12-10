@@ -17,10 +17,13 @@ Singleton {
     property var niriEmptyWorkspaceAboveFirst: null
     // circle, dots
     property string workspaceIndicatorStyle: "circle"
-    property bool barFrostedGlass: false
+    property string barGlassStyle: "solid"
+    readonly property bool barFrostedGlass: barGlassStyle === "frosted"
+    readonly property bool barLiquidGlass: barGlassStyle === "liquid"
+    readonly property bool glassEnabled: barFrostedGlass || barLiquidGlass
     property bool monochromeAppIcons: true
     readonly property bool monochromeAppIconsActive:
-        barFrostedGlass && monochromeAppIcons
+        glassEnabled && monochromeAppIcons
     property bool shadowEnabled: true
     property int shadowBlurRadius: 18
     property real shadowOpacity: 0.45
@@ -384,13 +387,14 @@ Singleton {
             return;
 
         settingsStorage.setText(JSON.stringify({
-            version: 30,
+            version: 31,
             showActiveWindowIcon: showActiveWindowIcon,
             showEmptyWorkspaces: showEmptyWorkspaces,
             overviewBlurEnabled: overviewBlurEnabled,
             niriEmptyWorkspaceAboveFirst: niriEmptyWorkspaceAboveFirst,
             workspaceIndicatorStyle: workspaceIndicatorStyle,
             barFrostedGlass: barFrostedGlass,
+            barGlassStyle: barGlassStyle,
             monochromeAppIcons: monochromeAppIcons,
             shadowEnabled: shadowEnabled,
             shadowBlurRadius: shadowBlurRadius,
@@ -453,7 +457,7 @@ Singleton {
         let needsMigration = false;
         try {
             const state = JSON.parse(data);
-            if (state.version !== 30)
+            if (state.version !== 31)
                 needsMigration = true;
             if (typeof state.showActiveWindowIcon === "boolean")
                 showActiveWindowIcon = state.showActiveWindowIcon;
@@ -470,10 +474,12 @@ Singleton {
             } else {
                 needsMigration = true;
             }
-            if (typeof state.barFrostedGlass === "boolean")
-                barFrostedGlass = state.barFrostedGlass;
-            else
+            if (["solid", "frosted", "liquid"].includes(state.barGlassStyle)) {
+                barGlassStyle = state.barGlassStyle;
+            } else {
+                barGlassStyle = state.barFrostedGlass === true ? "frosted" : "solid";
                 needsMigration = true;
+            }
             if (typeof state.monochromeAppIcons === "boolean")
                 monochromeAppIcons = state.monochromeAppIcons;
             else
@@ -762,7 +768,7 @@ Singleton {
         overviewBlurEnabled = true;
         niriEmptyWorkspaceAboveFirst = false;
         workspaceIndicatorStyle = "circle";
-        barFrostedGlass = false;
+        barGlassStyle = "solid";
         monochromeAppIcons = true;
         shadowEnabled = true;
         shadowBlurRadius = 18;
@@ -829,7 +835,7 @@ Singleton {
     onOverviewBlurEnabledChanged: scheduleSave()
     onNiriEmptyWorkspaceAboveFirstChanged: scheduleSave()
     onWorkspaceIndicatorStyleChanged: scheduleSave()
-    onBarFrostedGlassChanged: scheduleSave()
+    onBarGlassStyleChanged: scheduleSave()
     onMonochromeAppIconsChanged: scheduleSave()
     onShadowEnabledChanged: scheduleSave()
     onShadowBlurRadiusChanged: scheduleSave()
@@ -957,7 +963,13 @@ Singleton {
         }
 
         function setBarFrostedGlass(enabled: bool): void {
-            root.barFrostedGlass = enabled;
+            if (enabled || root.barFrostedGlass)
+                root.barGlassStyle = enabled ? "frosted" : "solid";
+        }
+
+        function setBarGlassStyle(style: string): void {
+            if (["solid", "frosted", "liquid"].includes(style))
+                root.barGlassStyle = style;
         }
 
         function setMonochromeAppIcons(enabled: bool): void {
@@ -1047,6 +1059,7 @@ Singleton {
                 niriEmptyWorkspaceAboveFirst: root.niriEmptyWorkspaceAboveFirst,
                 workspaceIndicatorStyle: root.workspaceIndicatorStyle,
                 barFrostedGlass: root.barFrostedGlass,
+                barGlassStyle: root.barGlassStyle,
                 monochromeAppIcons: root.monochromeAppIcons,
                 shadowEnabled: root.shadowEnabled,
                 shadowBlurRadius: root.shadowBlurRadius,

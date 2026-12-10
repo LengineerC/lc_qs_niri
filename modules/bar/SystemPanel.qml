@@ -14,7 +14,7 @@ Item {
 
     property bool embedded: false
     property bool useBarPalette: !embedded
-        || ShellSettings.barFrostedGlass
+        || ShellSettings.glassEnabled
     property bool active: visible
     property string outputName: ""
     property string expandedSection: embedded ? "wifi" : ""

@@ -14,15 +14,16 @@ Item {
 
     required property bool active
     required property real revealProgress
+    property point wallpaperOffset: Qt.point(0, 0)
     signal closeRequested
 
     // Glass mode follows the shell's fixed dark glass palette. Without it,
     // Spotlight follows the regular light/dark theme.
-    readonly property bool glassMode: ShellSettings.barFrostedGlass
-    readonly property bool dark: glassMode || Theme.darkMode
-    readonly property color primaryText: glassMode
+    readonly property bool glassMode: ShellSettings.glassEnabled
+    readonly property bool dark: ShellSettings.barFrostedGlass || Theme.darkMode
+    readonly property color primaryText: ShellSettings.barFrostedGlass
         ? "#f5f5f7" : Appearance.layer1Text
-    readonly property color secondaryText: glassMode
+    readonly property color secondaryText: ShellSettings.barFrostedGlass
         ? "#a9abb2" : Appearance.subtext
     readonly property color glassBase: dark ? "#1c1d21" : "#f7f8fa"
     readonly property color white: "#ffffff"
@@ -166,9 +167,12 @@ Item {
 
     onFilteredApplicationsChanged: Qt.callLater(resetSelection)
 
-    component GlassSurface: Rectangle {
+    component GlassSurface: LiquidSurface {
         radius: Appearance.px(24)
-        color: root.surfaceColor
+        surfaceColor: root.surfaceColor
+        sampleWallpaper: true
+        windowOffset: root.wallpaperOffset
+        transformProgress: root.revealProgress
         border.width: 1
         border.color: root.surfaceBorder
         clip: true
@@ -188,7 +192,7 @@ Item {
                     * Appearance.scale)
         }
 
-        Behavior on color {
+        Behavior on surfaceColor {
             enabled: !Theme.paletteTransitionRunning
             ColorAnimation { duration: Appearance.spatialDuration }
         }
@@ -200,7 +204,7 @@ Item {
         Rectangle {
             anchors.fill: parent
             radius: parent.radius
-            visible: root.glassMode
+            visible: root.glassMode && !parent.drawingLiquidGlass
             color: "transparent"
             gradient: Gradient {
                 GradientStop {

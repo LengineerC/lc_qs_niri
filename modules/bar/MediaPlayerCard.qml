@@ -6,6 +6,7 @@ import QtQuick.Layouts
 import Quickshell.Services.Mpris
 import Quickshell.Widgets
 import qs.common
+import qs.common.widgets
 import qs.services
 
 ClippingRectangle {
@@ -19,7 +20,7 @@ ClippingRectangle {
     implicitHeight: Math.max(Appearance.px(184),
         details.implicitHeight + 2 * Appearance.px(13))
     radius: Appearance.normalRadius
-    color: ShellSettings.barFrostedGlass
+    color: ShellSettings.glassEnabled
         ? Appearance.withAlpha(Appearance.barGlassBaseColor, 0.36)
         : Appearance.barLayer1
     border.width: MediaService.activePlayer === player ? 2 : 1
@@ -37,7 +38,7 @@ ClippingRectangle {
         asynchronous: true
         cache: true
         opacity: status === Image.Ready
-            ? (ShellSettings.barFrostedGlass ? 0.12 : 0.22) : 0
+            ? (ShellSettings.glassEnabled ? 0.12 : 0.22) : 0
         layer.enabled: opacity > 0
         layer.effect: MultiEffect {
             blurEnabled: true
@@ -51,11 +52,13 @@ ClippingRectangle {
         }
     }
 
-    Rectangle {
+    LiquidSurface {
         anchors.fill: parent
-        color: ShellSettings.barFrostedGlass
+        radius: root.radius
+        surfaceColor: ShellSettings.glassEnabled
             ? Appearance.withAlpha(Appearance.barGlassBaseColor, 0.18)
             : Appearance.withAlpha(Appearance.barLayer1, 0.72)
+        liquidOpacity: Theme.darkMode ? 0.22 : 0.36
     }
 
     MediaWaveform {

@@ -46,7 +46,7 @@ ClippingRectangle {
 
     Rectangle {
         anchors.fill: parent
-        color: ShellSettings.barFrostedGlass
+        color: ShellSettings.glassEnabled
             ? Appearance.withAlpha(
                 Appearance.barGlassBaseColor, 0.48)
             : Appearance.withAlpha(Appearance.barLayer2, 0.5)

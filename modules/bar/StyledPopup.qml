@@ -1,10 +1,12 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Layouts
 import qs.common
 import qs.common.widgets
 import qs.services
+import "GlassPopupMotion.js" as GlassPopupMotion
 
 // Horizontal adaptation of Caelestia's popouts/ClipWrapper + Wrapper.
 // This item must live in the same layer-shell window as the bar.
@@ -13,6 +15,7 @@ Item {
 
     readonly property Item popupMaskItem: root
     readonly property bool pointerInside: popupHover.hovered
+        || referenceActive && (glassTrigger?.containsMouse ?? false)
         || page === "tray"
             && (dedicatedPanelLoader.item?.menuContainsMouse ?? false)
     readonly property int moveDuration: ShellSettings.animationDuration
@@ -42,6 +45,35 @@ Item {
     }
 
     property Item anchorItem: null
+    property TimeModule glassTrigger: null
+    property rect glassStart: Qt.rect(0, 0, 0, 0)
+    readonly property bool useCalendarGlass: ShellSettings.barLiquidGlass
+        && page === "calendar" && (glassTrigger?.glassRendererAvailable ?? false)
+        && glassStart.width > 0 && glassStart.height > 0
+    readonly property bool referenceActive: useCalendarGlass && (shown || glassMotion.progress > 0)
+    readonly property bool glassOpening: referenceActive && shown && glassMotion.running
+    readonly property real maskRadius: referenceActive ? glassShape.radius : Appearance.normalRadius
+    readonly property real clockLabelOpacity: 1 - GlassPopupMotion.smooth(0.02, 0.30, glassMotion.progress)
+    readonly property rect glassEnd: Qt.rect(
+        !vertical ? targetX : edge === "left" ? Appearance.barHeight
+            : (parent?.width ?? 0) - Appearance.barHeight - popupWidth,
+        vertical ? targetX : edge === "top" ? Appearance.barHeight
+            : (parent?.height ?? 0) - Appearance.barHeight - popupHeight,
+        popupWidth, popupHeight)
+    readonly property var glassShape: GlassPopupMotion.shape(
+        glassStart, glassEnd, Appearance.normalRadius, glassMotion.progress, vertical)
+    onUseCalendarGlassChanged: {
+        if (useCalendarGlass && shown)
+            glassMotion.running = true;
+        else if (!useCalendarGlass)
+            glassMotion.reset();
+    }
+    onEdgeChanged: {
+        if (referenceActive) {
+            close();
+            glassMotion.reset();
+        }
+    }
     // Freeze the trigger's center while the popup is open. Dynamic bar
     // modules (especially media metadata) may resize or move without dragging
     // an already visible panel along with them.
@@ -53,6 +85,8 @@ Item {
     property real offsetScale: shown ? 0 : 1
     property var deformMatrix
     readonly property real revealProgress: {
+        if (useCalendarGlass)
+            return Math.max(0, Math.min(1, glassMotion.progress));
         const progress = Math.max(0, Math.min(1, 1 - offsetScale));
         return progress < 0.008 ? 0 : progress;
     }
@@ -131,16 +165,66 @@ Item {
         return popupLayout.implicitHeight + Appearance.px(36);
     }
 
-    x: !vertical ? parallelPosition
+    x: referenceActive ? glassShape.x
+        : !vertical ? parallelPosition
         : edge === "left" ? Appearance.barHeight
         : (parent?.width ?? 0) - Appearance.barHeight - width
-    y: vertical ? parallelPosition
+    y: referenceActive ? glassShape.y
+        : vertical ? parallelPosition
         : edge === "top" ? Appearance.barHeight
         : (parent?.height ?? 0) - Appearance.barHeight - height
-    width: vertical ? depthExtent * revealProgress : parallelExtent
-    height: vertical ? parallelExtent : depthExtent * revealProgress
-    visible: width > 0 && revealProgress > 0
-    clip: true
+    width: referenceActive ? glassShape.width
+        : vertical ? depthExtent * revealProgress : parallelExtent
+    height: referenceActive ? glassShape.height
+        : vertical ? parallelExtent : depthExtent * revealProgress
+    visible: referenceActive || (width > 0 && revealProgress > 0)
+    clip: !referenceActive
+
+    FrameAnimation {
+        id: glassMotion
+
+        property real progress: 0
+        property real velocity: 0
+        property real contentOpacity: 0
+
+        function reset() {
+            running = false;
+            progress = 0;
+            velocity = 0;
+            contentOpacity = 0;
+        }
+
+        onTriggered: {
+            const goal = root.shown ? 1 : 0;
+            const dt = Math.min(frameTime, 1 / 30);
+            if (dt <= 0)
+                return;
+            const next = GlassPopupMotion.advance(progress, velocity, goal, dt);
+            const follows = GlassPopupMotion.smooth(0.4, 0.9, next.x);
+            contentOpacity = goal ? follows : Math.min(follows, Math.max(0, contentOpacity - dt / 0.12));
+            velocity = next.v;
+            progress = next.x;
+            running = progress !== goal || velocity !== 0;
+        }
+    }
+
+    LiquidGlass {
+        id: calendarGlass
+
+        x: -shapePadding
+        y: -shapePadding
+        width: root.width + 2 * shapePadding
+        height: root.height + 2 * shapePadding
+        shapePadding: Appearance.px(32)
+        applyMaterial: root.referenceActive
+        visible: root.referenceActive
+        popupProfile: true
+        popupProgress: glassMotion.progress
+        controlHeight: root.glassStart.height
+        cornerRadius: root.maskRadius
+        sampleWallpaper: true
+        tintAmount: Theme.darkMode ? 0.56 : 0.64
+    }
 
     HoverHandler {
         id: popupHover
@@ -364,6 +448,15 @@ Item {
             return;
         }
 
+        if (pageName === "calendar" && target?.glassAnchor && parent) {
+            if (!referenceActive || target !== glassTrigger) {
+                const plate = target.glassAnchor;
+                glassStart = plate.mapToItem(parent, Qt.rect(0, 0, plate.width, plate.height));
+            }
+            glassTrigger = target;
+        } else {
+            glassTrigger = null;
+        }
         configure(pageName);
         anchorItem = target;
         if (target && parent) {
@@ -378,10 +471,16 @@ Item {
             anchorCenterY = (parent?.height ?? popupHeight) / 2;
         }
         shown = true;
+        if (useCalendarGlass)
+            glassMotion.running = true;
     }
 
     function close() {
+        if (!shown)
+            return;
         shown = false;
+        if (useCalendarGlass)
+            glassMotion.running = true;
     }
 
     Connections {
@@ -394,6 +493,7 @@ Item {
     }
 
     Behavior on offsetScale {
+        enabled: !root.useCalendarGlass
         NumberAnimation {
             duration: root.moveDuration
             easing.type: Easing.BezierSpline
@@ -402,7 +502,7 @@ Item {
     }
 
     Behavior on parallelPosition {
-        enabled: root.revealProgress > 0
+        enabled: !root.useCalendarGlass && root.revealProgress > 0
         NumberAnimation {
             duration: root.moveDuration
             easing.type: Easing.BezierSpline
@@ -411,7 +511,7 @@ Item {
     }
 
     Behavior on parallelExtent {
-        enabled: root.revealProgress > 0
+        enabled: !root.useCalendarGlass && root.revealProgress > 0
         NumberAnimation {
             id: popupWidthAnimation
 
@@ -422,7 +522,7 @@ Item {
     }
 
     Behavior on depthExtent {
-        enabled: root.revealProgress > 0
+        enabled: !root.useCalendarGlass && root.revealProgress > 0
         NumberAnimation {
             id: popupHeightAnimation
 
@@ -433,20 +533,52 @@ Item {
     }
 
     Item {
-        id: popupContent
+        id: popupClip
 
-        width: root.vertical ? root.depthExtent : root.parallelExtent
-        height: root.vertical ? root.parallelExtent : root.depthExtent
-        x: root.edge === "left" ? (-width - 5) * (1 - root.revealProgress)
-            : root.edge === "right" ? 5 * (1 - root.revealProgress) : 0
-        y: root.edge === "top" ? (-height - 5) * (1 - root.revealProgress)
-            : root.edge === "bottom" ? 5 * (1 - root.revealProgress) : 0
-        opacity: root.revealProgress
-        transform: Matrix4x4 {
-            matrix: root.deformMatrix
+        anchors.fill: parent
+        clip: root.referenceActive
+        layer.enabled: root.referenceActive && glassMotion.contentOpacity > 0
+            && (glassMotion.contentOpacity < 1 || root.revealProgress < 1)
+        layer.effect: MultiEffect {
+            autoPaddingEnabled: false
+            blurEnabled: true
+            blurMax: 8
+            blur: glassMotion.contentOpacity < 1 ? 0.75 * (1 - glassMotion.contentOpacity) : 0
+            maskEnabled: true
+            maskSource: popupClipMask
         }
 
         Rectangle {
+            id: popupClipMask
+
+            anchors.fill: parent
+            radius: root.maskRadius
+            visible: false
+            layer.enabled: popupClip.layer.enabled
+        }
+    }
+
+    Item {
+        id: popupContent
+
+        parent: popupClip
+        width: root.referenceActive ? root.popupWidth
+            : root.vertical ? root.depthExtent : root.parallelExtent
+        height: root.referenceActive ? root.popupHeight
+            : root.vertical ? root.parallelExtent : root.depthExtent
+        x: root.referenceActive ? root.glassEnd.x - root.x
+            : root.edge === "left" ? (-width - 5) * (1 - root.revealProgress)
+            : root.edge === "right" ? 5 * (1 - root.revealProgress) : 0
+        y: root.referenceActive ? root.glassEnd.y - root.y
+            : root.edge === "top" ? (-height - 5) * (1 - root.revealProgress)
+            : root.edge === "bottom" ? 5 * (1 - root.revealProgress) : 0
+        opacity: root.referenceActive ? glassMotion.contentOpacity : root.revealProgress
+        enabled: !root.referenceActive || opacity > 0
+        transform: Matrix4x4 {
+            matrix: root.referenceActive ? Qt.matrix4x4() : root.deformMatrix
+        }
+
+        LiquidSurface {
             id: innerSurface
 
             x: 7
@@ -454,9 +586,13 @@ Item {
             width: root.vertical ? root.popupWidth - 14 : parent.width - 14
             height: root.vertical ? parent.height - 14 : root.popupHeight - 14
             radius: Appearance.smallRadius
-            color: Appearance.popupSurfaceColor
-            opacity: ShellSettings.barFrostedGlass
-                ? Appearance.popupGlassTintOpacity : 1
+            visible: !root.referenceActive
+            surfaceColor: Appearance.popupSurfaceColor
+            sampleWallpaper: true
+            transformProgress: root.revealProgress
+            liquidOpacity: Theme.darkMode ? 0.23 : 0.46
+            opacity: drawingLiquidGlass || !ShellSettings.glassEnabled
+                ? 1 : Appearance.popupGlassTintOpacity
             border.width: 1
             border.color: Appearance.barLayer0Border
 

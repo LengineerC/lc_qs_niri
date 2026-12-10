@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Effects
 import Quickshell.Wayland
 import qs.common
+import qs.common.widgets
 import qs.services
 
 WlSessionLockSurface {
@@ -69,7 +70,7 @@ WlSessionLockSurface {
 
     Rectangle {
         anchors.fill: parent
-        color: ShellSettings.barFrostedGlass
+        color: ShellSettings.glassEnabled
             ? "#5c000000"
             : Appearance.withAlpha(
                 Theme.palette.m3scrim,
@@ -106,7 +107,7 @@ WlSessionLockSurface {
         }
     }
 
-    Rectangle {
+    LiquidSurface {
         id: morphContainer
 
         anchors.centerIn: parent
@@ -122,10 +123,12 @@ WlSessionLockSurface {
         rotation: root.containerRotation
         scale: root.containerScale
         clip: true
-        color: ShellSettings.barFrostedGlass
+        surfaceColor: ShellSettings.glassEnabled
             ? Appearance.withAlpha(
                 Appearance.barGlassBaseColor, 0.72)
             : Appearance.withAlpha(Appearance.barLayer0, 0.96)
+        sampleWallpaper: true
+        liquidOpacity: Theme.darkMode ? 0.77 : 0.90
         border.width: 1
         border.color: Appearance.barLayer0Border
 

@@ -221,7 +221,7 @@ Dock 会在每个显示器上创建实例，默认关闭。开启后固定在所
 - 长按已固定的图标后可拖动排序；分隔线将固定应用和运行中的临时应用分成两组。
 - Dock 会在 Niri 的 Overview 中收起。自动隐藏默认关闭并保留固定空间，开启后 Dock 随鼠标到达边缘而浮现，窗口布局空间保持完整。
 - 设置页 **Dock** 可搜索并固定应用，以及调整位置、图标大小、悬停放大和运行应用显示。Dock 与 Bar 同侧时会让开 Bar，应用过多时可沿 Dock 滚动。
-- 普通样式跟随 Matugen 配色和亮暗主题。开启 Bar 的磨砂玻璃后，Dock 和右键菜单使用同一套玻璃配色，模糊范围限定在各自的圆角区域。
+- Dock 和右键菜单跟随 Bar 的磨砂玻璃或液态玻璃设置，模糊限定在各自的圆角区域。
 - 悬停放大时，鼠标附近的图标逐渐放大并自动拉开间距。悬停在运行中的应用上可选中并切换其窗口。窗口缩略图需要 niri 支持 Wayland 单窗口捕获协议，并在首次使用时通过 `cc`、`pkg-config`、`wayland-scanner`、Wayland 协议定义及 `libpng` 构建辅助程序。无法取图时，窗口标题仍可点击切换。
 - 配置保存在 `$XDG_STATE_HOME/quickshell/lc_qs_niri/settings.json` 的 `dock*` 字段中。
 
@@ -326,10 +326,15 @@ scheme-vibrant
 | `qs ipc call settings setDateFormat "yyyy-MM-dd ddd"` | 设置 Qt 日期格式 |
 | `qs ipc call settings setScreenCornersEnabled true` | 显示 Bar 连接圆角和屏幕四周圆角 |
 | `qs ipc call settings setScreenCornersEnabled false` | 隐藏 Bar 连接圆角和屏幕四周圆角 |
+| `qs ipc call settings setBarGlassStyle liquid` | 切换为液态玻璃，另支持 `frosted` 和 `solid` |
 | `qs ipc call settings setWallpaperFillMode PreserveAspectCrop` | 设置壁纸显示形式 |
 | `qs ipc call settings setLaunchpadBackgroundMode window` | 设置启动台背景模式 |
 | `qs ipc call settings setLauncherUseSpotlight true` | 使用 Spotlight（false 恢复 Launchpad） |
 | `qs ipc call settings reset` | 将全部 Shell 设置恢复默认值 |
+
+「设置 → 快速设置 → 外观」中可以在磨砂玻璃和液态玻璃之间切换。液态玻璃跟随
+Matugen 和亮暗主题，使用壁纸绘制折射边缘，透出的窗口内容仍由 niri 实时模糊。
+着色器的视觉参数来自 [Liquid Glass UI](https://github.com/bilalgursen/liquid-glass)。
 
 `setWallpaperFillMode` 支持：
 

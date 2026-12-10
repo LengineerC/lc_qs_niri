@@ -54,7 +54,7 @@ PanelWindow {
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
     mask: cardRegion
-    BackgroundEffect.blurRegion: ShellSettings.barFrostedGlass && visible ? cardRegion : null
+    BackgroundEffect.blurRegion: ShellSettings.glassEnabled && visible ? cardRegion : null
 
     Region {
         id: cardRegion
@@ -62,7 +62,7 @@ PanelWindow {
         radius: card.radius
     }
 
-    Rectangle {
+    LiquidSurface {
         id: card
 
         x: root.boundedPosition(root.edge === "left" ? root.crossEdge + root.gap
@@ -74,7 +74,8 @@ PanelWindow {
         width: root.cardWidth
         height: root.cardHeight
         radius: Appearance.normalRadius
-        color: ShellSettings.barFrostedGlass ? Appearance.barSurfaceColor : Appearance.layer2
+        surfaceColor: ShellSettings.glassEnabled ? Appearance.barSurfaceColor : Appearance.layer2
+        sampleWallpaper: true
         border.width: 1
         border.color: Appearance.barOutline
         layer.enabled: ShellSettings.shadowEnabled

@@ -14,6 +14,7 @@ Item {
 
     required property var notificationEntry
     required property string presentationScreen
+    property point wallpaperOffset: Qt.point(0, 0)
 
     implicitWidth: Appearance.px(400)
     implicitHeight: toastSurface.implicitHeight + Appearance.px(20)
@@ -73,7 +74,7 @@ Item {
         prepareEntry();
     }
 
-    Rectangle {
+    LiquidSurface {
         id: toastSurface
 
         anchors {
@@ -84,10 +85,12 @@ Item {
         }
         implicitHeight: toastContent.implicitHeight + Appearance.px(22)
         radius: Appearance.normalRadius
-        color: ShellSettings.barFrostedGlass
+        surfaceColor: ShellSettings.glassEnabled
             ? Appearance.withAlpha(
                 Appearance.barGlassBaseColor, 0.62)
             : Appearance.layer1
+        sampleWallpaper: true
+        windowOffset: root.wallpaperOffset
         border.width: 1
         border.color: root.notificationEntry.urgency === 2
             ? Appearance.barError : Appearance.barOutline
@@ -96,7 +99,7 @@ Item {
         // after movement has settled so a burst cannot allocate and blur many
         // short-lived textures on every animation frame.
         layer.enabled: ShellSettings.shadowEnabled
-            && !ShellSettings.barFrostedGlass
+            && !ShellSettings.glassEnabled
             && root.showing && !root.transitionRunning
         layer.effect: MultiEffect {
             shadowEnabled: true

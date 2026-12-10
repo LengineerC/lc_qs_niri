@@ -1510,13 +1510,42 @@ Item {
                             useBarPalette: SettingsPalette.glassMode
                             checked: ShellSettings.barFrostedGlass
                             onToggled: checked =>
-                                ShellSettings.barFrostedGlass = checked
+                                ShellSettings.barGlassStyle = checked ? "frosted" : "solid"
                         }
                     }
 
                     RowLayout {
                         Layout.fillWidth: true
-                        opacity: ShellSettings.barFrostedGlass ? 1 : 0.42
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: Appearance.px(1)
+
+                            PanelText {
+                                text: I18n.tr("barLiquidGlass")
+                                color: SettingsPalette.layer0Text
+                            }
+
+                            PanelText {
+                                Layout.fillWidth: true
+                                text: I18n.tr("barLiquidGlassHint")
+                                color: SettingsPalette.subtext
+                                font.pixelSize: Appearance.smallFontSize
+                                wrapMode: Text.Wrap
+                            }
+                        }
+
+                        SettingSwitch {
+                            useBarPalette: SettingsPalette.glassMode
+                            checked: ShellSettings.barLiquidGlass
+                            onToggled: checked =>
+                                ShellSettings.barGlassStyle = checked ? "liquid" : "solid"
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        opacity: ShellSettings.glassEnabled ? 1 : 0.42
 
                         ColumnLayout {
                             Layout.fillWidth: true
@@ -1537,7 +1566,7 @@ Item {
                         SettingSwitch {
 
                             useBarPalette: SettingsPalette.glassMode
-                            enabled: ShellSettings.barFrostedGlass
+                            enabled: ShellSettings.glassEnabled
                             checked: ShellSettings.monochromeAppIcons
                             onToggled: checked =>
                                 ShellSettings.monochromeAppIcons = checked

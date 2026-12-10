@@ -6,6 +6,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import qs.common
+import qs.common.widgets
 import qs.modules.bar
 import "." as SettingsPages
 
@@ -202,13 +203,13 @@ ApplicationWindow {
         onClicked: forceActiveFocus()
     }
 
-    Rectangle {
+    LiquidSurface {
         anchors.fill: parent
-        color: SettingsPalette.window
+        surfaceColor: SettingsPalette.window
 
         Rectangle {
             anchors.fill: parent
-            visible: SettingsPalette.glassMode
+            visible: SettingsPalette.glassMode && !parent.drawingLiquidGlass
             color: "transparent"
             gradient: Gradient {
                 GradientStop {

@@ -12,17 +12,22 @@ Singleton {
 
     // Derived from the mutable Material 3 palette in Theme.qml.
     property color barBgColor: Theme.palette.m3background
-    readonly property color barGlassBaseColor: "#080a0d"
-    readonly property real barGlassTintOpacity: 0.68
-    readonly property real popupGlassTintOpacity: 0.18
+    readonly property bool lightLiquidGlass: ShellSettings.barLiquidGlass && !Theme.darkMode
+    readonly property color glassInk: ShellSettings.barLiquidGlass ? layer0Text : "#ffffff"
+    readonly property color liquidGlassNeutral: lightLiquidGlass ? "#ffffff" : "#282828"
+    readonly property color barGlassBaseColor: ShellSettings.barLiquidGlass
+        ? mix(liquidGlassNeutral, layer0, 0.35) : "#080a0d"
+    readonly property real barGlassTintOpacity: ShellSettings.barLiquidGlass
+        ? (lightLiquidGlass ? 0.62 : 0.40) : 0.68
+    readonly property real popupGlassTintOpacity: ShellSettings.barLiquidGlass ? 0.1 : 0.18
     readonly property real monochromeAppIconOpacity: 0.75
     readonly property color barSurfaceBaseColor:
-        ShellSettings.barFrostedGlass
+        ShellSettings.glassEnabled
             ? barGlassBaseColor : barBgColor
-    property color barSurfaceColor: ShellSettings.barFrostedGlass
+    property color barSurfaceColor: ShellSettings.glassEnabled
         ? withAlpha(barGlassBaseColor, barGlassTintOpacity)
         : Theme.palette.m3background
-    property color popupSurfaceColor: ShellSettings.barFrostedGlass
+    property color popupSurfaceColor: ShellSettings.glassEnabled
         ? barGlassBaseColor : Theme.palette.m3surfaceContainer
     property color layer0: Theme.palette.m3background
     property color layer0Border: mix(Theme.palette.m3outlineVariant,
@@ -46,30 +51,30 @@ Singleton {
     property color tertiary: Theme.palette.m3tertiary
     property color shadow: withAlpha(Theme.palette.m3shadow, 0.7)
 
-    // Bar-only palette. Glass mode is deliberately independent from Matugen;
-    // the rest of the shell continues using the Material palette above.
-    readonly property color barLayer0Text: ShellSettings.barFrostedGlass
-        ? "#f5ffffff" : layer0Text
-    readonly property color barLayer1Text: ShellSettings.barFrostedGlass
-        ? "#d6ffffff" : layer1Text
-    readonly property color barSubtext: ShellSettings.barFrostedGlass
-        ? "#a6ffffff" : subtext
-    readonly property color barOutline: ShellSettings.barFrostedGlass
-        ? "#3dffffff" : outline
-    readonly property color barLayer0Border: ShellSettings.barFrostedGlass
-        ? "#33ffffff" : layer0Border
-    readonly property color barLayer0: ShellSettings.barFrostedGlass
-        ? "#52080a0d" : layer0
-    readonly property color barLayer1: ShellSettings.barFrostedGlass
-        ? "#18ffffff" : layer1
-    readonly property color barLayer1Hover: ShellSettings.barFrostedGlass
-        ? "#35ffffff" : layer1Hover
-    readonly property color barLayer1Active: ShellSettings.barFrostedGlass
-        ? "#48ffffff" : layer1Active
-    readonly property color barLayer2: ShellSettings.barFrostedGlass
-        ? "#20ffffff" : layer2
-    readonly property color barLayer3: ShellSettings.barFrostedGlass
-        ? "#2bffffff" : layer3
+    // Frosted glass retains its neutral palette. Liquid glass takes its ink
+    // and accent colors from the active Material palette.
+    readonly property color barLayer0Text: ShellSettings.glassEnabled
+        ? withAlpha(glassInk, 0.96) : layer0Text
+    readonly property color barLayer1Text: ShellSettings.glassEnabled
+        ? withAlpha(glassInk, 0.84) : layer1Text
+    readonly property color barSubtext: ShellSettings.glassEnabled
+        ? withAlpha(glassInk, 0.65) : subtext
+    readonly property color barOutline: ShellSettings.glassEnabled
+        ? withAlpha(glassInk, 0.24) : outline
+    readonly property color barLayer0Border: ShellSettings.glassEnabled
+        ? withAlpha(glassInk, 0.20) : layer0Border
+    readonly property color barLayer0: ShellSettings.glassEnabled
+        ? withAlpha(barGlassBaseColor, 0.32) : layer0
+    readonly property color barLayer1: ShellSettings.glassEnabled
+        ? withAlpha(glassInk, 0.094) : layer1
+    readonly property color barLayer1Hover: ShellSettings.glassEnabled
+        ? withAlpha(glassInk, 0.21) : layer1Hover
+    readonly property color barLayer1Active: ShellSettings.glassEnabled
+        ? withAlpha(glassInk, 0.28) : layer1Active
+    readonly property color barLayer2: ShellSettings.glassEnabled
+        ? withAlpha(glassInk, 0.125) : layer2
+    readonly property color barLayer3: ShellSettings.glassEnabled
+        ? withAlpha(glassInk, 0.17) : layer3
     readonly property color barPrimary: ShellSettings.barFrostedGlass
         ? "#edffffff" : primary
     readonly property color barOnPrimary: ShellSettings.barFrostedGlass
@@ -92,9 +97,9 @@ Singleton {
         ? "#ffffffff" : Theme.palette.m3onError
     readonly property color barOnErrorContainer: ShellSettings.barFrostedGlass
         ? "#ffffdada" : Theme.palette.m3onErrorContainer
-    readonly property color barShadow: ShellSettings.barFrostedGlass
+    readonly property color barShadow: ShellSettings.glassEnabled
         ? "#b3000000" : Theme.palette.m3shadow
-    readonly property color barScrim: ShellSettings.barFrostedGlass
+    readonly property color barScrim: ShellSettings.glassEnabled
         ? "#8c000000" : Theme.palette.m3scrim
 
     function mix(first, second, amount) {

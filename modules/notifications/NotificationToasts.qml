@@ -39,7 +39,7 @@ Variants {
         // these rectangles avoid the transformed-item overflow bug, but
         // explicitly follow each delegate while it slides. Keeping separate
         // regions also leaves the space between cards untouched.
-        BackgroundEffect.blurRegion: ShellSettings.barFrostedGlass
+        BackgroundEffect.blurRegion: ShellSettings.glassEnabled
             ? toastBlurRegion : null
 
         Region {
@@ -155,6 +155,8 @@ Variants {
                     width: toastColumn.width
                     notificationEntry: modelData
                     presentationScreen: toastWindow.modelData?.name ?? ""
+                    wallpaperOffset: Qt.point((toastWindow.modelData?.width ?? toastWindow.width)
+                        - toastWindow.width, ShellSettings.barPosition === "top" ? Appearance.barHeight : 0)
                 }
             }
         }

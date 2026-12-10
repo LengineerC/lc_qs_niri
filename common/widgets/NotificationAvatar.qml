@@ -47,7 +47,7 @@ Item {
 
         anchors.fill: parent
         radius: Appearance.fullRadius
-        color: ShellSettings.barFrostedGlass
+        color: ShellSettings.glassEnabled
             ? Appearance.barLayer1Active : Appearance.primaryContainer
         clip: true
 
@@ -57,7 +57,7 @@ Item {
                 || !root.hasProfileImage
                     && avatarImage.status !== Image.Ready
             text: "󰂚"
-            color: ShellSettings.barFrostedGlass
+            color: ShellSettings.glassEnabled
                 ? Appearance.barPrimary : Appearance.primary
             font {
                 family: Appearance.iconFontFamily
@@ -108,10 +108,10 @@ Item {
             bottom: parent.bottom
         }
         radius: Appearance.fullRadius
-        color: ShellSettings.barFrostedGlass
+        color: ShellSettings.glassEnabled
             ? Appearance.barGlassBaseColor : Appearance.layer1
         border.width: 1
-        border.color: ShellSettings.barFrostedGlass
+        border.color: ShellSettings.glassEnabled
             ? Appearance.barOutline : Appearance.outline
 
         IconImage {

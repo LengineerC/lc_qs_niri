@@ -4,7 +4,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.common
 
-Rectangle {
+LiquidSurface {
     id: root
 
     required property string label
@@ -16,10 +16,14 @@ Rectangle {
     Layout.fillWidth: true
     implicitHeight: Appearance.controlHeight
     radius: Appearance.fieldRadius
-    color: selected
+    surfaceColor: selected
         ? palette.primaryContainer
         : choiceMouse.containsMouse
             ? palette.layer1Active : palette.layer1
+    applyLiquidGlass: useBarPalette
+    lensShape: true
+    liquidTint: selected ? palette.primaryContainer : Appearance.barGlassBaseColor
+    liquidOpacity: selected ? 0.9 : choiceMouse.containsMouse ? 0.54 : 0.30
     border.width: 1
     border.color: selected ? palette.primary : palette.outline
     scale: choiceMouse.pressed ? 0.97 : 1

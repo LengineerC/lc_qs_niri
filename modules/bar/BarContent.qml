@@ -28,8 +28,11 @@ Item {
     readonly property Item rightCornerBlurBounds: rightConnectorBlurBounds
     readonly property Item rightCornerBlurCutout: rightConnectorBlurCutout
     readonly property Item popupMask: popup.popupMaskItem
+    readonly property real popupMaskRadius: popup.maskRadius
+    readonly property real popupInputRadius: popup.referenceActive ? popup.maskRadius : 0
     readonly property bool barContainsMouse: barHover.hovered && (vertical ? barHover.point.position.x >= barX && barHover.point.position.x < barX + Appearance.barHeight : barHover.point.position.y >= barY && barHover.point.position.y < barY + Appearance.barHeight)
     readonly property bool popupShown: popup.shown
+    readonly property bool popupOpening: popup.glassOpening
     readonly property bool popupContainsMouse: popup.pointerInside
     readonly property bool notificationPanelShown: popup.shown && popup.page === "notifications"
     readonly property bool sidebarShown: LeftSidebarService.shown && LeftSidebarService.targetOutputName === root.outputName
@@ -207,7 +210,7 @@ Item {
         // The Blob surface below is sufficient in glass mode. Keeping this
         // fallback visible would stack two tints and make the bar opaque.
         color: Appearance.barBgColor
-        opacity: ShellSettings.barFrostedGlass ? 0 : 1
+        opacity: ShellSettings.glassEnabled ? 0 : 1
 
         Behavior on opacity {
             NumberAnimation {
@@ -230,7 +233,7 @@ Item {
         height: root.vertical ? root.height : normalExtent
         // Apply opacity to the rendered Blob layer itself. The native Blob
         // material does not otherwise give us a separate tint-opacity stage.
-        opacity: ShellSettings.barFrostedGlass ? Appearance.barGlassTintOpacity : 1
+        opacity: ShellSettings.glassEnabled ? Appearance.barGlassTintOpacity : 1
         // The Bar and popup share one Blob layer, so the shadow follows their
         // combined outline instead of being drawn between the two surfaces.
         layer.enabled: ShellSettings.shadowEnabled && root.effectsOpacity > 0.001
@@ -269,13 +272,13 @@ Item {
             readonly property real barY: root.barY - shadowSurface.y
             readonly property real barWidth: root.vertical ? Appearance.barHeight : root.width
             readonly property real barHeight: root.vertical ? root.height : Appearance.barHeight
-            readonly property bool popupVisible: popup.revealProgress > 0
+            readonly property bool popupVisible: popup.revealProgress > 0 && !popup.referenceActive
             readonly property real popupX: popup.x - shadowSurface.x
             readonly property real popupY: popup.y - shadowSurface.y
             readonly property real popupWidth: popup.width
             readonly property real popupHeight: popup.height
             readonly property real popupRadius: Appearance.normalRadius
-            readonly property real overlapHeight: ShellSettings.barFrostedGlass
+            readonly property real overlapHeight: ShellSettings.glassEnabled
                 ? Appearance.px(2) : (root.vertical ? popup.width : popup.height) * 0.2
 
             Connections {
@@ -298,7 +301,7 @@ Item {
             RoundCorner {
                 x: 0
                 y: root.connectorTop
-                visible: ShellSettings.screenCornersEnabled && ShellSettings.barFrostedGlass
+                visible: ShellSettings.screenCornersEnabled && ShellSettings.glassEnabled
                 implicitSize: Appearance.cornerSize
                 layerEnabled: false
                 color: Appearance.barSurfaceBaseColor
@@ -308,13 +311,25 @@ Item {
             RoundCorner {
                 x: parent.width - width
                 y: root.connectorTop
-                visible: ShellSettings.screenCornersEnabled && ShellSettings.barFrostedGlass
+                visible: ShellSettings.screenCornersEnabled && ShellSettings.glassEnabled
                 implicitSize: Appearance.cornerSize
                 layerEnabled: false
                 color: Appearance.barSurfaceBaseColor
                 corner: RoundCorner.CornerEnum.TopRight
             }
         }
+    }
+
+    LiquidGlass {
+        z: -1
+        x: root.barX
+        y: root.barY
+        width: root.vertical ? Appearance.barHeight : root.width
+        height: root.vertical ? root.height : Appearance.barHeight
+        applyMaterial: root.effectsOpacity > 0.001
+        sampleWallpaper: true
+        lensShape: true
+        tintAmount: Theme.darkMode ? 0.22 : 0.42
     }
 
     Item {
@@ -453,6 +468,8 @@ Item {
             TimeModule {
                 id: timeModule
 
+                glassPopupActive: popup.referenceActive && popup.glassTrigger === timeModule
+                glassLabelOpacity: glassPopupActive ? popup.clockLabelOpacity : 1
                 showDate: root.middleEnd - root.middleStart >= workspaceSwitcher.width
                     + weatherModule.width + horizontalClockWidth + horizontalDateWidth
                     + 2 * root.groupSpacing
@@ -638,6 +655,8 @@ Item {
         outputName: root.outputName
         launcherExpanded: popup.shown && popup.anchorItem === verticalContent.launcherAnchor
         trayExpanded: popup.shown && popup.page === "tray"
+        calendarGlassActive: popup.referenceActive
+        calendarLabelOpacity: popup.clockLabelOpacity
         onPopupRequested: (target, page) => root.showPopup(target, page)
         onSidebarRequested: {
             popup.close();
@@ -652,7 +671,7 @@ Item {
 
     StyledPopup {
         id: popup
-        z: 10
+        z: referenceActive ? -0.5 : 10
         outputName: root.outputName
         deformMatrix: blobSurface.item?.deformMatrix ?? Qt.matrix4x4()
     }

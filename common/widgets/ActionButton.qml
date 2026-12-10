@@ -4,7 +4,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.common
 
-Rectangle {
+LiquidSurface {
     id: root
 
     required property string icon
@@ -25,10 +25,14 @@ Rectangle {
     implicitHeight: compact
         ? Appearance.compactControlHeight : Appearance.controlHeight
     radius: compact ? Appearance.fieldRadius : Appearance.controlRadius
-    color: highlighted
+    surfaceColor: highlighted
         ? palette.primaryContainer
         : buttonArea.containsMouse
             ? palette.layer1Active : palette.layer1
+    applyLiquidGlass: useBarPalette
+    lensShape: true
+    liquidTint: highlighted ? palette.primaryContainer : Appearance.barGlassBaseColor
+    liquidOpacity: highlighted ? 0.9 : buttonArea.containsMouse ? 0.54 : 0.30
     border.width: outlined ? 1 : 0
     border.color: selected ? palette.primary : palette.outline
     opacity: enabled ? 1 : 0.4
@@ -82,7 +86,7 @@ Rectangle {
         onClicked: root.clicked()
     }
 
-    Behavior on color {
+    Behavior on surfaceColor {
         ColorAnimation { duration: Appearance.fastDuration }
     }
 

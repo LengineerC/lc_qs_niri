@@ -27,7 +27,7 @@ Item {
     readonly property color chartGlowColor:
         Appearance.withAlpha(chartBrightColor, 0.18)
     readonly property color chartSurfaceColor:
-        ShellSettings.barFrostedGlass
+        ShellSettings.glassEnabled
             ? Appearance.withAlpha(Appearance.barGlassBaseColor, 0.48)
             : Appearance.barLayer3
     readonly property real finalContentWidth:
@@ -167,7 +167,7 @@ Item {
         implicitHeight: Appearance.px(48)
 
         radius: Appearance.fieldRadius
-        color: ShellSettings.barFrostedGlass
+        color: ShellSettings.glassEnabled
             ? Appearance.withAlpha(Appearance.barGlassBaseColor, 0.66)
             : Appearance.withAlpha(Appearance.barLayer2, 0.86)
         border.width: 1

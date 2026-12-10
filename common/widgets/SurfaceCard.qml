@@ -4,7 +4,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.common
 
-Rectangle {
+LiquidSurface {
     id: root
 
     default property alias content: contentLayout.children
@@ -12,14 +12,15 @@ Rectangle {
     property bool useBarPalette: false
     property real padding: Appearance.spacingMedium
     property real contentSpacing: Appearance.spacingSmall
-    property color surfaceColor: palette.layer3
     property color outlineColor: palette.outline
     signal backgroundClicked
 
     Layout.fillWidth: true
     implicitHeight: contentLayout.implicitHeight + padding * 2
     radius: Appearance.cardRadius
-    color: surfaceColor
+    surfaceColor: palette.layer3
+    applyLiquidGlass: useBarPalette
+    liquidOpacity: Theme.darkMode ? 0.28 : 0.45
     border.width: 1
     border.color: outlineColor
 

@@ -258,7 +258,7 @@ Scope {
                 opacity: launchpadWindow.revealProgress
                 // A quiet center keeps icons clear; stronger edge tint gives
                 // the search and footer contrast without another opaque panel.
-                readonly property color tint: ShellSettings.barFrostedGlass
+                readonly property color tint: ShellSettings.glassEnabled
                     ? Appearance.barGlassBaseColor : Theme.palette.m3background
                 readonly property bool dark: ShellSettings.barFrostedGlass
                     || Theme.darkMode
@@ -342,7 +342,7 @@ Scope {
                 Region {
                     x: spotlightWindow.surfaceMargin
                     y: spotlightWindow.surfaceMargin
-                    width: ShellSettings.barFrostedGlass
+                    width: ShellSettings.glassEnabled
                             && spotlightWindow.visible
                         ? spotlightWindow.width
                             - spotlightWindow.surfaceMargin * 2 : 0
@@ -353,7 +353,7 @@ Scope {
                 Region {
                     x: spotlightWindow.surfaceMargin
                     y: spotlightWindow.resultsTop
-                    width: ShellSettings.barFrostedGlass
+                    width: ShellSettings.glassEnabled
                             && spotlightWindow.visible
                         ? spotlightWindow.width
                             - spotlightWindow.surfaceMargin * 2 : 0
@@ -413,6 +413,9 @@ Scope {
                     SpotlightContent {
                         active: spotlightWindow.targetShown
                         revealProgress: spotlightWindow.revealProgress
+                        wallpaperOffset: Qt.point(((spotlightWindow.modelData?.width ?? spotlightWindow.width)
+                            - spotlightWindow.width) / 2, ((spotlightWindow.modelData?.height
+                            ?? spotlightWindow.height) - spotlightWindow.height) / 2)
                         onCloseRequested: root.close()
                     }
                 }

@@ -65,7 +65,7 @@ PanelWindow {
     WlrLayershell.keyboardFocus: visible
         ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
-    BackgroundEffect.blurRegion: ShellSettings.barFrostedGlass && visible
+    BackgroundEffect.blurRegion: ShellSettings.glassEnabled && visible
         ? menuBlur : null
 
     Region {
@@ -185,12 +185,13 @@ PanelWindow {
             height: root.menuHeight
 
             // Keep hover redraws out of the shadow's offscreen texture.
-            Rectangle {
+            LiquidSurface {
                 anchors.fill: parent
                 radius: Appearance.normalRadius
-                color: ShellSettings.barFrostedGlass
+                surfaceColor: ShellSettings.glassEnabled
                     ? Appearance.withAlpha(Appearance.barGlassBaseColor, 0.76)
                     : Appearance.layer2
+                sampleWallpaper: true
                 border.width: 1
                 border.color: Appearance.barOutline
 

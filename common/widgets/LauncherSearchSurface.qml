@@ -1,13 +1,16 @@
 import QtQuick
 import qs.common
 
-Rectangle {
+LiquidSurface {
     property bool highlighted: false
 
     radius: Appearance.px(14)
-    color: ShellSettings.barFrostedGlass
+    surfaceColor: ShellSettings.glassEnabled
         ? Appearance.withAlpha(Appearance.barGlassBaseColor, 0.36)
         : Appearance.barLayer1
+    sampleWallpaper: true
+    lensShape: true
+    liquidOpacity: Theme.darkMode ? 0.40 : 0.72
     border.width: 1
     border.color: Appearance.withAlpha(Appearance.barLayer0Text,
         highlighted ? 0.28 : 0.14)
@@ -21,6 +24,7 @@ Rectangle {
             rightMargin: parent.radius
         }
         height: 1
+        visible: !parent.drawingLiquidGlass
         color: Appearance.withAlpha(Appearance.barLayer0Text, 0.12)
     }
 

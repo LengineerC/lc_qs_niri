@@ -10,6 +10,9 @@ import "BarGeometry.js" as BarGeometry
 Item {
     id: root
 
+    property bool calendarGlassActive: false
+    property real calendarLabelOpacity: 1
+
     property string outputName: ""
     readonly property real groupSpacing: Appearance.spacingTiny
     readonly property real edgeMargin: Appearance.cornerSize
@@ -146,6 +149,8 @@ Item {
             TimeModule {
                 id: verticalClock
                 vertical: true
+                glassPopupActive: root.calendarGlassActive
+                glassLabelOpacity: glassPopupActive ? root.calendarLabelOpacity : 1
                 onActivated: root.popupRequested(this, "calendar")
             }
             MediaModule {

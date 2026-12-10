@@ -4,12 +4,12 @@ pragma ComponentBehavior: Bound
 import QtQuick
 
 QtObject {
-    readonly property bool glassMode: ShellSettings.barFrostedGlass
+    readonly property bool glassMode: ShellSettings.glassEnabled
 
     // A darker common tint keeps a large settings window readable while the
     // translucent child surfaces still reveal the compositor blur below it.
     readonly property color window: glassMode
-        ? Appearance.withAlpha(Appearance.barGlassBaseColor, 0.62)
+        ? Appearance.withAlpha(Appearance.barGlassBaseColor, Appearance.lightLiquidGlass ? 0.85 : 0.62)
         : Appearance.layer0
     readonly property color windowSheen: glassMode
         ? Appearance.withAlpha("#ffffff", 0.055) : "transparent"

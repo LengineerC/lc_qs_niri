@@ -19,10 +19,14 @@ Item {
         enabled: root.useBarPalette
     }
 
-    Rectangle {
+    LiquidSurface {
         anchors.fill: parent
         radius: Appearance.fullRadius
-        color: root.checked ? palette.primary : palette.layer1Active
+        surfaceColor: root.checked ? palette.primary : palette.layer1Active
+        applyLiquidGlass: root.useBarPalette
+        lensShape: true
+        liquidTint: root.checked ? palette.primary : Appearance.barGlassBaseColor
+        liquidOpacity: root.checked ? 0.94 : 0.65
         border.width: root.checked ? 0 : 1
         border.color: palette.subtext
 

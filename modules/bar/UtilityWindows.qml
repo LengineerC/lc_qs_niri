@@ -5,6 +5,7 @@ import QtQuick.Controls
 import Quickshell
 import Quickshell.Io
 import qs.common
+import qs.common.widgets
 
 Scope {
     component ManagedWindow: ApplicationWindow {
@@ -13,19 +14,19 @@ Scope {
         visible: false
         color: "transparent"
 
-        Rectangle {
+        LiquidSurface {
             anchors.fill: parent
             z: -100
-            color: ShellSettings.barFrostedGlass
+            surfaceColor: ShellSettings.glassEnabled
                 ? Appearance.withAlpha(
                     Appearance.barGlassBaseColor, 0.66)
                 : Appearance.layer2
             border.width: 1
-            border.color: ShellSettings.barFrostedGlass
+            border.color: ShellSettings.glassEnabled
                 ? Appearance.barLayer0Border
                 : Appearance.layer0Border
 
-            Behavior on color {
+            Behavior on surfaceColor {
                 ColorAnimation {
                     duration: Appearance.spatialDuration
                 }
@@ -76,7 +77,7 @@ Scope {
         ClipboardPanel {
             anchors.fill: parent
             visible: clipboardWindow.visible
-            useBarPalette: ShellSettings.barFrostedGlass
+            useBarPalette: ShellSettings.glassEnabled
             onCloseRequested: clipboardWindow.closeWindow()
         }
 
@@ -121,7 +122,7 @@ Scope {
         ResourcePanel {
             anchors.fill: parent
             active: systemMonitorWindow.visible
-            useBarPalette: ShellSettings.barFrostedGlass
+            useBarPalette: ShellSettings.glassEnabled
             onCloseRequested: systemMonitorWindow.closeWindow()
         }
 

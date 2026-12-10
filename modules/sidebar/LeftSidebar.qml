@@ -14,6 +14,7 @@ Item {
     id: root
 
     required property string outputName
+    property point wallpaperOffset: Qt.point(0, 0)
     readonly property bool shown:
         LeftSidebarService.shown
         && root.outputName.length > 0
@@ -307,19 +308,21 @@ Item {
         }
     }
 
-    Rectangle {
+    LiquidSurface {
         anchors.fill: parent
         radius: Appearance.cornerSize
-        color: ShellSettings.barFrostedGlass
+        surfaceColor: ShellSettings.glassEnabled
             ? Appearance.barSurfaceColor : Appearance.barBgColor
+        sampleWallpaper: true
+        windowOffset: root.wallpaperOffset
         border.width: 1
         border.color: Appearance.barLayer0Border
 
         layer.enabled: ShellSettings.shadowEnabled
-            && !ShellSettings.barFrostedGlass
+            && !ShellSettings.glassEnabled
         layer.effect: MultiEffect {
             shadowEnabled: ShellSettings.shadowEnabled
-                && !ShellSettings.barFrostedGlass
+                && !ShellSettings.glassEnabled
             shadowBlur: 1
             blurMax: Math.max(1, Math.round(
                 ShellSettings.shadowBlurRadius * Appearance.scale))

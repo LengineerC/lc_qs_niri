@@ -70,10 +70,10 @@ Scope {
             // Keep every part of the glass silhouette active while it slides.
             // The blur is disabled only after the complete shape is offscreen.
             readonly property bool glassEffectActive:
-                ShellSettings.barFrostedGlass
+                ShellSettings.glassEnabled
                     && NiriService.barRetractionProgress < 0.999
             readonly property bool connectorGlassEffectActive:
-                ShellSettings.barFrostedGlass
+                ShellSettings.glassEnabled
                     && ShellSettings.screenCornersEnabled
                     && NiriService.barRetractionProgress < 0.999
 
@@ -145,7 +145,7 @@ Scope {
                     // exit animation keep a blurred patch at the top edge.
                     item: barWindow.glassEffectActive
                         ? barContent.popupMask : null
-                    radius: Appearance.normalRadius
+                    radius: barContent.popupMaskRadius
                 }
             }
 
@@ -163,6 +163,7 @@ Scope {
                 }
                 Region {
                     item: barContent.popupMask
+                    radius: barContent.popupInputRadius
                 }
             }
 
@@ -192,7 +193,12 @@ Scope {
                             && NotificationService
                                 .panelFocusProxyOutputName
                                 !== (barWindow.modelData?.name ?? "")) {
-                        barContent.closePopup();
+                        // The growing surface may cross the pointer as focus is
+                        // acquired, especially when reversing a close.
+                        if (barContent.popupOpening)
+                            focusDismissTimer.restart();
+                        else
+                            barContent.closePopup();
                     }
                 }
             }
@@ -286,7 +292,7 @@ Scope {
                     rotation: barContent.surfaceRotation
                     transformOrigin: Item.TopLeft
                     visible: ShellSettings.screenCornersEnabled
-                        && !ShellSettings.barFrostedGlass
+                        && !ShellSettings.glassEnabled
 
                     BarConnectorCorner {
                         anchors {
@@ -321,7 +327,7 @@ Scope {
                     rotation: barContent.surfaceRotation
                     transformOrigin: Item.TopLeft
                     visible: ShellSettings.screenCornersEnabled
-                        && !ShellSettings.barFrostedGlass
+                        && !ShellSettings.glassEnabled
 
                     RoundCorner {
                         anchors {
@@ -330,7 +336,7 @@ Scope {
                             left: parent.left
                         }
                         implicitSize: Appearance.cornerSize
-                        layerEnabled: !ShellSettings.barFrostedGlass
+                        layerEnabled: !ShellSettings.glassEnabled
                         color: Appearance.barSurfaceColor
                         corner: RoundCorner.CornerEnum.TopLeft
                     }
@@ -342,7 +348,7 @@ Scope {
                             right: parent.right
                         }
                         implicitSize: Appearance.cornerSize
-                        layerEnabled: !ShellSettings.barFrostedGlass
+                        layerEnabled: !ShellSettings.glassEnabled
                         color: Appearance.barSurfaceColor
                         corner: RoundCorner.CornerEnum.TopRight
                     }
@@ -484,7 +490,7 @@ Scope {
 
             BackgroundEffect.blurRegion: Region {
                 Region {
-                    item: ShellSettings.barFrostedGlass
+                    item: ShellSettings.glassEnabled
                         ? leftSidebar.maskItem : null
                     radius: Appearance.cornerSize
                 }
@@ -560,6 +566,7 @@ Scope {
                 id: leftSidebar
 
                 outputName: (modelData?.name ?? "")
+                wallpaperOffset: Qt.point(sidebarWindow.margins.left, sidebarWindow.margins.top)
                 width: sidebarWindow.sidebarWidth
                 y: Appearance.px(5)
                 height: Math.max(0,
@@ -574,13 +581,13 @@ Scope {
             RoundCorner {
                 z: 100
                 x: 0
-                y: ShellSettings.barFrostedGlass ? 0 : -1
+                y: ShellSettings.glassEnabled ? 0 : -1
                 visible: leftSidebar.surfaceVisible
                     && ShellSettings.barPosition === "top"
                     && ShellSettings.screenCornersEnabled
-                    && !ShellSettings.barFrostedGlass
+                    && !ShellSettings.glassEnabled
                 implicitSize: Appearance.cornerSize
-                layerEnabled: !ShellSettings.barFrostedGlass
+                layerEnabled: !ShellSettings.glassEnabled
                 color: Appearance.barSurfaceColor
                 corner: RoundCorner.CornerEnum.TopLeft
             }

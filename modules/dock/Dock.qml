@@ -72,9 +72,9 @@ Scope {
             }
         }
 
-        background: Rectangle {
+        background: LiquidSurface {
             radius: Appearance.fieldRadius
-            color: ShellSettings.barFrostedGlass
+            surfaceColor: ShellSettings.glassEnabled
                 ? Appearance.withAlpha(Appearance.barGlassBaseColor, 0.94)
                 : Appearance.layer3
             border.width: 1
@@ -503,7 +503,7 @@ Scope {
                 Region { item: dockWindow.acceptsDockInput ? inputBounds : null }
                 Region { item: edgeTrigger.visible ? edgeTrigger : null }
             }
-            BackgroundEffect.blurRegion: ShellSettings.barFrostedGlass && visible && retraction < 1
+            BackgroundEffect.blurRegion: ShellSettings.glassEnabled && visible && retraction < 1
                 ? capsuleRegion : null
 
             Region {
@@ -562,7 +562,7 @@ Scope {
                 height: root.vertical ? capsule.height : crossExtent
             }
 
-            Rectangle {
+            LiquidSurface {
                 id: capsule
                 readonly property real length: Math.max(1, dockWindow.mainEnd - dockWindow.mainStart)
 
@@ -574,7 +574,12 @@ Scope {
                 height: root.vertical ? length : root.capsuleThickness
                 transform: Translate { x: dockWindow.slideX; y: dockWindow.slideY }
                 radius: Appearance.normalRadius
-                color: ShellSettings.barFrostedGlass ? Appearance.barSurfaceColor : Appearance.layer2
+                surfaceColor: ShellSettings.glassEnabled ? Appearance.barSurfaceColor : Appearance.layer2
+                sampleWallpaper: true
+                lensShape: true
+                applyLiquidGlass: dockWindow.autoHideProgress < 0.999 && dockWindow.retraction < 0.999
+                windowOffset: Qt.point(dockWindow.outputX, dockWindow.outputY)
+                transformProgress: dockWindow.slideX + dockWindow.slideY
                 border.width: 1
                 border.color: Appearance.barOutline
                 layer.enabled: ShellSettings.shadowEnabled

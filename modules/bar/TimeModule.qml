@@ -1,8 +1,10 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Layouts
 import qs.common
+import qs.common.widgets
 import "BarDateTime.js" as BarDateTime
 
 MouseArea {
@@ -12,10 +14,15 @@ MouseArea {
 
     property bool vertical: false
     property bool showDate: true
+    property bool glassPopupActive: false
+    property real glassLabelOpacity: 1
+    readonly property Item glassAnchor: clockBackground
+    readonly property bool glassRendererAvailable: glass.rendererAvailable
+    readonly property bool softenLabel: glassPopupActive && glassLabelOpacity > 0 && glassLabelOpacity < 1
 
-    readonly property color firstDigitColor: ShellSettings.barFrostedGlass
+    readonly property color firstDigitColor: ShellSettings.glassEnabled
         ? Appearance.barLayer0Text : Appearance.primary
-    readonly property color secondDigitColor: ShellSettings.barFrostedGlass
+    readonly property color secondDigitColor: ShellSettings.glassEnabled
         ? Appearance.barSubtext : Appearance.tertiary
     readonly property color colonColor:
         Appearance.withAlpha(Appearance.barSubtext, 0.45)
@@ -57,17 +64,31 @@ MouseArea {
     onClicked: activated()
 
     Rectangle {
+        id: clockBackground
+
         anchors {
             fill: parent
             topMargin: Appearance.px(4)
             bottomMargin: Appearance.px(4)
         }
         radius: Appearance.smallRadius
-        color: root.containsMouse
-            ? Appearance.barLayer1Hover : Appearance.barLayer1
-        border.width: 1
+        color: glass.drawing || root.glassPopupActive ? "transparent"
+            : root.containsMouse ? Appearance.barLayer1Hover : Appearance.barLayer1
+        border.width: glass.drawing || root.glassPopupActive ? 0 : 1
         border.color: Appearance.barOutline
         scale: root.pressed ? 0.94 : 1
+
+        LiquidGlass {
+            id: glass
+
+            anchors.fill: parent
+            opacity: root.glassPopupActive ? 0 : 1
+            sampleWallpaper: true
+            popupProfile: true
+            cornerRadius: Math.min(width, height) / 2
+            controlHeight: height * clockBackground.scale
+            tint: Appearance.barGlassBaseColor
+        }
 
         Behavior on color {
             enabled: !Theme.paletteTransitionRunning
@@ -87,6 +108,13 @@ MouseArea {
     RowLayout {
         id: timeRow
         visible: !root.vertical
+        opacity: root.glassLabelOpacity
+        layer.enabled: visible && root.softenLabel
+        layer.effect: MultiEffect {
+            blurEnabled: true
+            blurMax: 4
+            blur: 0.75 * (1 - root.glassLabelOpacity)
+        }
 
         anchors.centerIn: parent
         spacing: Appearance.px(1)
@@ -171,6 +199,13 @@ MouseArea {
 
     Column {
         id: verticalTime
+        opacity: root.glassLabelOpacity
+        layer.enabled: visible && root.softenLabel
+        layer.effect: MultiEffect {
+            blurEnabled: true
+            blurMax: 4
+            blur: 0.75 * (1 - root.glassLabelOpacity)
+        }
         visible: root.vertical
         anchors.centerIn: parent
         spacing: Appearance.px(2)

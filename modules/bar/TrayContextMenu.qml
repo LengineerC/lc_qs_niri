@@ -213,7 +213,7 @@ PopupWindow {
             event.accepted = true;
         }
 
-        Rectangle {
+        LiquidSurface {
             id: menuCard
 
             x: root.outerPadding
@@ -227,10 +227,11 @@ PopupWindow {
             // PopupWindow cannot reliably constrain Niri's blur to its card
             // bounds. Use a denser translucent black surface so the menu
             // matches glass panels without leaking blur into its padding.
-            color: ShellSettings.barFrostedGlass
+            surfaceColor: ShellSettings.glassEnabled
                 ? Appearance.withAlpha(
                     Appearance.barGlassBaseColor, 0.76)
                 : Appearance.layer0
+            liquidOpacity: Theme.darkMode ? 0.82 : 0.90
             border.width: 1
             border.color: Appearance.barOutline
             opacity: root.presented ? 1 : 0
