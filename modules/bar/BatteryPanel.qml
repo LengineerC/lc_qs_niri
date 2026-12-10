@@ -100,7 +100,17 @@ Item {
                 ? Appearance.barError : Appearance.barPrimary
             iconSize: Appearance.px(23)
             title: BatteryService.panelTitle
-            // onCloseClicked: root.closeRequested()
+
+            ActionButton {
+                useBarPalette: true
+                compact: true
+                icon: "󰒓"
+                label: I18n.tr("powerManagement")
+                onClicked: {
+                    root.closeRequested();
+                    SettingsLauncher.openPower();
+                }
+            }
         }
 
         Rectangle {
@@ -272,23 +282,16 @@ Item {
             Layout.fillWidth: true
             spacing: Appearance.spacingSmall
 
-            ProfileButton {
-                profile: PowerProfile.PowerSaver
-                label: I18n.tr("powerSaver")
-                icon: BatteryService.profileIcon(profile)
-            }
+            Repeater {
+                model: BatteryService.profileOptions
 
-            ProfileButton {
-                profile: PowerProfile.Balanced
-                label: I18n.tr("balanced")
-                icon: BatteryService.profileIcon(profile)
-            }
+                delegate: ProfileButton {
+                    required property int modelData
 
-            ProfileButton {
-                visible: BatteryService.hasPerformanceProfile
-                profile: PowerProfile.Performance
-                label: I18n.tr("performance")
-                icon: BatteryService.profileIcon(profile)
+                    profile: modelData
+                    label: BatteryService.profileLabel(profile)
+                    icon: BatteryService.profileIcon(profile)
+                }
             }
         }
 

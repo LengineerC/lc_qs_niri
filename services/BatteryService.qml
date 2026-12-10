@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Services.UPower
 import qs.common
 
@@ -61,6 +62,8 @@ Singleton {
             || physicalBattery?.energyCapacity || 0
     readonly property real energyWh:
         displayDevice?.energy || physicalBattery?.energy || 0
+    readonly property real powerWatts:
+        displayDevice?.changeRate || physicalBattery?.changeRate || 0
     readonly property real health: {
         if (!physicalBattery?.healthSupported)
             return 0;
@@ -80,6 +83,40 @@ Singleton {
         PowerProfiles.hasPerformanceProfile
     readonly property int degradationReason:
         PowerProfiles.degradationReason
+    readonly property var profileOptions: hasPerformanceProfile
+        ? [PowerProfile.PowerSaver, PowerProfile.Balanced, PowerProfile.Performance]
+        : [PowerProfile.PowerSaver, PowerProfile.Balanced]
+
+    property var powerDetails: null
+    property bool powerDetailsFailed: false
+    readonly property bool refreshingPowerDetails: powerStatusProcess.running
+
+    function refreshPowerDetails() {
+        if (!powerStatusProcess.running) {
+            powerDetailsFailed = false;
+            powerStatusProcess.running = true;
+        }
+    }
+
+    Process {
+        id: powerStatusProcess
+
+        command: ["python3", decodeURIComponent(String(Qt.resolvedUrl("../scripts/power_status.py"))
+            .replace(/^file:\/\//, ""))]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    root.powerDetails = JSON.parse(text);
+                } catch (error) {
+                    root.powerDetailsFailed = true;
+                }
+            }
+        }
+        onExited: exitCode => {
+            if (exitCode !== 0)
+                root.powerDetailsFailed = true;
+        }
+    }
 
     readonly property string statusText: {
         if (!hasBattery) {

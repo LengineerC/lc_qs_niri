@@ -7,6 +7,7 @@ import Quickshell
 import Quickshell.Io
 import qs.common
 import qs.modules.bar
+import "." as SettingsPages
 
 ApplicationWindow {
     id: root
@@ -32,6 +33,7 @@ ApplicationWindow {
         case 3: return displayPageComponent;
         case 4: return orbitPageComponent;
         case 5: return dockPageComponent;
+        case 6: return powerPageComponent;
         default: return settingsPageComponent;
         }
     }
@@ -111,10 +113,24 @@ ApplicationWindow {
         }
     }
 
+    Component {
+        id: powerPageComponent
+
+        SettingsPages.PowerContent {
+            anchors.fill: parent
+            onCloseRequested: root.closeWindow()
+        }
+    }
+
     Connections {
         target: SettingsLauncher
 
         function onOpenRequested() {
+            root.openWindow();
+        }
+
+        function onPowerRequested() {
+            root.currentPage = 6;
             root.openWindow();
         }
 
@@ -174,6 +190,10 @@ ApplicationWindow {
         function dock(): void {
             root.currentPage = 5;
             root.openWindow();
+        }
+
+        function power(): void {
+            SettingsLauncher.openPower();
         }
     }
 
@@ -394,6 +414,56 @@ ApplicationWindow {
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: root.currentPage = 1
+                        }
+                    }
+
+                    AbstractButton {
+                        id: powerTab
+
+                        Layout.fillWidth: true
+                        implicitHeight: Appearance.largeControlHeight
+                        text: I18n.tr("powerManagement")
+                        hoverEnabled: true
+                        leftPadding: Appearance.px(12)
+                        rightPadding: Appearance.px(12)
+                        onClicked: root.currentPage = 6
+
+                        readonly property bool selected: root.currentPage === 6
+                        readonly property color foreground: selected
+                            ? SettingsPalette.secondaryContainerText : SettingsPalette.layer1Text
+
+                        HoverHandler { cursorShape: Qt.PointingHandCursor }
+
+                        background: Rectangle {
+                            radius: Appearance.cardRadius
+                            color: powerTab.selected ? SettingsPalette.secondaryContainer
+                                : powerTab.hovered ? SettingsPalette.layer1Hover : root.idleTabColor
+
+                            Behavior on color {
+                                enabled: !Theme.paletteTransitionRunning
+                                ColorAnimation { duration: Appearance.fastDuration }
+                            }
+                        }
+
+                        contentItem: RowLayout {
+                            spacing: Appearance.spacingMedium
+
+                            AppText {
+                                text: "󰚥"
+                                color: powerTab.foreground
+                                font.family: Appearance.iconFontFamily
+                                font.weight: Font.Normal
+                                font.pixelSize: Appearance.px(18)
+                            }
+
+                            AppText {
+                                Layout.fillWidth: true
+                                text: powerTab.text
+                                color: powerTab.foreground
+                                font.family: Appearance.fontFamily
+                                font.pixelSize: Appearance.fontSize
+                                font.weight: Font.DemiBold
+                            }
                         }
                     }
 

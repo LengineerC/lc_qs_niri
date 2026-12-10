@@ -97,10 +97,14 @@ Scope {
         readonly property var slot: dock.layout.slots[index]
         readonly property bool beingDragged: dock.draggedIcon === icon
         readonly property string iconSource: {
-            const source = item?.entry.icon ?? "";
+            const entry = item?.entry;
+            const appId = item?.windows[0]?.app_id;
+            let source = entry?.icon || "application-x-executable";
+            // Hidden desktop entries can still supply artwork for running windows.
+            if (appId && (entry?.synthetic || entry?.missing))
+                source = DesktopEntries.byId(appId)?.icon || source;
             return source.startsWith("/") ? Qt.resolvedUrl("file://" + source)
-                : Quickshell.iconPath(source || "application-x-executable",
-                    "application-x-executable");
+                : Quickshell.iconPath(source, "application-x-executable");
         }
         property bool holdReady: false
         property real pressPosition: 0

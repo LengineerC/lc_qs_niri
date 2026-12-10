@@ -4,11 +4,16 @@ pragma Singleton
 
 Singleton {
     signal openRequested()
+    signal powerRequested()
     signal closeRequested()
     signal toggleRequested()
 
     function open() {
         openRequested();
+    }
+
+    function openPower() {
+        powerRequested();
     }
 
     function close() {

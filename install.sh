@@ -8,8 +8,10 @@ readonly REPOSITORY_URL="https://github.com/LengineerC/lc_qs_niri.git"
 readonly QML_NIRI_VERSION="0.2.1"
 readonly QML_NIRI_URL="https://github.com/imiric/qml-niri/archive/refs/tags/v${QML_NIRI_VERSION}.tar.gz"
 readonly QML_NIRI_SHA256="98c5ae261922a3945f93a2ea2aec92ab883b29041a5c0412c2e8b63803f9fdb0"
+readonly TLP_PACKAGES=(tlp tlp-pd)
 
 install_packages=true
+install_tlp_only=false
 install_qml_niri=true
 configure_autostart=true
 start_shell=true
@@ -58,13 +60,14 @@ lc_qs_niri 一键安装器（Arch Linux x86-64）
 
 选项：
   --no-packages    不安装或升级系统软件包
+  --tlp-only       只安装 TLP 依赖并启用电源策略服务
   --no-qml-niri    不构建和安装 qml-niri v0.2.1
   --no-autostart   不向 Niri 添加自动启动片段
   --no-start       安装后不立即启动 Quickshell
   --source DIR     从指定的配置源码目录安装
   -h, --help       显示本帮助
 
-默认行为：同步并完整升级 Arch 软件包数据库、安装全部依赖，将配置安装到
+默认行为：同步并完整升级 Arch 软件包数据库、安装全部依赖并启用 TLP 服务，将配置安装到
 $XDG_CONFIG_HOME/quickshell/lc_qs_niri（未设置时使用 ~/.config），安装固定版本
 qml-niri，并在可用的 Niri 会话中启动配置。旧配置会先被移动到带时间戳的备份。
 EOF
@@ -88,6 +91,9 @@ while (($#)); do
     case "$1" in
         --no-packages)
             install_packages=false
+            ;;
+        --tlp-only)
+            install_tlp_only=true
             ;;
         --no-qml-niri)
             install_qml_niri=false
@@ -134,6 +140,25 @@ detect_arch_linux() {
     fi
 }
 
+install_arch_packages() {
+    command -v pacman >/dev/null 2>&1 || die "未找到 pacman。"
+    command -v sudo >/dev/null 2>&1 || die "未找到 sudo。"
+
+    info "请求 sudo 权限"
+    sudo -v
+    sudo pacman "$@"
+}
+
+enable_tlp_services() {
+    if systemctl is-active --quiet power-profiles-daemon.service; then
+        sudo systemctl stop power-profiles-daemon.service
+    fi
+
+    info "启用 TLP 电源管理服务"
+    sudo systemctl enable --now tlp.service
+    sudo systemctl enable --now tlp-pd.service
+}
+
 install_arch_dependencies() {
     local packages=(
         accountsservice
@@ -160,7 +185,6 @@ install_arch_dependencies() {
         pam
         pipewire
         pipewire-audio
-        power-profiles-daemon
         procps-ng
         python
         qt6-base
@@ -171,6 +195,7 @@ install_arch_dependencies() {
         qt6-tools
         qt6-wayland
         quickshell
+        "${TLP_PACKAGES[@]}"
         ttf-jetbrains-mono-nerd
         ttf-nerd-fonts-symbols
         upower
@@ -179,13 +204,9 @@ install_arch_dependencies() {
         xdg-utils
     )
 
-    command -v pacman >/dev/null 2>&1 || die "未找到 pacman。"
-    command -v sudo >/dev/null 2>&1 || die "未找到 sudo。"
-
-    info "请求 sudo 权限"
-    sudo -v
     info "同步系统并安装 lc_qs_niri 依赖"
-    sudo pacman -Syu --needed --noconfirm "${packages[@]}"
+    install_arch_packages -Syu --needed "${packages[@]}"
+    enable_tlp_services
 }
 
 make_work_dir() {
@@ -436,7 +457,14 @@ verify_installation() {
         die "Caelestia.Blobs 存在未满足的动态库依赖。"
     fi
 
-    for service in NetworkManager bluetooth power-profiles-daemon; do
+    local services=(NetworkManager bluetooth)
+    if command -v tlp-stat >/dev/null 2>&1; then
+        services+=(tlp tlp-pd)
+    else
+        services+=(power-profiles-daemon)
+    fi
+
+    for service in "${services[@]}"; do
         if ! systemctl is-active --quiet "$service.service" 2>/dev/null; then
             warn "$service.service 未运行，对应功能将不可用；请按系统环境决定是否启用。"
         fi
@@ -464,6 +492,14 @@ start_quickshell() {
 
 main() {
     detect_arch_linux
+
+    if $install_tlp_only; then
+        $install_packages || die "--tlp-only 需要安装软件包，不能与 --no-packages 同用。"
+        install_arch_packages -S --needed "${TLP_PACKAGES[@]}"
+        enable_tlp_services
+        success "TLP 电源管理已安装并启用"
+        return
+    fi
 
     if $install_packages; then
         install_arch_dependencies

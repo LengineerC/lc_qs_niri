@@ -31,15 +31,16 @@ chmod +x install.sh
 
 ```text
 --no-packages    跳过 pacman 安装和系统升级
+--tlp-only       只安装 TLP 依赖并启用电源策略服务
 --no-qml-niri    跳过 qml-niri v0.2.1 构建安装
 --no-autostart   不配置 Niri 自动启动
 --no-start       安装完成后不立即启动
 --source DIR     使用指定的本地配置源码目录
 ```
 
-脚本不会擅自启用系统服务。如果 NetworkManager、Bluetooth 或
-power-profiles-daemon 未运行，它会给出提示，可按当前系统环境自行启用，避免
-与已有网络或电源管理方案冲突。
+安装器默认安装 `tlp` 和 `tlp-pd`，并在 pacman 完成安装后启用对应服务。
+如果系统已有 `power-profiles-daemon`，pacman 会询问是否替换。使用 `--no-packages`
+时保留已有的电源管理服务。NetworkManager 或 Bluetooth 未运行时，安装器会给出提示。
 
 ## 1. 运行环境
 
@@ -86,7 +87,7 @@ qml-niri 必须位于 Qt 6 的 QML 导入路径中，例如：
 | BlueZ | 蓝牙扫描、配对、连接和开关 | 蓝牙功能不可用 |
 | PipeWire、WirePlumber | 音量、麦克风和音频设备选择 | 音频模块不可用 |
 | UPower | 电池、电源状态和健康信息 | 电池模块无法读取电源信息 |
-| power-profiles-daemon | 省电、平衡、性能模式 | 电池面板无法切换性能策略 |
+| power-profiles-daemon 或 tlp-pd | 省电、平衡、性能模式 | 无法切换电源策略 |
 | `sensors` | CPU 温度 | 系统监视器仍可用，但温度显示为不可用 |
 | `ps`、`kill` | 进程列表和结束进程 | 系统监视器的进程管理不可用 |
 | `cava` | 媒体面板波形可视化 | 播放控制仍可用，但没有动态波形 |
@@ -102,6 +103,19 @@ qml-niri 必须位于 Qt 6 的 QML 导入路径中，例如：
 ```text
 https://api.open-meteo.com
 https://geocoding-api.open-meteo.com
+```
+
+### 电源管理
+
+在设置窗口侧栏打开「电源管理」，也可以从 Bar 的电池弹窗进入。
+页面整合 UPower 的电池信息、当前电源策略和 TLP 状态，并显示硬件公开的充电阈值。
+两个入口操作的是同一套电源策略。
+
+已经装好 Quickshell 配置时，可以只安装电源管理依赖。确认 pacman 的替换提示后，
+安装器会切换到 `tlp.service` 和 `tlp-pd.service`，并保留现有 Quickshell 配置。
+
+```bash
+./install.sh --tlp-only
 ```
 
 ### 字体
@@ -184,6 +198,7 @@ Bar 左侧系统图标仍打开原来的小型面板。
 | `qs ipc call settingsWindow style` | 打开 Style 页面 |
 | `qs ipc call settingsWindow displays` | 打开显示器页面 |
 | `qs ipc call settingsWindow dock` | 打开 Dock 设置页面 |
+| `qs ipc call settingsWindow power` | 打开电源管理页面 |
 
 ### `dock`
 
