@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
+import Quickshell
 import qs.common
 import qs.common.widgets
 import qs.services
@@ -209,8 +210,6 @@ Item {
                 useBarPalette: SettingsPalette.glassMode
                 icon: "󰑐"
                 label: I18n.tr("refresh")
-                enabled: !OutputService.refreshing
-                    && !OutputService.applying
                 onClicked: OutputService.refresh()
             }
         }
@@ -295,7 +294,9 @@ Item {
                     }
 
                     Repeater {
-                        model: OutputService.outputs
+                        model: ScriptModel {
+                            values: OutputService.outputs.map(output => output.name)
+                        }
 
                         delegate: Rectangle {
                             id: outputCard
@@ -305,25 +306,42 @@ Item {
                                 onClicked: forceActiveFocus()
                             }
 
-                            required property var modelData
-                            property bool draftEnabled: modelData.enabled
-                            property string draftMode:
-                                modelData.currentMode
-                            property real draftScale: modelData.scale
-                            property string draftTransform:
-                                modelData.transform
-                            property bool automaticPosition:
-                                modelData.automaticPosition
-                            property int draftX: modelData.x
-                            property int draftY: modelData.y
-                            property bool draftVrr:
-                                modelData.vrrEnabled
-                            property int draftMaxBpc:
-                                modelData.maxBpc
+                            required property string modelData
+                            readonly property var output: OutputService.outputs.find(
+                                output => output.name === modelData)
+                            property var edits: ({})
+                            property bool submitted: false
+                            readonly property bool submitting: OutputService.applying
+                                && OutputService.operationOutput === modelData
+                            readonly property bool draftEnabled:
+                                edits.enabled ?? output?.enabled ?? false
+                            readonly property string draftMode:
+                                edits.mode ?? output?.currentMode ?? "auto"
+                            readonly property real draftScale: edits.scale ?? output?.scale ?? 1
+                            readonly property string draftTransform:
+                                edits.transform ?? output?.transform ?? "normal"
+                            readonly property bool draftVrr: edits.vrr ?? output?.vrrEnabled ?? false
+                            readonly property int draftMaxBpc: edits.maxBpc ?? output?.maxBpc ?? 8
                             readonly property var brightnessState:
-                                BrightnessService.stateFor(modelData.name)
+                                BrightnessService.stateFor(modelData)
                             readonly property var scaleModel:
-                                root.scaleOptions(modelData.scale)
+                                root.scaleOptions(output?.scale)
+
+                            function edit(field, value) {
+                                edits = Object.assign({}, edits, { [field]: value });
+                            }
+
+                            Connections {
+                                target: OutputService
+                                function onApplyFinished(success) {
+                                    if (!outputCard.submitted
+                                            || OutputService.operationOutput !== outputCard.modelData)
+                                        return;
+                                    if (success)
+                                        outputCard.edits = ({});
+                                    outputCard.submitted = false;
+                                }
+                            }
 
                             Layout.fillWidth: true
                             implicitHeight: cardContent.implicitHeight
@@ -337,6 +355,7 @@ Item {
 
                             ColumnLayout {
                                 id: cardContent
+                                enabled: !outputCard.submitting
                                 anchors {
                                     left: parent.left
                                     right: parent.right
@@ -377,7 +396,7 @@ Item {
 
                                         PanelText {
                                             Layout.fillWidth: true
-                                            text: outputCard.modelData.name
+                                            text: outputCard.modelData
                                             color: SettingsPalette.layer0Text
                                             elide: Text.ElideRight
                                             font {
@@ -389,9 +408,9 @@ Item {
 
                                         PanelText {
                                             Layout.fillWidth: true
-                                            text: (outputCard.modelData.make
+                                            text: ((outputCard.output?.make ?? "")
                                                 + " "
-                                                + outputCard.modelData.model)
+                                                + (outputCard.output?.model ?? ""))
                                                 .trim()
                                             color: SettingsPalette.subtext
                                             elide: Text.ElideRight
@@ -427,13 +446,12 @@ Item {
 
                                         useBarPalette: SettingsPalette.glassMode
                                         checked: outputCard.draftEnabled
-                                        enabled: !OutputService.applying
-                                            && !OutputService.recovering
-                                            && !(outputCard.modelData.enabled
+                                        enabled: !OutputService.recovering
+                                            && !(outputCard.output?.enabled
                                                 && OutputService.enabledCount <= 1
                                                 && outputCard.draftEnabled)
                                         onToggled: checked =>
-                                            outputCard.draftEnabled = checked
+                                            outputCard.edit("enabled", checked)
                                     }
                                 }
 
@@ -519,7 +537,7 @@ Item {
                                                 .percent : 1
                                         onMoved:
                                             BrightnessService.setBrightness(
-                                                outputCard.modelData.name,
+                                                outputCard.modelData,
                                                 value)
                                     }
                                 }
@@ -544,7 +562,7 @@ Item {
 
                                         SettingCombo {
                                             Layout.fillWidth: true
-                                            model: outputCard.modelData.modes
+                                            model: outputCard.output?.modes ?? []
                                             textRole: "label"
                                             valueRole: "value"
                                             currentIndex:
@@ -552,8 +570,7 @@ Item {
                                                     model,
                                                     outputCard.draftMode)
                                             onActivated:
-                                                outputCard.draftMode
-                                                    = currentValue
+                                                outputCard.edit("mode", currentValue)
                                         }
                                     }
 
@@ -579,8 +596,7 @@ Item {
                                                     model,
                                                     outputCard.draftScale)
                                             onActivated:
-                                                outputCard.draftScale
-                                                    = currentValue
+                                                outputCard.edit("scale", currentValue)
                                         }
                                     }
 
@@ -606,8 +622,7 @@ Item {
                                                     model,
                                                     outputCard.draftTransform)
                                             onActivated:
-                                                outputCard.draftTransform
-                                                    = currentValue
+                                                outputCard.edit("transform", currentValue)
                                         }
                                     }
                                 }
@@ -619,8 +634,7 @@ Item {
                                     opacity: enabled ? 1 : 0.45
 
                                     ColumnLayout {
-                                        visible: outputCard.modelData
-                                            .vrrSupported
+                                        visible: outputCard.output?.vrrSupported ?? false
                                         Layout.preferredWidth:
                                             Appearance.px(120)
                                         spacing: Appearance.spacingSmall
@@ -639,8 +653,7 @@ Item {
                                             checked:
                                                 outputCard.draftVrr
                                             onToggled: checked =>
-                                                outputCard.draftVrr
-                                                    = checked
+                                                    outputCard.edit("vrr", checked)
                                         }
                                     }
 
@@ -665,8 +678,7 @@ Item {
                                                     model,
                                                     outputCard.draftMaxBpc)
                                             onActivated:
-                                                outputCard.draftMaxBpc
-                                                    = currentValue
+                                                outputCard.edit("maxBpc", currentValue)
                                         }
                                     }
                                 }
@@ -676,16 +688,16 @@ Item {
 
                                     PanelText {
                                         Layout.fillWidth: true
-                                        text: outputCard.modelData.enabled
-                                            ? outputCard.modelData
+                                        text: outputCard.output?.enabled
+                                            ? outputCard.output
                                                 .logicalWidth
                                                 + " × "
-                                                + outputCard.modelData
+                                                + outputCard.output
                                                     .logicalHeight
                                                 + "  @  "
-                                                + outputCard.modelData.x
+                                                + outputCard.output.x
                                                 + ", "
-                                                + outputCard.modelData.y
+                                                + outputCard.output.y
                                             : I18n.tr("displayDisabled")
                                         color: SettingsPalette.subtext
                                         font.pixelSize:
@@ -696,29 +708,31 @@ Item {
 
                                         useBarPalette: SettingsPalette.glassMode
                                         primary: true
-                                        icon: OutputService.applying
+                                        icon: outputCard.submitting
                                             ? "󰦖" : "󰄬"
-                                        label: OutputService.applying
+                                        label: outputCard.submitting
                                             ? I18n.tr("applying")
                                             : I18n.tr("apply")
                                         enabled: !OutputService.applying
                                             && !OutputService.recovering
-                                            && !OutputService.refreshing
-                                            && OutputService
-                                                .persistenceReady
-                                        onClicked:
-                                            OutputService.applyOutput(
-                                                outputCard.modelData.name,
+                                            && OutputService.persistenceReady
+                                        opacity: OutputService.persistenceReady
+                                            && !OutputService.recovering ? 1 : 0.4
+                                        onClicked: {
+                                            if (!outputCard.output)
+                                                return;
+                                            outputCard.submitted = OutputService.applyOutput(
+                                                outputCard.modelData,
                                                 outputCard.draftEnabled,
                                                 outputCard.draftMode,
                                                 outputCard.draftScale,
                                                 outputCard.draftTransform,
-                                                outputCard
-                                                    .automaticPosition,
-                                                outputCard.draftX,
-                                                outputCard.draftY,
+                                                outputCard.output.automaticPosition,
+                                                outputCard.output.x,
+                                                outputCard.output.y,
                                                 outputCard.draftVrr,
-                                                outputCard.draftMaxBpc)
+                                                outputCard.draftMaxBpc);
+                                        }
                                     }
                                 }
                             }

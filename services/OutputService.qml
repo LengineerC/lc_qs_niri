@@ -6,6 +6,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.common
+import "OutputLayout.js" as OutputLayout
 
 Singleton {
     id: root
@@ -18,6 +19,8 @@ Singleton {
     property string operationOutput: ""
     property bool refreshAgain: false
     property var pendingPersistentOutput: null
+    property var layoutBeforeResize: []
+    property var pendingPositionOutputs: []
     property var persistentOutputs: ({})
     property bool persistenceDirectoryReady: false
     property bool persistenceStateReady: false
@@ -52,12 +55,15 @@ Singleton {
     }
 
     function refresh() {
+        if (applying)
+            return;
         if (refreshProcess.running) {
             refreshAgain = true;
             return;
         }
         refreshing = true;
         refreshProcess.output = "";
+        refreshProcess.errorOutput = "";
         refreshProcess.running = true;
     }
 
@@ -175,37 +181,32 @@ Singleton {
         };
     }
 
-    function parseOutputs(text) {
-        try {
-            const payload = JSON.parse(text);
-            const nextOutputs = Object.keys(payload)
-                .map(name => normalizeOutput(payload[name]))
-                .sort((first, second) => {
-                    if (first.enabled !== second.enabled)
-                        return first.enabled ? -1 : 1;
-                    return first.name.localeCompare(second.name);
-                });
-            // Preserve delegates and unsaved settings during background polling.
-            if (JSON.stringify(outputs) !== JSON.stringify(nextOutputs))
-                outputs = nextOutputs;
-            if (enabledCount > 0) {
-                recoveryAttempt = 0;
-                const recovered = outputs.find(output =>
-                    output.name === recoveryTarget && output.enabled);
-                if (recovered && !recoveryProcess.running && persistenceReady) {
-                    persistOutput(outputRecord(recovered));
-                    recoveryTarget = "";
-                }
-            } else if (!outputs.length) {
-                recoveryAttempt = 0;
+    function normalizedOutputs(payload) {
+        return Object.keys(payload)
+            .map(name => normalizeOutput(payload[name]))
+            .sort((first, second) => {
+                if (first.enabled !== second.enabled)
+                    return first.enabled ? -1 : 1;
+                return first.name.localeCompare(second.name);
+            });
+    }
+
+    function updateOutputs(nextOutputs) {
+        if (JSON.stringify(outputs) !== JSON.stringify(nextOutputs))
+            outputs = nextOutputs;
+        if (enabledCount > 0) {
+            recoveryAttempt = 0;
+            const recovered = outputs.find(output =>
+                output.name === recoveryTarget && output.enabled);
+            if (recovered && !recoveryProcess.running && persistenceReady) {
+                persistOutputs([outputRecord(recovered)]);
                 recoveryTarget = "";
             }
-            ensureEnabledOutput();
-        } catch (error) {
-            errorMessage = I18n.tr("displayReadFailed")
-                + ": " + error;
-            console.warn("OutputService: cannot parse outputs:", error);
+        } else if (!outputs.length) {
+            recoveryAttempt = 0;
+            recoveryTarget = "";
         }
+        ensureEnabledOutput();
     }
 
     function clampedScale(value) {
@@ -243,12 +244,8 @@ Singleton {
         operationOutput = name;
         pendingPersistentOutput = outputRecord(output,
             undefined, undefined, undefined, undefined, false, x, y);
-        commandQueue = [[
-            "niri", "msg", "output", name, "position", "set",
-            String(Math.round(x)), String(Math.round(y))
-        ]];
-        applying = true;
-        runNextCommand();
+        commandQueue = [positionCommand(pendingPersistentOutput)];
+        startOperation();
     }
 
     function stableOutputName(output) {
@@ -384,18 +381,17 @@ Singleton {
         persistentOutputs = next;
     }
 
-    function persistOutput(record) {
-        if (!record)
-            return;
-
+    function persistOutputs(records) {
         seedPersistentOutputs();
         const next = Object.assign({}, persistentOutputs);
-        for (const key of Object.keys(next)) {
-            if (key === record.name
-                    || next[key]?.matchName === record.matchName)
-                delete next[key];
+        for (const record of records) {
+            for (const key of Object.keys(next)) {
+                if (key === record.name
+                        || next[key]?.matchName === record.matchName)
+                    delete next[key];
+            }
+            next[record.name] = record;
         }
-        next[record.name] = record;
         persistentOutputs = next;
         writePersistentFiles();
     }
@@ -448,12 +444,12 @@ Singleton {
             transform, automaticPosition, x, y, vrrEnabled, maxBpc) {
         const current = outputs.find(output => output.name === name);
         if (!current || applying || recovering)
-            return;
+            return false;
 
         if (!enabled && current.enabled && enabledCount <= 1) {
             errorMessage = I18n.tr("cannotDisableLastOutput");
             applyFinished(false, errorMessage);
-            return;
+            return false;
         }
 
         errorMessage = "";
@@ -462,6 +458,13 @@ Singleton {
         pendingPersistentOutput = outputRecord(
             current, enabled, mode, scale, transform,
             automaticPosition, x, y, vrrEnabled, maxBpc);
+        const requested = pendingPersistentOutput;
+        if (current.enabled && enabled && enabledCount > 1
+                && current.automaticPosition === requested.automaticPosition
+                && (current.currentMode !== requested.mode
+                    || current.scale !== requested.scale
+                    || current.transform !== requested.transform))
+            layoutBeforeResize = outputs;
 
         if (!enabled) {
             commandQueue.push(["niri", "msg", "output", name, "off"]);
@@ -487,12 +490,7 @@ Singleton {
                     "position", "auto"
                 ]);
             } else {
-                commandQueue.push([
-                    "niri", "msg", "output", name,
-                    "position", "set",
-                    String(Math.round(Number(x) || 0)),
-                    String(Math.round(Number(y) || 0))
-                ]);
+                commandQueue.push(positionCommand(requested));
             }
             if (current.vrrSupported) {
                 commandQueue.push([
@@ -506,23 +504,67 @@ Singleton {
             ]);
         }
 
+        startOperation();
+        return true;
+    }
+
+    function positionCommand(output) {
+        return ["niri", "msg", "output", output.name, "position", "set",
+            String(output.x), String(output.y)];
+    }
+
+    function startOperation() {
+        refreshProcess.discardResult = refreshProcess.running;
         applying = true;
         runNextCommand();
     }
 
     function runNextCommand() {
         if (commandQueue.length === 0) {
-            applying = false;
-            persistOutput(pendingPersistentOutput);
-            pendingPersistentOutput = null;
-            applyFinished(true, "");
-            applyRefreshTimer.restart();
+            operationReadProcess.output = "";
+            operationReadProcess.errorOutput = "";
+            operationReadProcess.running = true;
             return;
         }
 
         commandProcess.errorOutput = "";
         commandProcess.command = commandQueue.shift();
         commandProcess.running = true;
+    }
+
+    function receiveOperationOutputs(payload) {
+        if (layoutBeforeResize.length) {
+            const moved = OutputLayout.positionsAfterResize(
+                layoutBeforeResize, normalizedOutputs(payload),
+                pendingPersistentOutput);
+            layoutBeforeResize = [];
+            if (moved.length) {
+                pendingPositionOutputs = moved.map(output =>
+                    outputRecord(output, undefined, undefined, undefined,
+                        undefined, false));
+                commandQueue = moved.map(output => positionCommand(output));
+                runNextCommand();
+                return;
+            }
+        }
+
+        persistOutputs([pendingPersistentOutput, ...pendingPositionOutputs]);
+        updateOutputs(normalizedOutputs(payload));
+        finishOperation("");
+        ensureEnabledOutput();
+    }
+
+    function finishOperation(message) {
+        commandQueue = [];
+        layoutBeforeResize = [];
+        pendingPositionOutputs = [];
+        pendingPersistentOutput = null;
+        errorMessage = message;
+        applying = false;
+        applyFinished(!message, message);
+        operationOutput = "";
+        if (message)
+            refresh();
     }
 
     Component.onCompleted: {
@@ -559,37 +601,61 @@ Singleton {
         onTriggered: root.refresh()
     }
 
-    Timer {
-        id: applyRefreshTimer
-
-        interval: 180
-        onTriggered: root.refresh()
-    }
-
     Process {
         id: refreshProcess
-
         property string output: ""
+        property string errorOutput: ""
+        property bool discardResult: false
         command: ["niri", "msg", "-j", "outputs"]
         stdout: StdioCollector {
             onStreamFinished: refreshProcess.output = text
         }
         stderr: StdioCollector {
-            onStreamFinished: {
-                if (text.trim())
-                    root.errorMessage = text.trim();
-            }
+            onStreamFinished: refreshProcess.errorOutput = text.trim()
         }
         onExited: exitCode => {
             root.refreshing = false;
-            if (exitCode === 0)
-                root.parseOutputs(output);
-            else if (!root.errorMessage)
-                root.errorMessage = I18n.tr("displayReadFailed");
+            if (!discardResult) {
+                if (exitCode === 0) {
+                    try {
+                        root.updateOutputs(root.normalizedOutputs(JSON.parse(output)));
+                    } catch (error) {
+                        root.errorMessage = I18n.tr("displayReadFailed") + ": " + error;
+                        console.warn("OutputService: cannot parse outputs:", error);
+                    }
+                } else if (!root.errorMessage) {
+                    root.errorMessage = errorOutput || I18n.tr("displayReadFailed");
+                }
+            }
+            discardResult = false;
 
             if (root.refreshAgain) {
                 root.refreshAgain = false;
                 Qt.callLater(() => root.refresh());
+            }
+        }
+    }
+
+    Process {
+        id: operationReadProcess
+        property string output: ""
+        property string errorOutput: ""
+        command: refreshProcess.command
+        stdout: StdioCollector {
+            onStreamFinished: operationReadProcess.output = text
+        }
+        stderr: StdioCollector {
+            onStreamFinished: operationReadProcess.errorOutput = text.trim()
+        }
+        onExited: exitCode => {
+            if (exitCode !== 0) {
+                root.finishOperation(errorOutput || I18n.tr("displayReadFailed"));
+                return;
+            }
+            try {
+                root.receiveOperationOutputs(JSON.parse(output));
+            } catch (error) {
+                root.finishOperation(I18n.tr("displayReadFailed") + ": " + error);
             }
         }
     }
@@ -603,13 +669,8 @@ Singleton {
         }
         onExited: exitCode => {
             if (exitCode !== 0) {
-                root.commandQueue = [];
-                root.applying = false;
-                root.pendingPersistentOutput = null;
-                root.errorMessage = commandProcess.errorOutput
-                    || I18n.tr("displayApplyFailed");
-                root.applyFinished(false, root.errorMessage);
-                root.refresh();
+                root.finishOperation(commandProcess.errorOutput
+                    || I18n.tr("displayApplyFailed"));
                 return;
             }
             root.runNextCommand();

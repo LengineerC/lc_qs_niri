@@ -96,9 +96,9 @@ Singleton {
         const launch = {
             existingWindows: item.windows.map(window => Number(window.id)),
             previousFocus: Number(focusedWindowId),
-            bounceAt: previousLaunch?.bounceAt ?? now + 350,
+            bounceAt: previousLaunch?.bounceAt ?? now + 500,
             showBounce: previousLaunch?.showBounce ?? false,
-            deadline: now + 15000
+            deadline: now + 10000
         };
         item.entry.execute();
         pendingLaunches = Object.assign({}, pendingLaunches, { [item.key]: launch });
