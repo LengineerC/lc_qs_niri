@@ -96,6 +96,13 @@ Scope {
         readonly property bool pinned: item?.pinned ?? false
         readonly property var slot: dock.layout.slots[index]
         readonly property bool beingDragged: dock.draggedIcon === icon
+        readonly property bool bounceActive: (DockService.pendingLaunches[modelData]?.showBounce ?? false)
+            && dock.visible && dock.acceptsDockInput && !beingDragged
+        readonly property int bounceDuration: Math.max(90,
+            Math.min(320, ShellSettings.dockAnimationDuration))
+        property real launchLift: 0
+        readonly property real launchOffset: beingDragged ? 0
+            : Math.round(root.iconSize * 0.38) * launchLift * (dock.growsFromStart ? 1 : -1)
         readonly property string iconSource: {
             const entry = item?.entry;
             const appId = item?.windows[0]?.app_id;
@@ -131,6 +138,10 @@ Scope {
 
         onEntered: dock.startHover(icon)
         onExited: dock.endHover(icon)
+        onBounceActiveChanged: {
+            if (bounceActive && !launchBounce.running)
+                launchBounce.start();
+        }
         onWindowCountChanged: {
             if (containsMouse && windowCount > 0)
                 dock.startHover(icon);
@@ -187,10 +198,38 @@ Scope {
             onTriggered: icon.holdReady = icon.pressed && icon.pinned
         }
 
+        SequentialAnimation {
+            id: launchBounce
+
+            NumberAnimation {
+                target: icon
+                property: "launchLift"
+                from: 0
+                to: 1
+                duration: icon.bounceDuration
+                easing.type: Easing.OutQuad
+            }
+            NumberAnimation {
+                target: icon
+                property: "launchLift"
+                to: 0
+                duration: icon.bounceDuration
+                easing.type: Easing.InQuad
+            }
+            onFinished: {
+                if (icon.bounceActive)
+                    restart();
+            }
+        }
+
         IconImage {
             anchors.centerIn: parent
             implicitSize: Math.round(root.iconSize * icon.magnification)
             source: icon.iconSource
+            transform: Translate {
+                x: root.vertical ? icon.launchOffset : 0
+                y: root.vertical ? 0 : icon.launchOffset
+            }
             asynchronous: true
             smooth: true
             opacity: ShellSettings.monochromeAppIconsActive
@@ -246,7 +285,7 @@ Scope {
         DockTip {
             owner: icon.dock
             visible: icon.windowCount === 0 && icon.containsMouse && !icon.pressed && !icon.dock.draggedIcon
-                && !icon.dock.menuKey
+                && !icon.dock.menuKey && !launchBounce.running
             text: icon.item?.entry.name || icon.item?.entry.id || I18n.tr("unknownApplication")
         }
     }

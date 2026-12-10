@@ -23,6 +23,10 @@ Singleton {
     readonly property var itemKeys: items.map(item => item.key)
     readonly property var pinnedItems: items.filter(item => item.pinned)
     readonly property int pinnedItemCount: pinnedItems.length
+    property var pendingLaunches: ({})
+
+    onItemsChanged: finishLaunches()
+    onFocusedWindowIdChanged: finishLaunches()
 
     function itemForKey(key) {
         return items.find(item => item.key === key) ?? null;
@@ -84,7 +88,50 @@ Singleton {
     }
 
     function openNew(item) {
-        item?.entry.execute?.();
+        if (!item?.entry?.execute)
+            return;
+
+        const now = Date.now();
+        const previousLaunch = pendingLaunches[item.key];
+        const launch = {
+            existingWindows: item.windows.map(window => Number(window.id)),
+            previousFocus: Number(focusedWindowId),
+            bounceAt: previousLaunch?.bounceAt ?? now + 350,
+            showBounce: previousLaunch?.showBounce ?? false,
+            deadline: now + 15000
+        };
+        item.entry.execute();
+        pendingLaunches = Object.assign({}, pendingLaunches, { [item.key]: launch });
+    }
+
+    function finishLaunches() {
+        const launches = Object.entries(pendingLaunches ?? {});
+        if (launches.length === 0)
+            return;
+
+        const now = Date.now();
+        const focused = Number(focusedWindowId);
+        const next = Object.assign({}, pendingLaunches);
+        let changed = false;
+
+        for (const [key, launch] of launches) {
+            const item = itemForKey(key);
+            // Some single-instance apps open by focusing an existing window.
+            const arrived = item?.windows.some(window => {
+                const id = Number(window.id);
+                return !launch.existingWindows.includes(id)
+                    || (id === focused && id !== launch.previousFocus);
+            });
+            if (!item || arrived || now >= launch.deadline) {
+                delete next[key];
+                changed = true;
+            } else if (!launch.showBounce && now >= launch.bounceAt) {
+                next[key] = Object.assign({}, launch, { showBounce: true });
+                changed = true;
+            }
+        }
+        if (changed)
+            pendingLaunches = next;
     }
 
     function activateWindow(windowId) {
@@ -115,6 +162,13 @@ Singleton {
             pinned: ShellSettings.dockPinnedApps,
             running: items.filter(item => item.windows.length > 0).length
         });
+    }
+
+    Timer {
+        interval: 50
+        repeat: true
+        running: Object.keys(root.pendingLaunches).length > 0
+        onTriggered: root.finishLaunches()
     }
 
     IpcHandler {
