@@ -13,15 +13,12 @@ Rectangle {
     property real padding: Appearance.spacingMedium
     property real contentSpacing: Appearance.spacingSmall
     property color surfaceColor: palette.layer3
-    property color outlineColor: palette.outline
     signal backgroundClicked
 
     Layout.fillWidth: true
     implicitHeight: contentLayout.implicitHeight + padding * 2
     radius: Appearance.cardRadius
     color: surfaceColor
-    border.width: 1
-    border.color: outlineColor
 
     BarPalette {
         id: palette

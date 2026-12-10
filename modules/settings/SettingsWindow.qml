@@ -239,8 +239,6 @@ ApplicationWindow {
                     I18n.language === "en_US" ? 210 : 190)
                 radius: Appearance.normalRadius
                 color: SettingsPalette.layer1
-                border.width: 1
-                border.color: SettingsPalette.layer0Border
 
                 ColumnLayout {
                     anchors {
@@ -719,8 +717,6 @@ ApplicationWindow {
                 Layout.fillHeight: true
                 radius: Appearance.normalRadius
                 color: SettingsPalette.layer2
-                border.width: 1
-                border.color: SettingsPalette.layer0Border
                 clip: true
 
                 Loader {

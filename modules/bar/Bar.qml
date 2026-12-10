@@ -145,7 +145,7 @@ Scope {
                     // exit animation keep a blurred patch at the top edge.
                     item: barWindow.glassEffectActive
                         ? barContent.popupMask : null
-                    radius: Appearance.normalRadius
+                    radius: barContent.popupRadius
                 }
             }
 
@@ -163,6 +163,7 @@ Scope {
                 }
                 Region {
                     item: barContent.popupMask
+                    radius: barContent.popupRadius
                 }
             }
 

@@ -12,6 +12,7 @@ Item {
     id: root
 
     readonly property Item popupMaskItem: root
+    readonly property int surfaceRadius: Appearance.featureRadius
     readonly property bool pointerInside: popupHover.hovered
         || page === "tray"
             && (dedicatedPanelLoader.item?.menuContainsMouse ?? false)
@@ -50,6 +51,7 @@ Item {
     property string outputName: ""
     property string page: ""
     property bool shown: false
+    property bool blobAvailable: true
     property real offsetScale: shown ? 0 : 1
     property var deformMatrix
     readonly property real revealProgress: {
@@ -141,6 +143,13 @@ Item {
     height: vertical ? parallelExtent : depthExtent * revealProgress
     visible: width > 0 && revealProgress > 0
     clip: true
+
+    Rectangle {
+        anchors.fill: parent
+        visible: !root.blobAvailable
+        radius: root.surfaceRadius
+        color: Appearance.barSurfaceColor
+    }
 
     HoverHandler {
         id: popupHover
@@ -446,23 +455,13 @@ Item {
             matrix: root.deformMatrix
         }
 
-        Rectangle {
-            id: innerSurface
+        Item {
+            id: panelBounds
 
-            x: 7
-            y: 7
-            width: root.vertical ? root.popupWidth - 14 : parent.width - 14
-            height: root.vertical ? parent.height - 14 : root.popupHeight - 14
-            radius: Appearance.smallRadius
-            color: Appearance.popupSurfaceColor
-            opacity: ShellSettings.barFrostedGlass
-                ? Appearance.popupGlassTintOpacity : 1
-            border.width: 1
-            border.color: Appearance.barLayer0Border
-
-            Behavior on opacity {
-                NumberAnimation { duration: Appearance.fastDuration }
-            }
+            x: 8
+            y: 8
+            width: root.vertical ? root.popupWidth - 16 : parent.width - 16
+            height: root.vertical ? parent.height - 16 : root.popupHeight - 16
         }
 
         ColumnLayout {
@@ -536,19 +535,18 @@ Item {
             asynchronous: false
             sourceComponent: root.currentPanelComponent
             anchors {
-                top: innerSurface.top
-                bottom: innerSurface.bottom
-                left: innerSurface.left
-                margins: 1
+                top: panelBounds.top
+                bottom: panelBounds.bottom
+                left: panelBounds.left
             }
             // Weather is much wider than the other panels. Construct it at
             // its final width and let the popup clip/reveal it while growing;
             // otherwise every child is relaid out on every animation frame.
             width: root.page === "weather"
                 ? Math.max(
-                    innerSurface.width - 2,
+                    panelBounds.width,
                     Appearance.px(850) - 16)
-                : Math.max(0, innerSurface.width - 2)
+                : Math.max(0, panelBounds.width)
         }
 
     }

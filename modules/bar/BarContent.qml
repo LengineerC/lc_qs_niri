@@ -28,6 +28,7 @@ Item {
     readonly property Item rightCornerBlurBounds: rightConnectorBlurBounds
     readonly property Item rightCornerBlurCutout: rightConnectorBlurCutout
     readonly property Item popupMask: popup.popupMaskItem
+    readonly property int popupRadius: popup.surfaceRadius
     readonly property bool barContainsMouse: barHover.hovered && (vertical ? barHover.point.position.x >= barX && barHover.point.position.x < barX + Appearance.barHeight : barHover.point.position.y >= barY && barHover.point.position.y < barY + Appearance.barHeight)
     readonly property bool popupShown: popup.shown
     readonly property bool popupContainsMouse: popup.pointerInside
@@ -38,7 +39,7 @@ Item {
         NiriService.activeWindowForOutput(outputName)
     readonly property int edgeMargin: Appearance.cornerSize
     readonly property int connectorTop: Appearance.barHeight - Appearance.px(1)
-    readonly property real groupSpacing: Appearance.spacingTiny
+    readonly property real groupSpacing: Appearance.spacingSmall
     readonly property real middleStart: edgeMargin + launcherControl.width + groupSpacing
     readonly property real middleEnd: rightArea.x - groupSpacing
     readonly property real middleCoreWidth: workspaceSwitcher.width + weatherModule.width
@@ -52,7 +53,8 @@ Item {
     }
 
     property real effectsOpacity: 1
-    readonly property bool compactControls: width <= Appearance.px(1200)
+    readonly property bool compactControls: vertical
+        ? height <= Appearance.px(720) : width <= Appearance.px(1200)
     property string outputName: ""
 
     function closePopup() {
@@ -206,8 +208,9 @@ Item {
 
         // The Blob surface below is sufficient in glass mode. Keeping this
         // fallback visible would stack two tints and make the bar opaque.
-        color: Appearance.barBgColor
-        opacity: ShellSettings.barFrostedGlass ? 0 : 1
+        color: Appearance.barSurfaceBaseColor
+        opacity: !ShellSettings.barFrostedGlass ? 1
+            : blobSurface.status === Loader.Ready ? 0 : Appearance.barGlassTintOpacity
 
         Behavior on opacity {
             NumberAnimation {
@@ -274,7 +277,7 @@ Item {
             readonly property real popupY: popup.y - shadowSurface.y
             readonly property real popupWidth: popup.width
             readonly property real popupHeight: popup.height
-            readonly property real popupRadius: Appearance.normalRadius
+            readonly property real popupRadius: popup.surfaceRadius
             readonly property real overlapHeight: ShellSettings.barFrostedGlass
                 ? Appearance.px(2) : (root.vertical ? popup.width : popup.height) * 0.2
 
@@ -589,6 +592,7 @@ Item {
                 PerformanceModule {
                     id: performanceModule
 
+                    compact: root.compactControls
                     anchors.verticalCenter: parent.verticalCenter
                     onActivated: root.showPopup(performanceModule, "resources")
                 }
@@ -636,6 +640,7 @@ Item {
         width: Appearance.barHeight
         height: root.height
         outputName: root.outputName
+        compactControls: root.compactControls
         launcherExpanded: popup.shown && popup.anchorItem === verticalContent.launcherAnchor
         trayExpanded: popup.shown && popup.page === "tray"
         onPopupRequested: (target, page) => root.showPopup(target, page)
@@ -654,6 +659,7 @@ Item {
         id: popup
         z: 10
         outputName: root.outputName
+        blobAvailable: blobSurface.status === Loader.Ready
         deformMatrix: blobSurface.item?.deformMatrix ?? Qt.matrix4x4()
     }
 

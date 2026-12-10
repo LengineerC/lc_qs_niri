@@ -22,8 +22,8 @@ function temperatureText(value, available) {
     return available ? Math.round(Number(value) || 0) + "°C" : "--°C";
 }
 
-// The ring treats 100°C as a full revolution; clamp for the Canvas arc.
-function ringValueFor(key, service) {
+// The temperature indicator fills at 100°C.
+function progressFor(key, service) {
     if (key === "cpu")
         return Math.max(0, Math.min(1, Number(service?.cpuUsage) || 0));
     if (key === "memory")

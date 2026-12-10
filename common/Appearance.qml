@@ -14,7 +14,6 @@ Singleton {
     property color barBgColor: Theme.palette.m3background
     readonly property color barGlassBaseColor: "#080a0d"
     readonly property real barGlassTintOpacity: 0.68
-    readonly property real popupGlassTintOpacity: 0.18
     readonly property real monochromeAppIconOpacity: 0.75
     readonly property color barSurfaceBaseColor:
         ShellSettings.barFrostedGlass
@@ -22,8 +21,6 @@ Singleton {
     property color barSurfaceColor: ShellSettings.barFrostedGlass
         ? withAlpha(barGlassBaseColor, barGlassTintOpacity)
         : Theme.palette.m3background
-    property color popupSurfaceColor: ShellSettings.barFrostedGlass
-        ? barGlassBaseColor : Theme.palette.m3surfaceContainer
     property color layer0: Theme.palette.m3background
     property color layer0Border: mix(Theme.palette.m3outlineVariant,
         Theme.palette.m3background, 0.4)
@@ -165,7 +162,6 @@ Singleton {
 
     Behavior on barBgColor { ColorAnimation { duration: root.spatialDuration } }
     Behavior on barSurfaceColor { ColorAnimation { duration: root.spatialDuration } }
-    Behavior on popupSurfaceColor { ColorAnimation { duration: root.spatialDuration } }
     Behavior on layer0 { ColorAnimation { duration: root.spatialDuration } }
     Behavior on layer0Border { ColorAnimation { duration: root.spatialDuration } }
     Behavior on layer1 { ColorAnimation { duration: root.spatialDuration } }

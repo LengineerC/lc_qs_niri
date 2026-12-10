@@ -1471,17 +1471,26 @@ Item {
                             text: I18n.tr("barPosition")
                             Layout.fillWidth: true
                         }
-                        Repeater {
-                            model: ["top", "bottom", "left", "right"]
-                            delegate: ChoiceChip {
-                                required property string modelData
-                                useBarPalette: SettingsPalette.glassMode
-                                Layout.minimumWidth: Appearance.px(56)
-                                Layout.preferredWidth: Appearance.px(76)
-                                Layout.fillWidth: false
-                                label: I18n.tr("bar" + modelData.charAt(0).toUpperCase() + modelData.slice(1))
-                                selected: ShellSettings.barPosition === modelData
-                                onChosen: ShellSettings.barPosition = modelData
+                        RowLayout {
+                            spacing: Appearance.px(2)
+
+                            Repeater {
+                                id: barPositions
+
+                                model: ["top", "bottom", "left", "right"]
+                                delegate: ChoiceChip {
+                                    required property string modelData
+                                    required property int index
+                                    useBarPalette: SettingsPalette.glassMode
+                                    Layout.minimumWidth: Appearance.px(56)
+                                    Layout.preferredWidth: Appearance.px(76)
+                                    Layout.fillWidth: false
+                                    segmentIndex: index
+                                    segmentCount: barPositions.count
+                                    label: I18n.tr("bar" + modelData.charAt(0).toUpperCase() + modelData.slice(1))
+                                    selected: ShellSettings.barPosition === modelData
+                                    onChosen: ShellSettings.barPosition = modelData
+                                }
                             }
                         }
                     }

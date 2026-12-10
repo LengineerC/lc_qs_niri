@@ -278,10 +278,8 @@ Item {
         Rectangle {
             Layout.fillWidth: true
             implicitHeight: Appearance.px(74)
-            radius: Appearance.smallRadius
+            radius: Appearance.normalRadius
             color: Appearance.barLayer3
-            border.width: 1
-            border.color: Appearance.barOutline
 
             RowLayout {
                 anchors.centerIn: parent

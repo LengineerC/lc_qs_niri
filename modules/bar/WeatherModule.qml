@@ -18,29 +18,10 @@ MouseArea {
     cursorShape: Qt.PointingHandCursor
     onClicked: activated()
 
-    Rectangle {
-        anchors {
-            fill: parent
-            topMargin: Appearance.px(4)
-            bottomMargin: Appearance.px(4)
-        }
-        radius: Appearance.smallRadius
-        color: root.containsMouse
-            ? Appearance.barLayer1Hover : Appearance.barLayer1
-        border.width: 1
-        border.color: Appearance.barOutline
-        scale: root.pressed ? 0.94 : 1
-
-        Behavior on color {
-            enabled: !Theme.paletteTransitionRunning
-            ColorAnimation { duration: Appearance.fastDuration }
-        }
-        Behavior on scale {
-            NumberAnimation {
-                duration: Appearance.fastDuration
-                easing.type: Easing.OutCubic
-            }
-        }
+    BarControlSurface {
+        control: root
+        vertical: root.vertical
+        filled: false
     }
 
     GridLayout {

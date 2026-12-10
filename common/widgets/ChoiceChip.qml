@@ -11,16 +11,28 @@ Rectangle {
     required property bool selected
     property bool useBarPalette: false
     property int textWeight: selected ? Font.DemiBold : Font.Normal
+    property int segmentIndex: -1
+    property int segmentCount: 0
+    readonly property bool segmented: segmentIndex >= 0 && segmentCount > 1
+    readonly property real outerRadius: Math.min(width, height) / 2
+    property real startRadius: selected || segmentIndex === 0
+        ? outerRadius : Appearance.detailRadius
+    property real endRadius: selected || segmentIndex === segmentCount - 1
+        ? outerRadius : Appearance.detailRadius
     signal chosen
 
     Layout.fillWidth: true
     implicitHeight: Appearance.controlHeight
     radius: Appearance.fieldRadius
+    topLeftRadius: segmented ? startRadius : radius
+    bottomLeftRadius: segmented ? startRadius : radius
+    topRightRadius: segmented ? endRadius : radius
+    bottomRightRadius: segmented ? endRadius : radius
     color: selected
         ? palette.primaryContainer
         : choiceMouse.containsMouse
             ? palette.layer1Active : palette.layer1
-    border.width: 1
+    border.width: segmented ? 0 : 1
     border.color: selected ? palette.primary : palette.outline
     scale: choiceMouse.pressed ? 0.97 : 1
 
@@ -59,6 +71,16 @@ Rectangle {
 
     Behavior on color {
         ColorAnimation { duration: Appearance.fastDuration }
+    }
+
+    Behavior on startRadius {
+        enabled: root.segmented
+        NumberAnimation { duration: Appearance.fastDuration }
+    }
+
+    Behavior on endRadius {
+        enabled: root.segmented
+        NumberAnimation { duration: Appearance.fastDuration }
     }
 
     Behavior on scale {

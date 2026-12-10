@@ -1,0 +1,92 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import qs.common
+
+Item {
+    id: root
+
+    property real value: 0
+    property real animatedValue: Number.isFinite(value)
+        ? Math.max(0, Math.min(1, value)) : 0
+    required property string icon
+    property int iconSize: 13
+    property bool warning: false
+    property bool animated: true
+    property int implicitSize: Appearance.px(24)
+
+    readonly property color fillColor: Appearance.withAlpha(
+        warning ? Appearance.barError : Appearance.barPrimary, 1)
+    readonly property color iconColor: Appearance.withAlpha(
+        warning && !ShellSettings.barFrostedGlass
+            ? Appearance.barOnError : Appearance.barOnPrimary, 1)
+    readonly property color trackColor: Appearance.mix(fillColor, iconColor, 0.30)
+
+    implicitWidth: implicitSize
+    implicitHeight: implicitSize
+
+    Behavior on animatedValue {
+        enabled: root.animated
+        NumberAnimation {
+            duration: Appearance.spatialDuration
+            easing.type: Easing.OutCubic
+        }
+    }
+
+    Canvas {
+        anchors.fill: parent
+        antialiasing: true
+        renderTarget: Canvas.Image
+
+        readonly property real progress: root.animatedValue
+        readonly property real inset: Appearance.px(2)
+        readonly property color trackColor: root.trackColor
+        readonly property color fillColor: root.fillColor
+
+        onProgressChanged: requestPaint()
+        onTrackColorChanged: requestPaint()
+        onFillColorChanged: requestPaint()
+        onInsetChanged: requestPaint()
+        onWidthChanged: requestPaint()
+        onHeightChanged: requestPaint()
+        onAvailableChanged: {
+            if (available)
+                requestPaint();
+        }
+
+        onPaint: {
+            const context = getContext("2d");
+            const centerX = width / 2;
+            const centerY = height / 2;
+            const radius = Math.max(0, Math.min(centerX, centerY) - inset);
+            const sweep = 2 * Math.PI;
+            const start = -Math.PI / 2;
+            context.clearRect(0, 0, width, height);
+
+            context.beginPath();
+            context.fillStyle = progress >= 1 ? fillColor : trackColor;
+            context.arc(centerX, centerY, radius, 0, sweep);
+            context.fill();
+
+            if (progress > 0 && progress < 1) {
+                context.beginPath();
+                context.fillStyle = fillColor;
+                context.moveTo(centerX, centerY);
+                context.arc(centerX, centerY, radius, start, start + sweep * progress);
+                context.closePath();
+                context.fill();
+            }
+        }
+    }
+
+    AppText {
+        anchors.centerIn: parent
+        text: root.icon
+        color: root.iconColor
+        font {
+            family: Appearance.iconFontFamily
+            weight: Font.Normal
+            pixelSize: Appearance.px(root.iconSize)
+        }
+    }
+}

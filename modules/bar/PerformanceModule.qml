@@ -10,6 +10,7 @@ MouseArea {
     id: root
 
     property bool vertical: false
+    property bool compact: false
 
     signal activated
 
@@ -20,7 +21,7 @@ MouseArea {
 
     // Only the visibility toggles may rebuild this model. Reading live
     // ResourceService values here would recreate every delegate on each sample
-    // and restart the rings, which reads as a flicker.
+    // and restart their progress animation.
     readonly property var shownMetrics: BarResourceMetrics.resourceKeys(
         ShellSettings.showCpuUsage,
         ShellSettings.showMemoryUsage,
@@ -59,30 +60,10 @@ MouseArea {
         }
     }
 
-    Rectangle {
-        anchors {
-            fill: parent
-            topMargin: Appearance.px(4)
-            bottomMargin: Appearance.px(4)
-        }
-        radius: Appearance.smallRadius
-        color: root.containsMouse
-            ? Appearance.barLayer1Hover : Appearance.barLayer1
-        border.width: 1
-        border.color: Appearance.barLayer0Border
-        scale: root.pressed ? 0.94 : 1
-
-        Behavior on color {
-            enabled: !Theme.paletteTransitionRunning
-            ColorAnimation { duration: Appearance.fastDuration }
-        }
-
-        Behavior on scale {
-            NumberAnimation {
-                duration: Appearance.fastDuration
-                easing.type: Easing.OutCubic
-            }
-        }
+    BarControlSurface {
+        control: root
+        vertical: root.vertical
+        filled: !root.compact
     }
 
     GridLayout {
@@ -95,7 +76,7 @@ MouseArea {
         anchors.centerIn: parent
 
         AppText {
-            visible: root.shownMetrics.length === 0
+            visible: root.compact || root.shownMetrics.length === 0
             text: "󰍛"
             color: Appearance.barLayer0Text
             font {
@@ -106,16 +87,16 @@ MouseArea {
         }
 
         Repeater {
-            model: root.shownMetrics
+            model: root.compact ? [] : root.shownMetrics
 
             delegate: RowLayout {
                 Layout.alignment: Qt.AlignHCenter
                 required property string modelData
                 spacing: Appearance.px(3)
 
-                ResourceRing {
+                ProgressDisc {
                     icon: BarResourceMetrics.iconFor(parent.modelData)
-                    value: BarResourceMetrics.ringValueFor(
+                    value: BarResourceMetrics.progressFor(
                         parent.modelData, ResourceService)
                     warning: BarResourceMetrics.warningFor(
                         parent.modelData, ResourceService)

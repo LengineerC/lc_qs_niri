@@ -266,27 +266,6 @@ Item {
         onTapped: NiriService.toggleOverview()
     }
 
-    Rectangle {
-        anchors {
-            fill: parent
-            topMargin: Appearance.px(4)
-            bottomMargin: Appearance.px(4)
-        }
-        radius: Appearance.smallRadius
-        color: Appearance.barLayer1
-        border.width: 1
-        border.color: Appearance.barLayer0Border
-        scale: (root.pressedItem !== null || overviewTap.pressed)
-                && root.draggedItem === null ? 0.94 : 1
-
-        Behavior on scale {
-            NumberAnimation {
-                duration: Appearance.fastDuration
-                easing.type: Easing.OutCubic
-            }
-        }
-    }
-
     Item {
         id: content
 

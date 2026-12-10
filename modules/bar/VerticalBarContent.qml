@@ -11,7 +11,8 @@ Item {
     id: root
 
     property string outputName: ""
-    readonly property real groupSpacing: Appearance.spacingTiny
+    property bool compactControls: false
+    readonly property real groupSpacing: Appearance.spacingSmall
     readonly property real edgeMargin: Appearance.cornerSize
     readonly property real middleStart: edgeMargin + launcher.height + groupSpacing
     readonly property real middleEnd: bottomGroup.y - groupSpacing
@@ -224,6 +225,7 @@ Item {
                 }
                 PerformanceModule {
                     vertical: true
+                    compact: root.compactControls
                     onActivated: root.popupRequested(this, "resources")
                 }
                 BatteryModule {
