@@ -82,8 +82,10 @@ const settings = fs.readFileSync(path.join(__dirname, '../common/ShellSettings.q
 const savedFields = [...settings.slice(settings.indexOf('    function save()'),
     settings.indexOf('    function applySavedSettings(')).matchAll(/^            \w+: (\w+),?$/gm)]
     .map(match => match[1]).filter(value => value !== '29');
+const spotlightSearch = fs.readFileSync(path.join(__dirname, '../common/SpotlightSearch.js'), 'utf8');
 const state = {console: {warn(message, error) { throw error; }}, Font: {Normal: 400}, storageReady: true, applyingState: false,
-    Qt: {callLater() {}}, saveTimer: {restart() {}}, root: {save() {}}};
+    Qt: {callLater() {}}, saveTimer: {restart() {}}, root: {save() {}},
+    SpotlightSearch: vm.runInNewContext(spotlightSearch.replace(/^\.pragma library\s*/, '') + '\n({ engineFor })')};
 for (const field of savedFields) state[field] = undefined;
 state.settingsStorage = {setText(text) { state.saved = JSON.parse(text); }};
 const settingsContext = vm.createContext(state);
@@ -140,6 +142,20 @@ settingsContext.applySavedSettings(overviewSettings);
 assert.equal(settingsContext.overviewBlurEnabled, false);
 settingsContext.applySavedSettings('{}');
 assert.equal(settingsContext.overviewBlurEnabled, true);
+
+settingsContext.resetDefaults();
+assert.equal(settingsContext.spotlightSearchEngine, 'google');
+for (const engine of ['google', 'bing', 'baidu']) {
+    settingsContext.spotlightSearchEngine = engine;
+    settingsContext.save();
+    assert.equal(settingsContext.saved.spotlightSearchEngine, engine);
+    const engineSettings = JSON.stringify(settingsContext.saved);
+    settingsContext.resetDefaults();
+    settingsContext.applySavedSettings(engineSettings);
+    assert.equal(settingsContext.spotlightSearchEngine, engine);
+}
+settingsContext.applySavedSettings('{"spotlightSearchEngine":"invalid"}');
+assert.equal(settingsContext.spotlightSearchEngine, 'google');
 
 assert.match(settings, /onBarPositionChanged: scheduleSave\(\)/);
 console.log(`${cases} popup geometry cases and shell settings persistence tests passed`);

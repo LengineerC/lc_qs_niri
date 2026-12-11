@@ -169,6 +169,7 @@ Bar 左侧系统图标打开小型应用面板。
 `qs ipc call spotlight toggle` 直接打开或关闭 Spotlight。`Tab` 展开四圆菜单，
 再按 `Tab` 或方向键选择应用、命令、剪贴板和文件。`Ctrl+0` 回到综合搜索，
 `Ctrl+1` 至 `Ctrl+4` 直接切换四个模式，`Ctrl+K` 打开网页搜索。
+网页搜索引擎可在「快速设置 → Spotlight」切换为 Google、Bing 或百度。
 
 - 输入 `>` 打开命令面板，或输入 `/calc`、`/fx`、`/time`、`/map`
   进入对应工具。`qs ipc call spotlight openMode files` 可直接进入文件搜索。

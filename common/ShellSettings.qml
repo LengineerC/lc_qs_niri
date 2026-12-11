@@ -6,6 +6,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.SystemTray
+import "SpotlightSearch.js" as SpotlightSearch
 
 Singleton {
     id: root
@@ -38,6 +39,7 @@ Singleton {
     property int barFontSize: 13
     property real scale: 1.00
     property string language: "zh_CN"
+    property string spotlightSearchEngine: SpotlightSearch.engineFor().id
     property string timeFormat: "HH:mm"
     property string dateFormat: "MMM dd ddd"
     // "group" centers the complete middle row; "clock" pins the clock's
@@ -403,6 +405,7 @@ Singleton {
             barFontSize: barFontSize,
             scale: scale,
             language: language,
+            spotlightSearchEngine: spotlightSearchEngine,
             timeFormat: timeFormat,
             dateFormat: dateFormat,
             barPosition: barPosition,
@@ -537,6 +540,9 @@ Singleton {
             if (state.language === "zh_CN" || state.language === "en_US")
                 language = state.language;
             else
+                needsMigration = true;
+            spotlightSearchEngine = SpotlightSearch.engineFor(state.spotlightSearchEngine).id;
+            if (spotlightSearchEngine !== state.spotlightSearchEngine)
                 needsMigration = true;
             if (typeof state.timeFormat === "string"
                     && state.timeFormat.trim())
@@ -764,6 +770,7 @@ Singleton {
         barFontSize = 13;
         scale = 1.00;
         language = "zh_CN";
+        spotlightSearchEngine = SpotlightSearch.engineFor().id;
         timeFormat = "HH:mm";
         dateFormat = "MMM dd ddd";
         barPosition = "top";
@@ -829,6 +836,7 @@ Singleton {
     onBarFontSizeChanged: scheduleSave()
     onScaleChanged: scheduleSave()
     onLanguageChanged: scheduleSave()
+    onSpotlightSearchEngineChanged: scheduleSave()
     onTimeFormatChanged: scheduleSave()
     onDateFormatChanged: scheduleSave()
     onBarPositionChanged: scheduleSave()
@@ -1032,6 +1040,7 @@ Singleton {
                 barFontSize: root.barFontSize,
                 scale: root.scale,
                 language: root.language,
+                spotlightSearchEngine: root.spotlightSearchEngine,
                 timeFormat: root.timeFormat,
                 dateFormat: root.dateFormat,
                 barPosition: root.barPosition,

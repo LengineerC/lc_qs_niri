@@ -7,6 +7,7 @@ import QtQuick.Layouts
 import qs.common
 import qs.common.widgets
 import qs.services
+import "../../common/SpotlightSearch.js" as SpotlightSearch
 
 // Content pane for the Niri-managed settings window.
 Item {
@@ -1426,6 +1427,39 @@ Item {
                                             parent.modelData.language;
                                     }
                                 }
+                            }
+                        }
+                    }
+                }
+
+                SectionTitle {
+                    icon: "󰍉"
+                    objectName: "spotlightSearchEngine"
+                    title: I18n.tr("spotlight")
+                }
+
+                SettingCard {
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: Appearance.spacingSmall
+
+                        PanelText {
+                            Layout.fillWidth: true
+                            text: I18n.tr("spotlightSearchEngine")
+                            color: SettingsPalette.layer0Text
+                        }
+
+                        Repeater {
+                            model: SpotlightSearch.engines
+
+                            ActionButton {
+                                required property var modelData
+                                compact: true
+                                useBarPalette: SettingsPalette.glassMode
+                                icon: ""
+                                label: modelData.labelKey ? I18n.tr(modelData.labelKey) : modelData.label
+                                selected: ShellSettings.spotlightSearchEngine === modelData.id
+                                onClicked: ShellSettings.spotlightSearchEngine = modelData.id
                             }
                         }
                     }

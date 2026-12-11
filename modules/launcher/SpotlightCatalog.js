@@ -44,6 +44,7 @@ const settings = [
     ["section-userProfile", "userProfile", "󰀄", "avatar 头像"],
     ["section-weatherLocation", "weatherLocation", "󰖐", "location coordinates 地图 位置"],
     ["section-language", "language", "󰗊", "locale 中文 English"],
+    ["section-spotlightSearchEngine", "spotlightSearchEngine", "󰖟", "spotlight web Google Bing Baidu 百度 网页"],
     ["section-appearance", "appearance", "󰏘", "bar corners glass 布局 毛玻璃 圆角"],
     ["section-niriWorkspaceSettings", "niriWorkspaceSettings", "󰕰", "workspace overview 总览 工作区"],
     ["section-desktopSpectrum", "desktopSpectrum", "󰝚", "visualizer cava audio 波形 频谱"],

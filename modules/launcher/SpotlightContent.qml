@@ -11,6 +11,7 @@ import qs.common
 import qs.common.widgets
 import "Calculator.js" as Calculator
 import "SpotlightCatalog.js" as Catalog
+import "../../common/SpotlightSearch.js" as SpotlightSearch
 
 Item {
     id: root
@@ -42,6 +43,7 @@ Item {
     readonly property alias modeButtons: railRepeater
     readonly property int gridColumns: Math.max(1, Math.floor(appGrid.width / Appearance.px(112)))
     readonly property string helperPath: Quickshell.shellPath("scripts/spotlight.py")
+    readonly property var searchEngine: SpotlightSearch.engineFor(ShellSettings.spotlightSearchEngine)
     readonly property var calculation: Calculator.calculate(query)
 
     // Glass mode follows the shell's fixed dark glass palette. Without it,
@@ -441,7 +443,7 @@ Item {
         if (mode === "web") {
             if (query) {
                 closeRequested();
-                Qt.openUrlExternally("https://www.google.com/search?q=" + encodeURIComponent(query));
+                Qt.openUrlExternally(searchEngine.url + encodeURIComponent(query));
             }
             return;
         }
@@ -508,7 +510,7 @@ Item {
     function handleKey(event) {
         if (DockService.spotlightDragId)
             return true;
-        if (searchInput.inputMethodComposing)
+        if (searchInput.preeditText.length > 0)
             return false;
         const control = !!(event.modifiers & Qt.ControlModifier);
         const shift = !!(event.modifiers & Qt.ShiftModifier);
@@ -891,14 +893,16 @@ Item {
 
                     Layout.fillWidth: true
                     padding: 0
-                    placeholderText: I18n.tr({
-                        apps: "spotlightResults", commands: "spotlightCommands",
-                        clipboard: "searchClipboard", files: "spotlightFilePrompt",
-                        calc: "spotlightCalcPrompt", currency: "spotlightFxPrompt",
-                        time: "spotlightTimePrompt", web: "spotlightWeb",
-                        map: "spotlightMapPrompt", settings: "spotlightFindSettings",
-                        actions: "spotlightActions"
-                    }[root.mode] ?? "spotlightSearchPlaceholder")
+                    placeholderText: root.mode === "web"
+                        ? I18n.tr("spotlightWebPlaceholder").arg(root.searchEngine.labelKey
+                            ? I18n.tr(root.searchEngine.labelKey) : root.searchEngine.label)
+                        : I18n.tr({
+                            apps: "spotlightResults", commands: "spotlightCommands",
+                            clipboard: "searchClipboard", files: "spotlightFilePrompt",
+                            calc: "spotlightCalcPrompt", currency: "spotlightFxPrompt",
+                            time: "spotlightTimePrompt", map: "spotlightMapPrompt",
+                            settings: "spotlightFindSettings", actions: "spotlightActions"
+                        }[root.mode] ?? "spotlightSearchPlaceholder")
                     color: root.primaryText
                     placeholderTextColor: root.secondaryText
                     selectionColor: root.textSelectionColor
