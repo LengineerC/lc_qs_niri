@@ -24,6 +24,7 @@ Singleton {
     readonly property var pinnedItems: items.filter(item => item.pinned)
     readonly property int pinnedItemCount: pinnedItems.length
     property var pendingLaunches: ({})
+    property string spotlightDragId: ""
 
     onItemsChanged: finishLaunches()
     onFocusedWindowIdChanged: finishLaunches()

@@ -21,6 +21,7 @@ MouseArea {
         ? mediaTitle + "  •  " + mediaArtist : mediaTitle
     readonly property string lyric: MediaService.activeLyric
     readonly property string indicatorIcon: MediaService.isPlaying ? "󰏤" : "󰝚"
+    readonly property real indicatorOffsetX: MediaService.isPlaying ? 0 : -0.5
     signal activated
 
     implicitWidth: vertical ? Appearance.barHeight : Math.min(
@@ -67,6 +68,7 @@ MouseArea {
         ProgressDisc {
             implicitSize: Appearance.px(23)
             icon: root.indicatorIcon
+            iconOffsetX: root.indicatorOffsetX
             value: MediaService.progress
             animated: false
         }
@@ -91,6 +93,7 @@ MouseArea {
             anchors.horizontalCenter: parent.horizontalCenter
             implicitSize: Appearance.px(23)
             icon: root.indicatorIcon
+            iconOffsetX: root.indicatorOffsetX
             value: MediaService.progress
             animated: false
         }

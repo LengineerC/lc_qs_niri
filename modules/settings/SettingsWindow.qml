@@ -13,6 +13,17 @@ ApplicationWindow {
     id: root
 
     property int currentPage: 0
+    property string requestedSection: ""
+
+    onCurrentPageChanged: requestedSection = ""
+
+    function revealRequestedSection() {
+        if (!requestedSection || !pageLoader.item?.revealSection)
+            return;
+        const section = requestedSection;
+        requestedSection = "";
+        pageLoader.item.revealSection(section);
+    }
     readonly property color idleTabColor:
         Appearance.withAlpha(SettingsPalette.layer1Hover, 0)
     visible: false
@@ -45,6 +56,7 @@ ApplicationWindow {
     }
 
     function closeWindow() {
+        requestedSection = "";
         hide();
     }
 
@@ -127,6 +139,13 @@ ApplicationWindow {
 
         function onOpenRequested() {
             root.openWindow();
+        }
+
+        function onSectionRequested(section) {
+            root.currentPage = 0;
+            root.requestedSection = section;
+            root.openWindow();
+            Qt.callLater(root.revealRequestedSection);
         }
 
         function onPowerRequested() {
@@ -720,10 +739,12 @@ ApplicationWindow {
                 clip: true
 
                 Loader {
+                    id: pageLoader
                     anchors.fill: parent
                     active: root.visible
                     asynchronous: false
                     sourceComponent: root.currentPageComponent
+                    onLoaded: Qt.callLater(root.revealRequestedSection)
                 }
             }
         }

@@ -311,10 +311,11 @@ Scope {
             property bool edgeRevealed: false
 
             readonly property bool autoHide: ShellSettings.dockAutoHide
-            readonly property bool acceptsDockInput: !NiriService.overviewOpen && (!autoHide || edgeRevealed)
+            readonly property bool acceptsDockInput: !NiriService.overviewOpen && (!autoHide || edgeRevealed || !!DockService.spotlightDragId)
             readonly property bool keepRevealed: edgeHover.hovered || dockHover.hovered
                 || !!draggedIcon || contextMenu.visible || preview.visible
-            property real autoHideProgress: autoHide && !edgeRevealed ? 1 : 0
+            property real autoHideProgress: autoHide && !edgeRevealed
+                && !DockService.spotlightDragId ? 1 : 0
             Behavior on autoHideProgress {
                 NumberAnimation { duration: ShellSettings.dockAnimationDuration; easing.type: Easing.OutCubic }
             }
@@ -599,6 +600,27 @@ Scope {
                 y: (root.vertical ? capsule.y : crossStart) + dockWindow.slideY
                 width: root.vertical ? crossExtent : capsule.width
                 height: root.vertical ? capsule.height : crossExtent
+            }
+
+            DropArea {
+                x: inputBounds.x
+                y: inputBounds.y
+                width: inputBounds.width
+                height: inputBounds.height
+                z: 2
+                enabled: dockWindow.acceptsDockInput && !!DockService.spotlightDragId
+                keys: ["application/x-lc-spotlight-app"]
+
+                onDropped: drop => {
+                    const id = drop.getDataAsString("application/x-lc-spotlight-app");
+                    if (id === DockService.spotlightDragId) {
+                        const entry = DockService.applications.find(item => item.id === id);
+                        if (entry) {
+                            DockService.setPinned(entry, true);
+                            drop.accept(Qt.CopyAction);
+                        }
+                    }
+                }
             }
 
             Rectangle {

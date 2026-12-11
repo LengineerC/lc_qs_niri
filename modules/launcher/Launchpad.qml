@@ -7,11 +7,17 @@ import Quickshell.Io
 import Quickshell.Wayland
 import qs.common
 import qs.services
+import "SpotlightCatalog.js" as SpotlightCatalog
 
 Scope {
     id: root
 
     property bool shown: false
+    property bool forceSpotlight: false
+    property string spotlightMode: "search"
+    property string spotlightCommand: ""
+    property int spotlightSerial: 0
+    readonly property bool useSpotlight: forceSpotlight || ShellSettings.launcherUseSpotlight
     property string targetOutputName: ""
     property string pendingAction: ""
     property int requestRevision: 0
@@ -29,11 +35,15 @@ Scope {
         pendingAction = "";
     }
 
-    function showOnOutput(outputName) {
+    function showOnOutput(outputName, force = false, mode = "search", command = "") {
         if (!outputName)
             return;
         cancelFocusedOutputRequest();
         targetOutputName = outputName;
+        forceSpotlight = force;
+        spotlightMode = mode;
+        spotlightCommand = command;
+        ++spotlightSerial;
         shown = true;
     }
 
@@ -45,8 +55,7 @@ Scope {
             close();
             return;
         }
-        targetOutputName = outputName;
-        shown = true;
+        showOnOutput(outputName);
     }
 
     function requestFocusedOutput(action) {
@@ -101,6 +110,16 @@ Scope {
                 showOnOutput(outputName);
             else if (action === "toggle")
                 toggleOnOutput(outputName);
+            else if (action === "spotlight-toggle") {
+                if (shown && useSpotlight)
+                    close();
+                else
+                    showOnOutput(outputName, true);
+            } else if (action.startsWith("spotlight:")) {
+                showOnOutput(outputName, true, action.slice(10));
+            } else if (action.startsWith("command:")) {
+                showOnOutput(outputName, true, "search", action.slice(8));
+            }
         } catch (error) {
             console.warn("Launchpad: cannot parse focused output:",
                 outputText, error);
@@ -159,6 +178,37 @@ Scope {
         }
     }
 
+    IpcHandler {
+        target: "spotlight"
+
+        function open(): void { root.requestFocusedOutput("spotlight:search"); }
+        function close(): void { if (root.useSpotlight) root.close(); }
+        function toggle(): void { root.requestFocusedOutput("spotlight-toggle"); }
+        function visible(): bool { return root.shown && root.useSpotlight; }
+        function search(): void { open(); }
+        function apps(): void { openMode("apps"); }
+        function files(): void { openMode("files"); }
+        function clipboard(): void { openMode("clipboard"); }
+        function commands(): void { openMode("commands"); }
+        function web(): void { openMode("web"); }
+
+        function openMode(mode: string): string {
+            if (!["search", "apps", "clipboard", "files", "web", "commands",
+                    "settings", "actions", "calc", "currency", "time", "map"].includes(mode))
+                return "INVALID_MODE";
+            root.requestFocusedOutput("spotlight:" + mode);
+            return "OK";
+        }
+
+        function command(name: string): string {
+            const entry = SpotlightCatalog.command(name.trim().replace(/^[/]/, "").toLowerCase());
+            if (!entry || SpotlightCatalog.isPresentation(entry[3]))
+                return "INVALID_COMMAND";
+            root.requestFocusedOutput("command:" + entry[0]);
+            return "OK";
+        }
+    }
+
     Variants {
         model: Quickshell.screens.filter(screen => screen && screen.name)
 
@@ -169,7 +219,7 @@ Scope {
             property real revealProgress: 0
             readonly property bool targetShown: root.shown
                 && root.targetOutputName === (modelData?.name ?? "")
-                && !ShellSettings.launcherUseSpotlight
+                && !root.useSpotlight
 
             screen: modelData
             visible: !!modelData?.name
@@ -313,14 +363,9 @@ Scope {
 
             required property ShellScreen modelData
             property real revealProgress: 0
-            readonly property int surfaceMargin: Appearance.px(14)
-            readonly property int searchHeight: Appearance.px(56)
-            readonly property int surfaceGap: Appearance.px(9)
-            readonly property int resultsTop: surfaceMargin
-                + searchHeight + surfaceGap
             readonly property bool targetShown: root.shown
                 && root.targetOutputName === (modelData?.name ?? "")
-                && ShellSettings.launcherUseSpotlight
+                && root.useSpotlight
 
             screen: modelData
             visible: !!modelData?.name
@@ -338,51 +383,72 @@ Scope {
             WlrLayershell.keyboardFocus: targetShown
                 ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
-            BackgroundEffect.blurRegion: Region {
+            BackgroundEffect.blurRegion: ShellSettings.barFrostedGlass
+                ? spotlightBlurRegion : null
+
+            Region {
+                id: spotlightBlurRegion
+
                 Region {
-                    x: spotlightWindow.surfaceMargin
-                    y: spotlightWindow.surfaceMargin
-                    width: ShellSettings.barFrostedGlass
-                            && spotlightWindow.visible
-                        ? spotlightWindow.width
-                            - spotlightWindow.surfaceMargin * 2 : 0
-                    height: width > 0
-                        ? spotlightWindow.searchHeight : 0
-                    radius: Appearance.px(18)
+                    item: spotlightLoader.item?.searchRegion ?? null
+                    radius: Appearance.px(28)
                 }
                 Region {
-                    x: spotlightWindow.surfaceMargin
-                    y: spotlightWindow.resultsTop
-                    width: ShellSettings.barFrostedGlass
-                            && spotlightWindow.visible
-                        ? spotlightWindow.width
-                            - spotlightWindow.surfaceMargin * 2 : 0
-                    height: width > 0
-                        ? spotlightWindow.height
-                            - spotlightWindow.resultsTop
-                            - spotlightWindow.surfaceMargin : 0
+                    item: spotlightLoader.item?.resultsPresented
+                        ? spotlightLoader.item.resultRegion : null
                     radius: Appearance.px(22)
+                }
+
+                Region {
+                    item: spotlightLoader.item?.modeButtons.itemAt(0) ?? null
+                    shape: RegionShape.Ellipse
+                }
+
+                Region {
+                    item: spotlightLoader.item?.modeButtons.itemAt(1) ?? null
+                    shape: RegionShape.Ellipse
+                }
+
+                Region {
+                    item: spotlightLoader.item?.modeButtons.itemAt(2) ?? null
+                    shape: RegionShape.Ellipse
+                }
+
+                Region {
+                    item: spotlightLoader.item?.modeButtons.itemAt(3) ?? null
+                    shape: RegionShape.Ellipse
                 }
             }
 
             mask: Region {
                 Region {
-                    x: spotlightWindow.surfaceMargin
-                    y: spotlightWindow.surfaceMargin
-                    width: spotlightWindow.width
-                        - spotlightWindow.surfaceMargin * 2
-                    height: spotlightWindow.searchHeight
-                    radius: Appearance.px(18)
+                    item: spotlightLoader.item?.searchRegion ?? null
+                    radius: Appearance.px(28)
                 }
                 Region {
-                    x: spotlightWindow.surfaceMargin
-                    y: spotlightWindow.resultsTop
-                    width: spotlightWindow.width
-                        - spotlightWindow.surfaceMargin * 2
-                    height: spotlightWindow.height
-                        - spotlightWindow.resultsTop
-                        - spotlightWindow.surfaceMargin
+                    item: spotlightLoader.item?.resultsPresented
+                        ? spotlightLoader.item.resultRegion : null
                     radius: Appearance.px(22)
+                }
+
+                Region {
+                    item: spotlightLoader.item?.modeButtons.itemAt(0) ?? null
+                    shape: RegionShape.Ellipse
+                }
+
+                Region {
+                    item: spotlightLoader.item?.modeButtons.itemAt(1) ?? null
+                    shape: RegionShape.Ellipse
+                }
+
+                Region {
+                    item: spotlightLoader.item?.modeButtons.itemAt(2) ?? null
+                    shape: RegionShape.Ellipse
+                }
+
+                Region {
+                    item: spotlightLoader.item?.modeButtons.itemAt(3) ?? null
+                    shape: RegionShape.Ellipse
                 }
             }
 
@@ -413,6 +479,9 @@ Scope {
                     SpotlightContent {
                         active: spotlightWindow.targetShown
                         revealProgress: spotlightWindow.revealProgress
+                        initialMode: root.spotlightMode
+                        initialCommand: root.spotlightCommand
+                        requestSerial: root.spotlightSerial
                         onCloseRequested: root.close()
                     }
                 }

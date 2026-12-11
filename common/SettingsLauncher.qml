@@ -5,6 +5,7 @@ pragma Singleton
 Singleton {
     signal openRequested()
     signal powerRequested()
+    signal sectionRequested(string section)
     signal closeRequested()
     signal toggleRequested()
 

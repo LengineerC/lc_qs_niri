@@ -165,6 +165,19 @@ Bar 左侧系统图标仍打开原来的小型面板。
 | `qs ipc call launcher toggle` | 切换应用启动器显示状态 |
 | `qs ipc call launcher visible` | 返回当前是否显示 |
 
+### `spotlight`
+
+`qs ipc call spotlight toggle` 直接打开或关闭 Spotlight。`Tab` 展开四圆菜单，
+再按 `Tab` 或方向键选择应用、命令、剪贴板和文件。`Ctrl+0` 回到综合搜索，
+`Ctrl+1` 至 `Ctrl+4` 直接切换四个模式，`Ctrl+K` 打开网页搜索。
+
+- 输入 `>` 打开命令面板，或输入 `/calc`、`/fx`、`/time`、`/map`
+  进入对应工具。`qs ipc call spotlight openMode files` 可直接进入文件搜索。
+- 文件搜索依赖 `fd`，默认从主目录按名称或路径搜索。回车打开文件或进入文件夹，
+  `Ctrl+Enter` 定位到文件管理器。
+- 剪贴板回车恢复历史，`Shift+Enter` 复制后保留窗口。汇率换算使用
+  Frankfurter，输入金额和币种后按回车获取参考汇率，再按回车复制结果。
+
 ### `clipboard`
 
 | 命令 | 说明 |

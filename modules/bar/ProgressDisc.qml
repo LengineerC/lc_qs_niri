@@ -11,6 +11,7 @@ Item {
         ? Math.max(0, Math.min(1, value)) : 0
     required property string icon
     property int iconSize: 15
+    property real iconOffsetX: 0
     property bool warning: false
     property bool animated: true
     property int implicitSize: Appearance.px(24)
@@ -80,8 +81,19 @@ Item {
         }
     }
 
+    TextMetrics {
+        id: glyphMetrics
+        text: glyph.text
+        font: glyph.font
+        renderType: glyph.renderType
+    }
+
     AppText {
-        anchors.centerIn: parent
+        id: glyph
+        anchors.verticalCenter: parent.verticalCenter
+        // Symbol glyphs can have unequal left and right bearings.
+        x: (root.width - glyphMetrics.tightBoundingRect.width) / 2
+            - glyphMetrics.tightBoundingRect.x + root.iconOffsetX * Appearance.scale
         text: root.icon
         color: root.iconColor
         font {

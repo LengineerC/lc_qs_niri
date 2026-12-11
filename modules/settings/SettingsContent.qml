@@ -13,6 +13,24 @@ Item {
     id: root
 
     signal closeRequested
+    property string highlightedSection: ""
+
+    function revealSection(section) {
+        const heading = settingsColumn.children.find(child => child.objectName === section);
+        if (!heading)
+            return;
+        flickable.contentY = Math.max(0, Math.min(heading.y,
+            settingsColumn.implicitHeight - flickable.height));
+        highlightedSection = section;
+        sectionHighlight.restart();
+    }
+
+    Timer {
+        id: sectionHighlight
+        interval: 1800
+        onTriggered: root.highlightedSection = ""
+    }
+
     property string weatherLocationDraft:
         ShellSettings.weatherLocationName
     property string weatherLatitudeDraft:
@@ -164,7 +182,8 @@ Item {
 
         PanelText {
             text: parent.title
-            color: SettingsPalette.layer0Text
+            color: parent.objectName.length && parent.objectName === root.highlightedSection
+                ? SettingsPalette.primary : SettingsPalette.layer0Text
             font {
                 pixelSize: Appearance.fontSize + Appearance.px(1)
                 weight: Font.DemiBold
@@ -710,6 +729,7 @@ Item {
 
                 SectionTitle {
                     icon: "󰀄"
+                    objectName: "userProfile"
                     title: I18n.tr("userProfile")
                 }
 
@@ -886,6 +906,7 @@ Item {
 
                 SectionTitle {
                     icon: "󰍛"
+                    objectName: "performanceMonitor"
                     title: I18n.tr("performanceMonitor")
                 }
 
@@ -938,6 +959,7 @@ Item {
 
                 SectionTitle {
                     icon: "󰖐"
+                    objectName: "weatherLocation"
                     title: I18n.tr("weatherLocation")
                 }
 
@@ -1348,6 +1370,7 @@ Item {
 
                 SectionTitle {
                     icon: "󰗊"
+                    objectName: "language"
                     title: I18n.tr("language")
                 }
 
@@ -1410,6 +1433,7 @@ Item {
 
                 SectionTitle {
                     icon: "󰔎"
+                    objectName: "appearance"
                     title: I18n.tr("appearance")
                 }
 
@@ -1817,6 +1841,7 @@ Item {
 
                 SectionTitle {
                     icon: "󰕰"
+                    objectName: "niriWorkspaceSettings"
                     title: I18n.tr("niriWorkspaceSettings")
                 }
 
@@ -1885,6 +1910,7 @@ Item {
 
                 SectionTitle {
                     icon: "󰝚"
+                    objectName: "desktopSpectrum"
                     title: I18n.tr("desktopSpectrum")
                 }
 
@@ -1929,6 +1955,7 @@ Item {
 
                 SectionTitle {
                     icon: "󰛖"
+                    objectName: "barFontSize"
                     title: I18n.tr("barFontSize")
                 }
 
@@ -2080,6 +2107,7 @@ Item {
 
                 SectionTitle {
                     icon: "󰅹"
+                    objectName: "shadow"
                     title: I18n.tr("shadow")
                 }
 
@@ -2157,6 +2185,7 @@ Item {
 
                 SectionTitle {
                     icon: "󰔛"
+                    objectName: "animation"
                     title: I18n.tr("animation")
                 }
 
@@ -2194,6 +2223,7 @@ Item {
 
                 SectionTitle {
                     icon: "󰃭"
+                    objectName: "clock"
                     title: I18n.tr("clock")
                 }
 
@@ -2332,6 +2362,7 @@ Item {
 
                 SectionTitle {
                     icon: "󰅇"
+                    objectName: "clipboardStorage"
                     title: I18n.tr("clipboardStorage")
                 }
 
@@ -2366,6 +2397,7 @@ Item {
 
                 SectionTitle {
                     icon: "󰂚"
+                    objectName: "notifications"
                     title: I18n.tr("notifications")
                 }
 

@@ -173,6 +173,7 @@ install_arch_dependencies() {
         ddcutil
         dbus
         fastfetch
+        fd
         git
         glib2
         imagemagick
@@ -418,6 +419,7 @@ verify_installation() {
         cava
         curl
         fastfetch
+        fd
         magick
         matugen
         niri
