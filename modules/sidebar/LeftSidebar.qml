@@ -1,11 +1,9 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Controls as Controls
 import QtQuick.Effects
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Widgets
 import qs.common
 import qs.common.widgets
 import qs.services
@@ -20,7 +18,7 @@ Item {
         && LeftSidebarService.targetOutputName === root.outputName
     readonly property bool pointerInside: sidebarHover.hovered
     readonly property bool hostWindowActive: Window.active
-    readonly property Item maskItem: root
+    readonly property alias cardRegion: sidebarRegion
     readonly property bool surfaceVisible:
         shown || x > hiddenX + 0.5
     readonly property real hiddenX:
@@ -39,6 +37,79 @@ Item {
     property bool syncingModuleOrder: false
 
     signal closeRequested
+
+    function cardSurface(tint, amount) {
+        return ShellSettings.barFrostedGlass
+            ? Appearance.withAlpha(Appearance.barGlassBaseColor, 0.74)
+            : Appearance.mix(Theme.palette.m3surfaceContainerHigh, tint, amount);
+    }
+
+    function visibleCardRect(slot) {
+        const card = slot >= 0 && slot < moduleRepeater.count
+            ? moduleRepeater.itemAt(slot) : null;
+        if (!card)
+            return Qt.rect(0, 0, 0, 0);
+        const localTop = moduleViewport.y + moduleGrid.y + card.y
+            + (card.dragging ? root.dragOffsetY : 0)
+            - moduleScroll.contentY;
+        const top = Math.max(moduleViewport.y, localTop);
+        const bottom = Math.min(moduleViewport.y + moduleViewport.height, localTop + card.height);
+        return Qt.rect(root.x + moduleViewport.x + moduleGrid.x + card.x
+            + (card.dragging ? root.dragOffsetX : 0),
+            root.y + top, card.width, Math.max(0, bottom - top));
+    }
+
+    Region {
+        id: sidebarRegion
+
+        Region {
+            x: root.x + editButton.x
+            y: root.y + editButton.y
+            width: editButton.width
+            height: editButton.height
+            radius: editButton.radius
+        }
+        Region {
+            readonly property rect bounds: root.visibleCardRect(0)
+            x: bounds.x
+            y: bounds.y
+            width: bounds.width
+            height: bounds.height
+            radius: Appearance.featureRadius
+        }
+        Region {
+            readonly property rect bounds: root.visibleCardRect(1)
+            x: bounds.x
+            y: bounds.y
+            width: bounds.width
+            height: bounds.height
+            radius: Appearance.featureRadius
+        }
+        Region {
+            readonly property rect bounds: root.visibleCardRect(2)
+            x: bounds.x
+            y: bounds.y
+            width: bounds.width
+            height: bounds.height
+            radius: Appearance.featureRadius
+        }
+        Region {
+            readonly property rect bounds: root.visibleCardRect(3)
+            x: bounds.x
+            y: bounds.y
+            width: bounds.width
+            height: bounds.height
+            radius: Appearance.featureRadius
+        }
+        Region {
+            readonly property rect bounds: root.visibleCardRect(4)
+            x: bounds.x
+            y: bounds.y
+            width: bounds.width
+            height: bounds.height
+            radius: Appearance.featureRadius
+        }
+    }
 
     function open() {
         LeftSidebarService.open();
@@ -128,10 +199,10 @@ Item {
         if (!draggedDelegate)
             return;
 
-        const flickable = moduleScroll.contentItem;
+        const flickable = moduleScroll;
         const contentY = flickable ? flickable.contentY : 0;
-        const pointerX = dragViewportX;
-        const pointerY = dragViewportY + contentY;
+        const pointerX = dragViewportX - moduleGrid.x;
+        const pointerY = dragViewportY + contentY - moduleGrid.y;
         dragOffsetX = pointerX - dragPointerStartX;
         dragOffsetY = pointerY - dragPointerStartY;
         let nearestIndex = dragSourceIndex;
@@ -239,7 +310,7 @@ Item {
         repeat: true
         running: root.draggedDelegate !== null
         onTriggered: {
-            const flickable = moduleScroll.contentItem;
+            const flickable = moduleScroll;
             if (!flickable)
                 return;
 
@@ -287,7 +358,9 @@ Item {
 
     Component {
         id: focusTimerComponent
-        FocusTimerCard {}
+        FocusTimerCard {
+            color: root.cardSurface(Theme.palette.m3secondaryContainer, 0.35)
+        }
     }
 
     Component {
@@ -297,7 +370,9 @@ Item {
 
     Component {
         id: quickNoteComponent
-        QuickNote {}
+        QuickNote {
+            color: root.cardSurface(Theme.palette.m3surfaceContainer, 0.35)
+        }
     }
 
     Component {
@@ -307,67 +382,47 @@ Item {
         }
     }
 
-    Rectangle {
-        anchors.fill: parent
-        radius: Appearance.cornerSize
-        color: ShellSettings.barFrostedGlass
-            ? Appearance.barSurfaceColor : Appearance.barBgColor
-        border.width: 1
-        border.color: Appearance.barLayer0Border
+    FadingViewport {
+        id: moduleViewport
 
-        layer.enabled: ShellSettings.shadowEnabled
-            && !ShellSettings.barFrostedGlass
-        layer.effect: MultiEffect {
-            shadowEnabled: ShellSettings.shadowEnabled
-                && !ShellSettings.barFrostedGlass
-            shadowBlur: 1
-            blurMax: Math.max(1, Math.round(
-                ShellSettings.shadowBlurRadius * Appearance.scale))
-            shadowColor: Appearance.withAlpha(
-                Appearance.barShadow, ShellSettings.shadowOpacity)
-            shadowVerticalOffset: Math.round(
-                ShellSettings.shadowOffsetY * Appearance.scale)
+        anchors {
+            top: parent.top
+            left: parent.left
+            right: parent.right
+            bottom: parent.bottom
+            leftMargin: Appearance.px(4)
+            rightMargin: Appearance.px(4)
         }
+        radius: Appearance.featureRadius
+        fadeFlickable: moduleScroll
 
-        ClippingRectangle {
-            anchors {
-                fill: parent
-                margins: Appearance.px(10)
-            }
-            radius: Math.max(0,
-                Appearance.cornerSize - Appearance.px(10))
-            color: "transparent"
+        Flickable {
+            id: moduleScroll
+            property ScrollWheelHandler scrollWheel: ScrollWheelHandler { flickable: moduleScroll; allowNonInteractive: true; }
+
+            anchors.fill: parent
             clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            contentWidth: width
+            contentHeight: moduleGrid.implicitHeight + moduleGrid.y + Appearance.px(6)
 
-            Controls.ScrollView {
-                id: moduleScroll
-                property ScrollWheelHandler scrollWheel: ScrollWheelHandler { flickable: moduleScroll.contentItem; allowNonInteractive: true; }
+            GridLayout {
+                id: moduleGrid
 
-                anchors.fill: parent
-                clip: false
-                contentWidth: availableWidth
-                contentHeight: moduleGrid.implicitHeight
+                x: Appearance.px(7)
+                y: Appearance.px(5)
+                width: Math.max(1, moduleScroll.width - 2 * x)
+                columns: 2
+                columnSpacing: Appearance.px(10)
+                rowSpacing: Appearance.px(10)
+                uniformCellWidths: true
 
-                Controls.ScrollBar.horizontal.policy:
-                    Controls.ScrollBar.AlwaysOff
-                Controls.ScrollBar.vertical.policy:
-                    Controls.ScrollBar.AlwaysOff
+                Repeater {
+                    id: moduleRepeater
+                    model: moduleModel
 
-                GridLayout {
-                    id: moduleGrid
-
-                    width: moduleScroll.availableWidth
-                    columns: 2
-                    columnSpacing: Appearance.px(10)
-                    rowSpacing: Appearance.px(10)
-                    uniformCellWidths: true
-
-                    Repeater {
-                        id: moduleRepeater
-                        model: moduleModel
-
-                        delegate: Item {
-                            id: moduleDelegate
+                    delegate: Item {
+                        id: moduleDelegate
 
                         required property int index
                         required property string moduleKey
@@ -421,6 +476,16 @@ Item {
                                 duration: 115 + moduleDelegate.index * 5
                                 easing.type: Easing.InOutSine
                             }
+                        }
+
+                        RectangularShadow {
+                            anchors.fill: parent
+                            z: -1
+                            visible: ShellSettings.shadowEnabled && !ShellSettings.barFrostedGlass
+                            radius: Appearance.featureRadius
+                            blur: Math.min(Appearance.px(13), ShellSettings.shadowBlurRadius * Appearance.scale)
+                            offset: Qt.vector2d(0, Appearance.px(2))
+                            color: Appearance.withAlpha(Appearance.barShadow, ShellSettings.shadowOpacity * 0.5)
                         }
 
                         Loader {
@@ -495,7 +560,7 @@ Item {
                                 }
 
                                 onWheel: wheel => {
-                                    const flickable = moduleScroll.contentItem;
+                                    const flickable = moduleScroll;
                                     if (!flickable)
                                         return;
                                     const delta = wheel.angleDelta.y !== 0
@@ -538,69 +603,37 @@ Item {
                                 }
                             }
                         }
-                        }
                     }
                 }
             }
         }
+    }
 
-        Rectangle {
-            id: editButton
+    ActionButton {
+        id: editButton
 
-            anchors {
-                top: parent.top
-                right: parent.right
-                margins: Appearance.panelPadding
-            }
-            width: Appearance.px(32)
-            height: width
-            radius: width / 2
-            z: 50
-            color: root.editMode
-                ? Appearance.barPrimaryContainer
-                : Appearance.withAlpha(Appearance.barLayer0, 0.78)
-            border.width: 1
-            border.color: root.editMode
-                ? Appearance.withAlpha(Appearance.barPrimary, 0.72)
-                : Appearance.withAlpha(Appearance.barOutline, 0.42)
-            opacity: root.editMode || editMouse.containsMouse ? 1 : 0.64
+        anchors.top: parent.top
+        anchors.right: parent.right
+        anchors.rightMargin: Appearance.px(7)
+        z: 1
+        width: Appearance.px(28)
+        height: width
+        radius: width / 2
+        icon: root.editMode ? "󰄬" : "󰏫"
+        label: ""
+        useBarPalette: true
+        compact: true
+        selected: root.editMode
+        outlined: false
+        opacity: selected || editHover.hovered ? 1 : 0.55
+        color: selected ? Appearance.barPrimaryContainer
+            : root.cardSurface(Theme.palette.m3surfaceContainer, 0.25)
 
-            Behavior on opacity {
-                NumberAnimation { duration: Appearance.fastDuration }
-            }
-
-            AppText {
-                anchors.centerIn: parent
-                text: root.editMode ? "󰄬" : "󰏫"
-                color: root.editMode
-                    ? Appearance.barPrimaryContainerText
-                    : Appearance.barPrimary
-                font {
-                    family: Appearance.iconFontFamily
-                    weight: Font.Normal
-                    pixelSize: Appearance.px(16)
-                }
-            }
-
-            MouseArea {
-                id: editMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: {
-                    root.finishModuleDrag(false);
-                    root.editMode = !root.editMode;
-                    root.forceActiveFocus();
-                }
-
-                StyledToolTip {
-                    visible: editMouse.containsMouse
-                    text: root.editMode
-                        ? I18n.tr("finishEditing")
-                        : I18n.tr("editWidgets")
-                    delay: 450
-                }
-            }
+        HoverHandler { id: editHover }
+        onClicked: {
+            root.finishModuleDrag(false);
+            root.editMode = !root.editMode;
+            root.forceActiveFocus();
         }
     }
 

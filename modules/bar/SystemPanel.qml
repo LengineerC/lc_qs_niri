@@ -20,6 +20,7 @@ Item {
     property string expandedSection: embedded ? "wifi" : ""
     property bool wifiPasswordVisible: false
     property BluetoothDevice bluetoothDetailsDevice: null
+    readonly property real pixelRatio: Window.window?.devicePixelRatio ?? Screen.devicePixelRatio
     readonly property var brightnessState:
         BrightnessService.stateFor(outputName)
     signal closeRequested
@@ -122,7 +123,7 @@ Item {
     }
 
     implicitWidth: Appearance.px(650)
-    implicitHeight: Appearance.px(680)
+    implicitHeight: panelColumn.implicitHeight + Appearance.px(24)
 
     component PanelText: AppText {
         color: panelPalette.layer1Text
@@ -150,12 +151,14 @@ Item {
         signal bodyClicked
 
         Layout.fillWidth: true
-        implicitHeight: Appearance.px(76)
-        radius: Appearance.smallRadius
+        implicitHeight: Appearance.px(70)
+        radius: Appearance.normalRadius
         color: bodyArea.containsMouse
-            ? panelPalette.layer1Hover : panelPalette.layer3
-        border.width: 1
-        border.color: panelPalette.outline
+            ? panelPalette.layer1Hover
+            : card.active ? Appearance.mix(panelPalette.layer3, panelPalette.primaryContainer, 0.24)
+            : panelPalette.layer2
+        border.width: card.expanded ? 1 : 0
+        border.color: panelPalette.primary
 
         Rectangle {
             id: iconButton
@@ -164,9 +167,9 @@ Item {
                 leftMargin: Appearance.px(9)
                 verticalCenter: parent.verticalCenter
             }
-            width: Appearance.px(52)
-            height: Appearance.px(58)
-            radius: Appearance.cardRadius
+            width: Appearance.px(46)
+            height: width
+            radius: Appearance.px(15)
             color: iconArea.containsMouse
                 ? panelPalette.layer1Active
                 : card.active
@@ -274,12 +277,24 @@ Item {
         }
     }
 
+    FadingViewport {
+        id: scrollViewport
+
+        // Match the viewport to whole device pixels before sampling its layer.
+        width: Math.floor(root.width * root.pixelRatio) / root.pixelRatio
+        height: Math.floor(root.height * root.pixelRatio) / root.pixelRatio
+        radius: Appearance.normalRadius
+        fadeFlickable: scroll
+        layer.smooth: true
+    }
+
     Flickable {
         id: scroll
+        parent: scrollViewport
         property ScrollWheelHandler scrollWheel: ScrollWheelHandler { flickable: scroll; }
         anchors.fill: parent
         contentWidth: width
-        contentHeight: panelColumn.implicitHeight + Appearance.px(24)
+        contentHeight: root.implicitHeight
         clip: true
         boundsBehavior: Flickable.StopAtBounds
 
@@ -343,10 +358,8 @@ Item {
                 Layout.fillWidth: true
                 implicitHeight: brightnessContent.implicitHeight
                     + Appearance.px(15)
-                radius: Appearance.cardRadius
-                color: panelPalette.layer3
-                border.width: 1
-                border.color: panelPalette.outline
+                radius: Appearance.normalRadius
+                color: panelPalette.layer2
 
                 ColumnLayout {
                     id: brightnessContent
@@ -515,7 +528,7 @@ Item {
                 visible: root.expandedSection === "wifi"
                 Layout.fillWidth: true
                 implicitHeight: wifiColumn.implicitHeight + Appearance.px(20)
-                radius: Appearance.smallRadius
+                radius: Appearance.normalRadius
                 color: panelPalette.layer1
 
                 ColumnLayout {
@@ -1013,7 +1026,7 @@ Item {
                 visible: root.expandedSection === "bluetooth"
                 Layout.fillWidth: true
                 implicitHeight: bluetoothColumn.implicitHeight + Appearance.px(20)
-                radius: Appearance.smallRadius
+                radius: Appearance.normalRadius
                 color: panelPalette.layer1
 
                 ColumnLayout {

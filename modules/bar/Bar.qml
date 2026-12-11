@@ -483,23 +483,9 @@ Scope {
             WlrLayershell.keyboardFocus: leftSidebar.shown
                 ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
-            BackgroundEffect.blurRegion: Region {
-                Region {
-                    item: ShellSettings.barFrostedGlass
-                        ? leftSidebar.maskItem : null
-                    radius: Appearance.cornerSize
-                }
-            }
-
-            Region {
-                id: sidebarMask
-
-                Region {
-                    item: leftSidebar.maskItem
-                }
-            }
-
-            mask: sidebarMask
+            BackgroundEffect.blurRegion: ShellSettings.barFrostedGlass
+                ? leftSidebar.cardRegion : null
+            mask: leftSidebar.cardRegion
 
             Timer {
                 id: sidebarFocusDismissTimer
@@ -565,25 +551,6 @@ Scope {
                 y: Appearance.px(5)
                 height: Math.max(0,
                     parent.height - Appearance.px(10))
-            }
-
-            // The sidebar is remapped to acquire focus and therefore sits
-            // above the Top-layer bar window. Redraw only the intersecting
-            // connector fill in this window so the sidebar cannot cover it.
-            // Opaque mode keeps the historical 1 px overlap; glass mode uses
-            // an exact edge so the translucent pixels are not blended twice.
-            RoundCorner {
-                z: 100
-                x: 0
-                y: ShellSettings.barFrostedGlass ? 0 : -1
-                visible: leftSidebar.surfaceVisible
-                    && ShellSettings.barPosition === "top"
-                    && ShellSettings.screenCornersEnabled
-                    && !ShellSettings.barFrostedGlass
-                implicitSize: Appearance.cornerSize
-                layerEnabled: !ShellSettings.barFrostedGlass
-                color: Appearance.barSurfaceColor
-                corner: RoundCorner.CornerEnum.TopLeft
             }
         }
     }

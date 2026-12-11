@@ -56,6 +56,8 @@ Item {
         id: panelPalette
         enabled: root.useBarPalette
     }
+    readonly property color usageCardColor:
+        Appearance.mix(panelPalette.layer3, panelPalette.secondaryContainer, 0.24)
 
     readonly property var filteredProcesses: {
         const query = searchInput.text.trim().toLocaleLowerCase();
@@ -306,6 +308,9 @@ Item {
         required property real bytesPerSecond
         required property var samples
         useBarPalette: root.useBarPalette
+        radius: Appearance.normalRadius
+        padding: Appearance.px(11)
+        surfaceColor: panelPalette.layer2
         Layout.minimumWidth: 0
         Layout.preferredWidth: 1
 
@@ -426,6 +431,9 @@ Item {
 
             SurfaceCard {
                 useBarPalette: root.useBarPalette
+                radius: Appearance.normalRadius
+                padding: Appearance.px(11)
+                surfaceColor: root.usageCardColor
                 Layout.minimumWidth: 0
                 Layout.preferredWidth: 1
 
@@ -462,6 +470,9 @@ Item {
             }
             SurfaceCard {
                 useBarPalette: root.useBarPalette
+                radius: Appearance.normalRadius
+                padding: Appearance.px(11)
+                surfaceColor: root.usageCardColor
                 Layout.minimumWidth: 0
                 Layout.preferredWidth: 1
 
@@ -496,6 +507,9 @@ Item {
             id: filesystemCard
             readonly property var filesystem: ResourceService.selectedFilesystem
             useBarPalette: root.useBarPalette
+            radius: Appearance.normalRadius
+            padding: Appearance.px(11)
+            surfaceColor: panelPalette.layer2
 
             property WheelHandler filesystemWheel: WheelHandler {
                 parent: filesystemCard
@@ -594,10 +608,8 @@ Item {
         Rectangle {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            radius: Appearance.smallRadius
-            color: panelPalette.layer3
-            border.width: 1
-            border.color: panelPalette.outline
+            radius: Appearance.normalRadius
+            color: panelPalette.layer2
 
             ColumnLayout {
                 anchors {

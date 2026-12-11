@@ -29,7 +29,7 @@ Item {
     readonly property color chartSurfaceColor:
         ShellSettings.barFrostedGlass
             ? Appearance.withAlpha(Appearance.barGlassBaseColor, 0.48)
-            : Appearance.barLayer3
+            : Appearance.barLayer2
     property real finalContentWidth:
         Math.max(1, Appearance.px(850) - 16)
     readonly property real finalChartWidth:
@@ -60,7 +60,7 @@ Item {
         implicitWidth: label.implicitWidth + Appearance.px(18)
         implicitHeight: Appearance.iconButtonSize
 
-        radius: Appearance.fieldRadius
+        radius: Appearance.fullRadius
 
         color: selected
             ? Appearance.barPrimaryContainer
@@ -68,10 +68,7 @@ Item {
                 ? Appearance.barLayer1Active
                 : Appearance.barLayer3
 
-        border.width: 1
-        border.color: selected
-            ? Appearance.barPrimary
-            : Appearance.barOutline
+        border.width: 0
 
         PanelText {
             id: label
@@ -162,12 +159,10 @@ Item {
         implicitWidth: Appearance.px(180)
         implicitHeight: Appearance.px(48)
 
-        radius: Appearance.fieldRadius
+        radius: Appearance.cardRadius
         color: ShellSettings.barFrostedGlass
             ? Appearance.withAlpha(Appearance.barGlassBaseColor, 0.66)
             : Appearance.withAlpha(Appearance.barLayer2, 0.86)
-        border.width: 1
-        border.color: Appearance.withAlpha(Appearance.barOutline, 0.82)
 
         RowLayout {
             anchors {
@@ -1805,10 +1800,10 @@ Item {
             implicitHeight: Appearance.px(190)
             clip: true
 
-            radius: Appearance.smallRadius
-            color: Appearance.barLayer3
-            border.width: 1
-            border.color: Appearance.barOutline
+            radius: Appearance.featureRadius
+            color: ShellSettings.barFrostedGlass
+                ? Appearance.barLayer3
+                : Appearance.mix(Appearance.barLayer3, Appearance.barPrimaryContainer, 0.28)
 
             RoundedViewport {
                 anchors.fill: parent
@@ -2093,11 +2088,8 @@ Item {
                 Layout.fillWidth: true
                 implicitHeight: Appearance.px(210)
 
-                radius: Appearance.smallRadius
+                radius: Appearance.normalRadius
                 color: root.chartSurfaceColor
-                border.width: 1
-                border.color: Appearance.withAlpha(
-                    Appearance.barOutline, 0.88)
 
                 HourlyChart {
                     id: hourlyChart
@@ -2165,11 +2157,8 @@ Item {
                 Layout.fillWidth: true
                 implicitHeight: Appearance.px(210)
 
-                radius: Appearance.smallRadius
+                radius: Appearance.normalRadius
                 color: root.chartSurfaceColor
-                border.width: 1
-                border.color: Appearance.withAlpha(
-                    Appearance.barOutline, 0.88)
 
                 DailyChart {
                     id: dailyChart

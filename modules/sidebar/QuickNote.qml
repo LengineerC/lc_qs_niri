@@ -111,18 +111,6 @@ Rectangle {
     border.color: Appearance.withAlpha(
         Appearance.barOutline, 0.58)
 
-    Rectangle {
-        anchors {
-            top: parent.top
-            left: parent.left
-            right: parent.right
-        }
-        height: Appearance.px(92)
-        radius: root.radius
-        color: Appearance.withAlpha(
-            Appearance.barPrimary, 0.045)
-    }
-
     MouseArea {
         anchors.fill: parent
         onClicked: forceActiveFocus()
@@ -1191,6 +1179,7 @@ Rectangle {
                  * rename
                  */
                 icon: "󰑕"
+                visible: root.hasCurrentNote
 
                 enabled: root.initialized
                     && root.currentPath.length > 0
@@ -1201,7 +1190,7 @@ Rectangle {
             }
 
             HeaderButton {
-                visible: !root.confirmingDelete
+                visible: root.hasCurrentNote && !root.confirmingDelete
                 icon: "󰆴"
                 destructive: true
 
@@ -1316,6 +1305,7 @@ Rectangle {
             id: noteSelectorBox
 
             Layout.fillWidth: true
+            visible: noteFolderModel.count > 0
             implicitHeight: Appearance.px(54)
 
             radius: Appearance.panelRadius
@@ -1616,6 +1606,7 @@ Rectangle {
             id: noteContainer
 
             Layout.fillWidth: true
+            visible: root.hasCurrentNote
             Layout.preferredHeight: root.editorHeight
 
             radius: Appearance.px(20)

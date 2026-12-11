@@ -108,6 +108,7 @@ Item {
                     height: parent.height
                     radius: Math.max(0, actionButton.radius - 1)
                     color: actionButton.destructive ? Appearance.mix(Appearance.barLayer1, Appearance.barError, 0.32) : Appearance.barPrimaryContainer
+                    opacity: 0.56
                 }
             }
         }

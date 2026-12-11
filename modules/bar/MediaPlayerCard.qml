@@ -8,16 +8,17 @@ import Quickshell.Widgets
 import qs.common
 import qs.services
 
-ClippingRectangle {
+Rectangle {
     id: root
 
     required property MprisPlayer player
 
     property var visualizerPoints: []
     readonly property real progress: seekBar.displayValue
+    readonly property int contentInset: Appearance.px(15)
 
     implicitHeight: Math.max(Appearance.px(184),
-        details.implicitHeight + 2 * Appearance.px(13))
+        details.implicitHeight + 2 * contentInset)
     radius: Appearance.normalRadius
     color: ShellSettings.barFrostedGlass
         ? Appearance.withAlpha(Appearance.barGlassBaseColor, 0.36)
@@ -26,43 +27,50 @@ ClippingRectangle {
     border.color: MediaService.activePlayer === player
         ? Appearance.barPrimary : Appearance.barOutline
 
-    scale: 0.99
-
-    Image {
-        id: backgroundArt
-
+    // Clip the animated background separately so foreground text and controls
+    // are rendered directly at the card's final size.
+    ClippingRectangle {
         anchors.fill: parent
-        source: MediaService.artSource(root.player)
-        fillMode: Image.PreserveAspectCrop
-        asynchronous: true
-        cache: true
-        opacity: status === Image.Ready
-            ? (ShellSettings.barFrostedGlass ? 0.12 : 0.22) : 0
-        layer.enabled: opacity > 0
-        layer.effect: MultiEffect {
-            blurEnabled: true
-            blur: 0.8
-            blurMax: Appearance.px(28)
-            saturation: -0.25
+        anchors.margins: root.border.width
+        radius: Math.max(0, root.radius - root.border.width)
+        color: "transparent"
+
+        Image {
+            id: backgroundArt
+
+            anchors.fill: parent
+            source: MediaService.artSource(root.player)
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: true
+            cache: true
+            opacity: status === Image.Ready
+                ? (ShellSettings.barFrostedGlass ? 0.12 : 0.22) : 0
+            layer.enabled: opacity > 0
+            layer.effect: MultiEffect {
+                blurEnabled: true
+                blur: 0.8
+                blurMax: Appearance.px(28)
+                saturation: -0.25
+            }
+
+            Behavior on opacity {
+                NumberAnimation { duration: Appearance.fastDuration }
+            }
         }
 
-        Behavior on opacity {
-            NumberAnimation { duration: Appearance.fastDuration }
+        Rectangle {
+            anchors.fill: parent
+            color: ShellSettings.barFrostedGlass
+                ? Appearance.withAlpha(Appearance.barGlassBaseColor, 0.18)
+                : Appearance.withAlpha(Appearance.barLayer1, 0.72)
         }
-    }
 
-    Rectangle {
-        anchors.fill: parent
-        color: ShellSettings.barFrostedGlass
-            ? Appearance.withAlpha(Appearance.barGlassBaseColor, 0.18)
-            : Appearance.withAlpha(Appearance.barLayer1, 0.72)
-    }
-
-    MediaWaveform {
-        anchors.fill: parent
-        points: root.visualizerPoints
-        live: root.player.isPlaying
-        waveColor: Appearance.barPrimary
+        MediaWaveform {
+            anchors.fill: parent
+            points: root.visualizerPoints
+            live: root.player.isPlaying
+            waveColor: Appearance.barPrimary
+        }
     }
 
     MouseArea {
@@ -73,7 +81,7 @@ ClippingRectangle {
     RowLayout {
         anchors {
             fill: parent
-            margins: Appearance.px(13)
+            margins: root.contentInset
         }
         spacing: Appearance.px(14)
 

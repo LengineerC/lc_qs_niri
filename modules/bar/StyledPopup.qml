@@ -20,6 +20,8 @@ Item {
     readonly property var moveCurve: ShellSettings.popupBezierCurve
     readonly property bool geometryAnimationRunning:
         popupWidthAnimation.running || popupHeightAnimation.running
+    readonly property bool systemPage: page === "system"
+    readonly property real pixelRatio: Window.window?.devicePixelRatio ?? Screen.devicePixelRatio
     readonly property bool vertical: ShellSettings.barVertical
     readonly property string edge: ShellSettings.barPosition
     // The original animation runs in bar-relative axes: parallel (old X)
@@ -100,11 +102,11 @@ Item {
                     (parent?.height ?? Appearance.px(800))
                         - Appearance.barHeight - Appearance.px(8)));
         }
-        if (page === "system") {
-            return Math.min(Appearance.px(680),
-                Math.max(Appearance.px(420),
-                    (parent?.height ?? Appearance.px(760))
-                        - Appearance.barHeight - Appearance.px(8)));
+        if (systemPage) {
+            return Math.min(Appearance.px(800),
+                (parent?.height ?? Appearance.px(760))
+                    - Appearance.barHeight - Appearance.px(8),
+                loadedPanelHeight(420) + 16);
         }
         if (page === "battery")
             return loadedPanelHeight(390) + 16;
@@ -139,12 +141,12 @@ Item {
         return popupLayout.implicitHeight + Appearance.px(36);
     }
 
-    x: !vertical ? parallelPosition
+    x: contentPosition(!vertical ? parallelPosition
         : edge === "left" ? Appearance.barHeight
-        : (parent?.width ?? 0) - Appearance.barHeight - width
-    y: vertical ? parallelPosition
+        : (parent?.width ?? 0) - Appearance.barHeight - width)
+    y: contentPosition(vertical ? parallelPosition
         : edge === "top" ? Appearance.barHeight
-        : (parent?.height ?? 0) - Appearance.barHeight - height
+        : (parent?.height ?? 0) - Appearance.barHeight - height)
     width: vertical ? depthExtent * revealProgress : parallelExtent
     height: vertical ? parallelExtent : depthExtent * revealProgress
     visible: width > 0 && revealProgress > 0
@@ -275,6 +277,10 @@ Item {
     function loadedPanelHeight(fallbackHeight) {
         return dedicatedPanelLoader.item?.implicitHeight
             ?? Appearance.px(fallbackHeight);
+    }
+
+    function contentPosition(position) {
+        return systemPage ? Math.round(position * pixelRatio) / pixelRatio : position;
     }
 
     Component {
@@ -453,22 +459,24 @@ Item {
 
         width: root.vertical ? root.depthExtent : root.parallelExtent
         height: root.vertical ? root.parallelExtent : root.depthExtent
-        x: root.edge === "left" ? (-width - 5) * (1 - root.revealProgress)
-            : root.edge === "right" ? 5 * (1 - root.revealProgress) : 0
-        y: root.edge === "top" ? (-height - 5) * (1 - root.revealProgress)
-            : root.edge === "bottom" ? 5 * (1 - root.revealProgress) : 0
+        x: root.contentPosition(root.edge === "left" ? (-width - 5) * (1 - root.revealProgress)
+            : root.edge === "right" ? 5 * (1 - root.revealProgress) : 0)
+        y: root.contentPosition(root.edge === "top" ? (-height - 5) * (1 - root.revealProgress)
+            : root.edge === "bottom" ? 5 * (1 - root.revealProgress) : 0)
         opacity: root.revealProgress
         transform: Matrix4x4 {
-            matrix: root.deformMatrix
+            matrix: root.systemPage || (root.page === "media" && root.revealProgress >= 1
+                    && !root.geometryAnimationRunning)
+                ? Qt.matrix4x4() : root.deformMatrix
         }
 
         Item {
             id: panelBounds
 
-            x: 8
-            y: 8
+            x: root.contentPosition(8)
+            y: root.contentPosition(8)
             width: root.vertical ? root.popupWidth - 16 : parent.width - 16
-            height: root.vertical ? parent.height - 16 : root.popupHeight - 16
+            height: root.vertical && !root.systemPage ? parent.height - 16 : root.popupHeight - 16
         }
 
         ColumnLayout {
@@ -546,10 +554,8 @@ Item {
                 bottom: panelBounds.bottom
                 left: panelBounds.left
             }
-            // Weather is much wider than the other panels. Construct it at
-            // its final width and let the popup clip/reveal it while growing;
-            // otherwise every child is relaid out on every animation frame.
-            width: root.page === "weather"
+            // Lay out the wider panels at their final size while the popup reveals them.
+            width: root.page === "weather" || root.systemPage
                 ? Math.max(0, root.popupWidth - 16)
                 : Math.max(0, panelBounds.width)
         }
