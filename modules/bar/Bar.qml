@@ -71,11 +71,11 @@ Scope {
             // The blur is disabled only after the complete shape is offscreen.
             readonly property bool glassEffectActive:
                 ShellSettings.barFrostedGlass
-                    && NiriService.barRetractionProgress < 0.999
+                    && NiriService.overviewProgress < 0.999
             readonly property bool connectorGlassEffectActive:
                 ShellSettings.barFrostedGlass
                     && ShellSettings.screenCornersEnabled
-                    && NiriService.barRetractionProgress < 0.999
+                    && NiriService.overviewProgress < 0.999
 
             screen: modelData
             visible: !!modelData?.name
@@ -101,7 +101,7 @@ Scope {
             WlrLayershell.layer: WlrLayer.Top
             WlrLayershell.namespace: "quickshell:bar"
             WlrLayershell.keyboardFocus:
-                    NiriService.barRetractionProgress <= 0
+                    NiriService.overviewProgress <= 0
                     && (barContent.popupShown
                         || barContent.barContainsMouse)
                 ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
@@ -179,7 +179,7 @@ Scope {
             // Do not disable the whole Qt Quick subtree during overview.
             // Swap the Wayland input region instead, then restore a fresh,
             // fixed-coordinate mask after the slide-in animation completes.
-            mask: NiriService.barRetractionProgress > 0
+            mask: NiriService.overviewProgress > 0
                 ? overviewMask : normalMask
 
             Timer {
@@ -253,20 +253,20 @@ Scope {
                 // events to content drawn below the bar.
                 height: parent.height
                 x: ShellSettings.barPosition === "left"
-                    ? barWindow.hiddenOffset * NiriService.barRetractionProgress
+                    ? barWindow.hiddenOffset * NiriService.overviewProgress
                     : ShellSettings.barPosition === "right"
-                    ? -barWindow.hiddenOffset * NiriService.barRetractionProgress : 0
+                    ? -barWindow.hiddenOffset * NiriService.overviewProgress : 0
                 y: ShellSettings.barPosition === "top"
-                    ? barWindow.hiddenOffset * NiriService.barRetractionProgress
+                    ? barWindow.hiddenOffset * NiriService.overviewProgress
                     : ShellSettings.barPosition === "bottom"
-                    ? -barWindow.hiddenOffset * NiriService.barRetractionProgress : 0
+                    ? -barWindow.hiddenOffset * NiriService.overviewProgress : 0
 
                 BarContent {
                     id: barContent
 
                     outputName: (modelData?.name ?? "")
                     effectsOpacity:
-                        1 - NiriService.barRetractionProgress
+                        1 - NiriService.overviewProgress
                     anchors {
                         top: parent.top
                         bottom: parent.bottom

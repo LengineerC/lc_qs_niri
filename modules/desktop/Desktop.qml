@@ -18,7 +18,7 @@ Scope {
     property bool spectrumAudible: false
     readonly property bool spectrumEnabled: ShellSettings.ready
         && ShellSettings.desktopSpectrumEnabled && Quickshell.screens.length > 0
-        && !LockService.locked && !NiriService.overviewOpen && NiriService.launchpadProgress <= 0
+        && !LockService.locked && !NiriService.overviewOpen
 
     Timer {
         id: spectrumSilenceTimer

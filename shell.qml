@@ -46,8 +46,8 @@ ShellRoot {
     Desktop {
     }
 
-    LauncherModule.Launchpad {
-        id: launchpad
+    LauncherModule.Spotlight {
+        id: spotlight
     }
 
     SettingsWindow {
@@ -66,7 +66,7 @@ ShellRoot {
     }
 
     Dock {
-        onLauncherRequested: outputName => launchpad.showOnOutput(outputName)
+        onLauncherRequested: outputName => spotlight.showOnOutput(outputName)
     }
 
 }

@@ -57,12 +57,6 @@ Singleton {
     property string desktopSpectrumStyle: "bars"
     property string wallpaperFillMode: "PreserveAspectCrop"
     property string wallpaperTransition: "random"
-    // "window" uses Niri's regular compositor blur; "wallpaper" renders a
-    // blurred copy of the current wallpaper inside Launchpad.
-    property string launchpadBackgroundMode: "window"
-    // Keep the full-screen Launchpad available while allowing the launcher
-    // IPC to use a compact, centered Spotlight surface instead.
-    property bool launcherUseSpotlight: false
     property bool showCpuUsage: true
     property bool showMemoryUsage: true
     property bool showCpuTemperature: false
@@ -424,8 +418,6 @@ Singleton {
             desktopSpectrumStyle: desktopSpectrumStyle,
             wallpaperFillMode: wallpaperFillMode,
             wallpaperTransition: wallpaperTransition,
-            launchpadBackgroundMode: launchpadBackgroundMode,
-            launcherUseSpotlight: launcherUseSpotlight,
             showCpuUsage: showCpuUsage,
             showMemoryUsage: showMemoryUsage,
             showCpuTemperature: showCpuTemperature,
@@ -453,7 +445,8 @@ Singleton {
         let needsMigration = false;
         try {
             const state = JSON.parse(data);
-            if (state.version !== 30)
+            if (state.version !== 30 || "launchpadBackgroundMode" in state
+                    || "launcherUseSpotlight" in state)
                 needsMigration = true;
             if (typeof state.showActiveWindowIcon === "boolean")
                 showActiveWindowIcon = state.showActiveWindowIcon;
@@ -621,16 +614,6 @@ Singleton {
                 wallpaperTransition = state.wallpaperTransition;
             else
                 needsMigration = true;
-            if (["window", "wallpaper"].indexOf(
-                    state.launchpadBackgroundMode) >= 0) {
-                launchpadBackgroundMode = state.launchpadBackgroundMode;
-            } else {
-                needsMigration = true;
-            }
-            if (typeof state.launcherUseSpotlight === "boolean")
-                launcherUseSpotlight = state.launcherUseSpotlight;
-            else
-                needsMigration = true;
             if (typeof state.showCpuUsage === "boolean")
                 showCpuUsage = state.showCpuUsage;
             else
@@ -796,8 +779,6 @@ Singleton {
         desktopSpectrumStyle = "bars";
         wallpaperFillMode = "PreserveAspectCrop";
         wallpaperTransition = "random";
-        launchpadBackgroundMode = "window";
-        launcherUseSpotlight = false;
         showCpuUsage = true;
         showMemoryUsage = true;
         showCpuTemperature = false;
@@ -863,8 +844,6 @@ Singleton {
     onDesktopSpectrumStyleChanged: scheduleSave()
     onWallpaperFillModeChanged: scheduleSave()
     onWallpaperTransitionChanged: scheduleSave()
-    onLaunchpadBackgroundModeChanged: scheduleSave()
-    onLauncherUseSpotlightChanged: scheduleSave()
     onShowCpuUsageChanged: scheduleSave()
     onShowMemoryUsageChanged: scheduleSave()
     onShowCpuTemperatureChanged: scheduleSave()
@@ -1017,15 +996,6 @@ Singleton {
                 root.wallpaperTransition = transition;
         }
 
-        function setLaunchpadBackgroundMode(mode: string): void {
-            if (["window", "wallpaper"].indexOf(mode) >= 0)
-                root.launchpadBackgroundMode = mode;
-        }
-
-        function setLauncherUseSpotlight(enabled: bool): void {
-            root.launcherUseSpotlight = enabled;
-        }
-
         function setScreenCornerColor(color: string): void {
             if (/^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/.test(color))
                 root.screenCornerColor = color;
@@ -1077,8 +1047,6 @@ Singleton {
                 desktopSpectrumStyle: root.desktopSpectrumStyle,
                 wallpaperFillMode: root.wallpaperFillMode,
                 wallpaperTransition: root.wallpaperTransition,
-                launchpadBackgroundMode: root.launchpadBackgroundMode,
-                launcherUseSpotlight: root.launcherUseSpotlight,
                 showCpuUsage: root.showCpuUsage,
                 showMemoryUsage: root.showMemoryUsage,
                 showCpuTemperature: root.showCpuTemperature,

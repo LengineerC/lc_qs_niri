@@ -374,60 +374,6 @@ Item {
 
         Rectangle {
             Layout.fillWidth: true
-            implicitHeight: launchpadBackgroundRow.implicitHeight
-                + Appearance.px(20)
-            radius: Appearance.smallRadius
-            color: SettingsPalette.layer3
-            border.width: 1
-            border.color: SettingsPalette.outline
-
-            RowLayout {
-                id: launchpadBackgroundRow
-
-                anchors {
-                    left: parent.left
-                    right: parent.right
-                    top: parent.top
-                    margins: Appearance.spacingMedium
-                }
-                spacing: Appearance.spacingSmall
-
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: 0
-
-                    PanelText {
-                        text: I18n.tr("launchpadBackground")
-                        color: SettingsPalette.layer0Text
-                    }
-
-                    PanelText {
-                        text: I18n.tr("launchpadBackgroundHint")
-                        color: SettingsPalette.subtext
-                        font.pixelSize: Appearance.smallFontSize
-                    }
-                }
-
-                ModeButton {
-                    label: I18n.tr("launchpadBlurWindow")
-                    selected: ShellSettings.launchpadBackgroundMode
-                        === "window"
-                    onClicked:
-                        ShellSettings.launchpadBackgroundMode = "window"
-                }
-
-                ModeButton {
-                    label: I18n.tr("launchpadBlurWallpaper")
-                    selected: ShellSettings.launchpadBackgroundMode
-                        === "wallpaper"
-                    onClicked:
-                        ShellSettings.launchpadBackgroundMode = "wallpaper"
-                }
-            }
-        }
-
-        Rectangle {
-            Layout.fillWidth: true
             implicitHeight: themeOptions.implicitHeight + Appearance.px(20)
             radius: Appearance.smallRadius
             color: SettingsPalette.layer3
