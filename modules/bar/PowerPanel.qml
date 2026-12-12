@@ -250,12 +250,6 @@ Item {
             title: I18n.tr("powerMenu")
             showDivider: false
             Layout.bottomMargin: Appearance.spacingSmall
-
-            PanelText {
-                text: I18n.tr("holdToConfirm")
-                color: Appearance.barLayer1Text
-                font.pixelSize: Appearance.smallFontSize
-            }
         }
 
         Rectangle {

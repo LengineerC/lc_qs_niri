@@ -493,7 +493,6 @@ Singleton {
         session: ["会话", "Session"],
         active: ["活动", "Active"],
         powerMenu: ["电源菜单", "Power menu"],
-        holdToConfirm: ["长按确认", "Hold to confirm"],
         shutDown: ["关机", "Shut down"],
         restart: ["重启", "Restart"],
         logOut: ["注销", "Log out"],
