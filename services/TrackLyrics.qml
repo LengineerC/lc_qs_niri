@@ -17,7 +17,9 @@ Item {
         (player?.trackAlbum ?? "").trim(),
         player?.lengthSupported ? Math.max(0, Math.round(player.length)) : 0
     ]
-    readonly property string trackKey: JSON.stringify(track)
+    readonly property bool isSPlayer: player?.dbusName?.startsWith(
+        "org.mpris.MediaPlayer2.splayer_next") ?? false
+    readonly property string trackKey: JSON.stringify([isSPlayer, ...track])
     readonly property bool canLoad: tracking && track[0] !== ""
         && !!player?.positionSupported
         && player.playbackState !== MprisPlaybackState.Stopped
@@ -94,7 +96,10 @@ Item {
 
         onLoaded: {
             item.requestedTrack = root.trackKey;
-            item.exec(["python3", root.fetcherPath, ...root.track.map(String)]);
+            const command = ["python3", root.fetcherPath, ...root.track.map(String)];
+            if (root.isSPlayer)
+                command.push("--splayer");
+            item.exec(command);
         }
     }
 

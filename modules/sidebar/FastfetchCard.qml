@@ -78,6 +78,16 @@ ClippingRectangle {
     border.color: Appearance.withAlpha(cardPalette.outline, 0.58)
     clip: true
 
+    Rectangle {
+        anchors.fill: parent
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop { position: 0; color: Appearance.withAlpha(cardPalette.primary, 0.055) }
+            GradientStop { position: 0.58; color: Appearance.withAlpha(cardPalette.primary, 0) }
+            GradientStop { position: 1; color: Appearance.withAlpha(cardPalette.tertiary, 0.03) }
+        }
+    }
+
     AppText {
         anchors.right: parent.right
         anchors.bottom: parent.bottom

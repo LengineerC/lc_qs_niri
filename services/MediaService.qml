@@ -287,6 +287,18 @@ Singleton {
     IpcHandler {
         target: "media"
 
+        function lyricsStatus(): string {
+            return JSON.stringify({
+                player: root.activePlayer?.identity ?? "",
+                position: root.activePlayer?.position ?? 0,
+                canLoad: activeTrack.canLoad,
+                loaded: activeTrack.loadedTrack === activeTrack.trackKey,
+                lines: activeTrack.hasLyrics ? activeTrack.lines.length : 0,
+                firstLineMs: activeTrack.hasLyrics ? activeTrack.lines[0][0] : null,
+                hasCurrentLine: root.activeLyric.length > 0
+            });
+        }
+
         function playPause(): void {
             root.togglePlaying(root.activePlayer);
         }

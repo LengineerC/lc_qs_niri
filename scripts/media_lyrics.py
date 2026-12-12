@@ -3,12 +3,15 @@
 import base64
 import binascii
 import hashlib
+import html
 import json
 import os
 import re
+import sqlite3
 import sys
 import tempfile
 import zlib
+from contextlib import closing
 from http.client import HTTPException
 from pathlib import Path
 from urllib.parse import urlencode
@@ -24,6 +27,7 @@ LRC_STAMP = r"\[(\d+):(\d{1,2})(?:[.:](\d{1,3}))?\]"
 LRC_LINE = re.compile(rf"^(?P<stamps>(?:{LRC_STAMP})+)(?P<lyric>.*)$")
 KRC_LINE = re.compile(r"^\[(\d+),\d+\](.*)$")
 KRC_WORD = re.compile(r"<-?\d+,-?\d+,-?\d+>")
+SPLAYER_WORD = re.compile(r"\(-?\d+,\d+(?:,\d+)?\)|<-?\d+,\d+(?:,\d+)?>")
 
 
 def request_json(url, **params):
@@ -78,6 +82,60 @@ def normalized_name(value):
     return "".join(character for character in value.casefold() if character.isalnum())
 
 
+def parse_splayer_lyrics(fmt, content):
+    if fmt == "qrc":
+        # QRC stores the lines inside an XML attribute. Preserve line breaks.
+        match = re.search(r'LyricContent="([^"]*)"', content)
+        if match:
+            content = html.unescape(match[1])
+    if fmt in ("yrc", "qrc", "krc"):
+        content = SPLAYER_WORD.sub("", content)
+    return parse_lyrics(content)
+
+
+def splayer_lyrics(title, artist, album, duration):
+    config = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+    library = config / "SPlayer-Next/app-data/database/library.db"
+    wanted_artist = normalized_name(artist)
+    if not library.is_file() or not wanted_artist or not duration:
+        return []
+
+    # The MPRIS track ID is a timestamp. Resolve the platform ID locally
+    # using only matching track records, without modifying SPlayer's cache.
+    query = """
+        SELECT h.track_json, c.data
+        FROM play_history AS h
+        JOIN lyric_cache AS c ON c.platform = h.source AND c.platform_id = h.track_id
+        WHERE json_valid(h.track_json)
+            AND json_extract(h.track_json, '$.title') = ?
+            AND abs(json_extract(h.track_json, '$.duration') - ?) <= 2000
+        ORDER BY h.started_at DESC LIMIT 8
+    """
+    try:
+        uri = library.as_uri() + "?mode=ro"
+        with closing(sqlite3.connect(uri, uri=True, timeout=0.15)) as db:
+            rows = db.execute(query, (title, duration * 1000)).fetchall()
+    except (sqlite3.Error, ValueError):
+        return []
+
+    for metadata, cached in rows:
+        try:
+            track = json.loads(metadata)
+            artists = [entry["name"] for entry in track["artists"]]
+            if not artists or wanted_artist not in (
+                    normalized_name("".join(artists)), normalized_name(artists[0])):
+                continue
+            if album and normalized_name(album) != normalized_name(track["album"]["name"]):
+                continue
+            data = json.loads(cached)
+            lines = parse_splayer_lyrics(data["format"], data["content"])
+            if lines:
+                return lines
+        except (ValueError, TypeError, IndexError, KeyError, AttributeError):
+            continue
+    return []
+
+
 def score_match(title, artist, album, duration, match_title, match_artist,
                 match_album, match_duration):
     if normalized_name(title) != normalized_name(match_title):
@@ -85,26 +143,35 @@ def score_match(title, artist, album, duration, match_title, match_artist,
 
     wanted_artist = normalized_name(artist)
     found_artist = normalized_name(match_artist)
+    wanted_album = normalized_name(album)
+    same_album = bool(wanted_album) and wanted_album == normalized_name(match_album)
+    try:
+        match_duration = float(match_duration or 0)
+    except (ValueError, TypeError):
+        match_duration = 0
+    difference = (abs(duration - match_duration)
+                  if duration > 0 and match_duration > 0 else None)
+    if difference is not None and difference > 10:
+        return -1
+
     if wanted_artist and found_artist:
         if wanted_artist == found_artist:
             score = 6
         elif wanted_artist in found_artist or found_artist in wanted_artist:
             score = 3
+        elif (same_album and wanted_album != normalized_name(title)
+              and difference is not None and difference <= 2):
+            # A release may credit the group instead of the vocalist. Keep
+            # this below artist matches even with the album and timing bonus.
+            return 1
         else:
             return -1
     else:
         score = 0
 
-    if album and normalized_name(album) == normalized_name(match_album):
+    if same_album:
         score += 2
-    try:
-        match_duration = float(match_duration or 0)
-    except (ValueError, TypeError):
-        match_duration = 0
-    if duration > 0 and match_duration > 0:
-        difference = abs(duration - match_duration)
-        if difference > 10:
-            return -1
+    if difference is not None:
         score += 3 if difference <= 2 else 1
     return score
 
@@ -202,6 +269,7 @@ def load_lyrics(title, artist, album, duration):
 
 
 if __name__ == "__main__":
-    _, title, artist, album, duration = sys.argv
-    print(json.dumps(load_lyrics(title, artist, album, int(duration)),
-                     ensure_ascii=False))
+    _, title, artist, album, duration, *options = sys.argv
+    track = title, artist, album, int(duration)
+    local = splayer_lyrics(*track) if "--splayer" in options else []
+    print(json.dumps(local or load_lyrics(*track), ensure_ascii=False))

@@ -129,7 +129,30 @@ Rectangle {
                 Layout.fillWidth: true
                 spacing: Appearance.spacingSmall
 
+                AppText {
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+                    text: MediaService.cleanTitle(root.player.trackTitle) || I18n.tr("unknownTitle")
+                    textFormat: Text.PlainText
+                    color: Appearance.barLayer0Text
+                    wrapMode: Text.Wrap
+                    maximumLineCount: 2
+                    elide: Text.ElideRight
+                    font.pixelSize: Appearance.largeFontSize + Appearance.px(2)
+                    font.weight: Font.Bold
+
+                    // Only the first line needs to reserve room for the player badge.
+                    onLineLaidOut: line => {
+                        if (line.number === 1) {
+                            line.width = details.width;
+                            line.y = Math.max(line.y, playerBadge.implicitHeight + Appearance.px(1));
+                        }
+                    }
+                }
+
                 Rectangle {
+                    id: playerBadge
+                    Layout.alignment: Qt.AlignTop | Qt.AlignRight
                     implicitWidth: Math.min(Appearance.px(146),
                         Math.ceil(playerIdentity.implicitWidth) + 2 * Appearance.px(10) + 1)
                     implicitHeight: Math.max(Appearance.px(23), playerIdentity.implicitHeight + Appearance.px(6))
@@ -151,28 +174,16 @@ Rectangle {
                         font.weight: Font.DemiBold
                     }
                 }
-
-                AppText {
-                    Layout.fillWidth: true
-                    text: root.player.trackAlbum
-                    textFormat: Text.PlainText
-                    color: Appearance.barLayer1Text
-                    elide: Text.ElideRight
-                    font.pixelSize: Appearance.smallFontSize
-                }
             }
 
             AppText {
                 Layout.fillWidth: true
-                Layout.topMargin: Appearance.spacingTiny
-                text: MediaService.cleanTitle(root.player.trackTitle) || I18n.tr("unknownTitle")
+                visible: text.length > 0
+                text: (root.player.trackAlbum || "").trim()
                 textFormat: Text.PlainText
-                color: Appearance.barLayer0Text
-                wrapMode: Text.Wrap
-                maximumLineCount: 2
+                color: Appearance.barLayer1Text
                 elide: Text.ElideRight
-                font.pixelSize: Appearance.largeFontSize + Appearance.px(2)
-                font.weight: Font.Bold
+                font.pixelSize: Appearance.smallFontSize
             }
 
             AppText {
