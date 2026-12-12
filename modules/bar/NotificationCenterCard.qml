@@ -2,11 +2,8 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
-import Quickshell
-import Quickshell.Widgets
 import qs.common
 import qs.common.widgets
-import qs.services
 
 Rectangle {
     id: root
@@ -17,18 +14,15 @@ Rectangle {
     signal activated
     signal secondaryAction
 
-    implicitHeight: contentLayout.implicitHeight + Appearance.px(20)
-    radius: Appearance.smallRadius
-    color: cardArea.containsMouse
-        ? Appearance.barLayer1Hover : Appearance.barLayer1
-    border.width: historical ? 1 : 2
-    border.color: historical
-        ? Appearance.barOutline : Appearance.barPrimary
+    implicitHeight: contentLayout.implicitHeight + Appearance.spacingMedium * 2
+    radius: Appearance.panelRadius
+    color: cardArea.containsMouse ? Appearance.barLayer1Hover
+        : historical ? Appearance.barLayer1
+        : Appearance.mix(Appearance.barLayer1, Appearance.barPrimaryContainer, 0.32)
 
     function timeText() {
         const date = new Date(notificationEntry.timestamp);
-        const elapsed = Math.max(0, Date.now() - date.getTime());
-        const minutes = Math.floor(elapsed / 60000);
+        const minutes = Math.floor(Math.max(0, Date.now() - date.getTime()) / 60000);
         if (minutes < 1)
             return I18n.tr("justNow");
         if (minutes < 60)
@@ -48,11 +42,9 @@ Rectangle {
 
     RowLayout {
         id: contentLayout
-        anchors {
-            fill: parent
-            margins: Appearance.px(10)
-        }
-        spacing: Appearance.px(10)
+        anchors.fill: parent
+        anchors.margins: Appearance.spacingMedium
+        spacing: Appearance.spacingMedium
 
         NotificationAvatar {
             Layout.alignment: Qt.AlignTop
@@ -62,94 +54,88 @@ Rectangle {
 
         ColumnLayout {
             Layout.fillWidth: true
-            spacing: Appearance.px(2)
+            spacing: Appearance.px(3)
 
             RowLayout {
                 Layout.fillWidth: true
                 spacing: Appearance.px(6)
 
+                Rectangle {
+                    visible: !root.historical
+                    implicitWidth: Appearance.px(7)
+                    implicitHeight: implicitWidth
+                    radius: width / 2
+                    color: Appearance.barPrimary
+                }
+
                 AppText {
                     Layout.fillWidth: true
-                    text: root.notificationEntry.appName
-                        || I18n.tr("unknownApplication")
-                    color: Appearance.barSubtext
+                    text: root.notificationEntry.appName || I18n.tr("unknownApplication")
+                    textFormat: Text.PlainText
+                    color: root.historical ? Appearance.barLayer1Text : Appearance.barPrimary
                     elide: Text.ElideRight
-                    font {
-                        family: Appearance.fontFamily
-                        pixelSize: Appearance.smallFontSize
-                    }
+                    font.pixelSize: Appearance.smallFontSize
+                    font.weight: Font.DemiBold
                 }
 
                 AppText {
                     text: root.timeText()
-                    color: Appearance.barSubtext
-                    font {
-                        family: Appearance.fontFamily
-                        pixelSize: Appearance.smallFontSize
-                    }
+                    color: Appearance.barLayer1Text
+                    font.pixelSize: Appearance.smallFontSize
                 }
             }
 
             AppText {
                 Layout.fillWidth: true
-                text: root.notificationEntry.summary
-                    || I18n.tr("notification")
+                text: root.notificationEntry.summary || I18n.tr("notification")
+                textFormat: Text.PlainText
                 color: Appearance.barLayer0Text
                 elide: Text.ElideRight
-                font {
-                    family: Appearance.fontFamily
-                    pixelSize: Appearance.fontSize
-                    weight: Font.DemiBold
-                }
+                maximumLineCount: 1
+                font.pixelSize: Appearance.fontSize
+                font.weight: Font.DemiBold
             }
 
             AppText {
                 Layout.fillWidth: true
                 visible: text.length > 0
                 text: root.notificationEntry.body
+                textFormat: Text.PlainText
                 color: Appearance.barLayer1Text
                 wrapMode: Text.Wrap
                 elide: Text.ElideRight
                 maximumLineCount: 2
-                font {
-                    family: Appearance.fontFamily
-                    pixelSize: Appearance.smallFontSize
-                }
+                font.pixelSize: Appearance.smallFontSize
             }
         }
 
         Rectangle {
             Layout.alignment: Qt.AlignTop
-            implicitWidth: Appearance.px(27)
-            implicitHeight: Appearance.px(27)
-            radius: Appearance.fullRadius
+            implicitWidth: Appearance.compactControlHeight
+            implicitHeight: implicitWidth
+            radius: width / 2
             color: actionArea.containsMouse
-                ? Appearance.barLayer1Active : "transparent"
+                ? (root.historical ? Appearance.barErrorContainer : Appearance.barPrimary)
+                : (root.historical ? "transparent" : Appearance.barLayer1)
 
             AppText {
                 anchors.centerIn: parent
                 text: root.historical ? "󰆴" : "󰄬"
                 color: root.historical
-                    ? Appearance.barError : Appearance.barPrimary
-                font {
-                    family: Appearance.iconFontFamily
-                    weight: Font.Normal
-                    pixelSize: Appearance.px(14)
-                }
+                    ? (actionArea.containsMouse ? Appearance.barOnErrorContainer : Appearance.barSubtext)
+                    : (actionArea.containsMouse ? Appearance.barOnPrimary : Appearance.barPrimary)
+                font.family: Appearance.iconFontFamily
+                font.weight: Font.Normal
+                font.pixelSize: Appearance.px(15)
             }
 
             MouseArea {
                 id: actionArea
                 anchors.fill: parent
-                z: 2
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: root.secondaryAction()
             }
         }
-    }
-
-    Behavior on color {
-        ColorAnimation { duration: Appearance.fastDuration }
     }
 }

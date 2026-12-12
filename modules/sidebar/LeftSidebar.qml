@@ -371,15 +371,14 @@ Item {
     Component {
         id: quickNoteComponent
         QuickNote {
+            editorHeight: Math.max(Appearance.px(240), Math.min(Appearance.px(653), Math.round(moduleViewport.height * 0.54)))
             color: root.cardSurface(Theme.palette.m3surfaceContainer, 0.35)
         }
     }
 
     Component {
         id: dayProgressComponent
-        DayProgressCard {
-            active: root.shown
-        }
+        DayProgressCard {}
     }
 
     FadingViewport {
@@ -493,6 +492,16 @@ Item {
                             anchors.fill: parent
                             sourceComponent:
                                 root.moduleComponent(moduleDelegate.moduleKey)
+                        }
+
+                        // Pause scenery outside the viewport, leaving the countdown service running.
+                        Binding {
+                            target: moduleDelegate.moduleKey === "dayProgress"
+                                || moduleDelegate.moduleKey === "focusTimer" ? moduleLoader.item : null
+                            property: "active"
+                            value: root.shown && (moduleDelegate.dragging
+                                || (moduleGrid.y + moduleDelegate.y < moduleScroll.contentY + moduleScroll.height
+                                    && moduleGrid.y + moduleDelegate.y + moduleDelegate.height > moduleScroll.contentY))
                         }
 
                         Rectangle {

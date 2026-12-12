@@ -21,7 +21,7 @@ Item {
 
     implicitWidth: Appearance.px(570)
     implicitHeight: Math.min(Appearance.px(630),
-        Appearance.px(72)
+        Appearance.px(60)
             + Math.max(Appearance.px(150),
                 playerColumn.implicitHeight + Appearance.px(10)))
 
@@ -38,25 +38,17 @@ Item {
             iconSize: Appearance.px(22)
             title: I18n.tr("media")
             showActions: MediaService.players.length > 0
-            dividerSpacing: Appearance.px(9)
+            showDivider: false
             onCloseClicked: root.closeRequested()
 
-            AppText {
-                text: MediaService.players.length
-                    + " " + I18n.tr(
-                        MediaService.players.length === 1
-                            ? "mediaPlayer" : "mediaPlayers")
-                color: Appearance.barSubtext
-                font {
-                    family: Appearance.fontFamily
-                    pixelSize: Appearance.smallFontSize
-                }
-            }
+            CountBadge { count: MediaService.players.length }
         }
 
-        Item {
+        Rectangle {
             Layout.fillWidth: true
             Layout.fillHeight: true
+            radius: Appearance.featureRadius
+            color: MediaService.players.length ? "transparent" : Appearance.barLayer2
 
             Flickable {
                 id: mediaScroll
@@ -71,8 +63,8 @@ Item {
                 ColumnLayout {
                     id: playerColumn
 
-                    width: parent.width
-                    spacing: Appearance.px(10)
+                    width: mediaScroll.width - (mediaScroll.contentHeight > mediaScroll.height ? Appearance.px(8) : 0)
+                    spacing: Appearance.spacingSmall
 
                     Repeater {
                         model: MediaService.players
@@ -82,7 +74,9 @@ Item {
 
                             Layout.fillWidth: true
                             player: modelData
-                            visualizerPoints: root.visualizerPoints
+                            inView: root.visualizerActive && y + height > mediaScroll.contentY
+                                && y < mediaScroll.contentY + mediaScroll.height
+                            visualizerPoints: inView && player.isPlaying ? root.visualizerPoints : []
                         }
                     }
                 }
@@ -94,6 +88,7 @@ Item {
 
             ColumnLayout {
                 anchors.centerIn: parent
+                width: parent.width - Appearance.spacingLarge * 2
                 visible: MediaService.players.length === 0
                 spacing: Appearance.spacingSmall
 
@@ -120,7 +115,8 @@ Item {
                 }
 
                 AppText {
-                    Layout.alignment: Qt.AlignHCenter
+                    Layout.fillWidth: true
+                    wrapMode: Text.Wrap
                     text: I18n.tr("mprisPlayerHint")
                     color: Appearance.barSubtext
                     horizontalAlignment: Text.AlignHCenter

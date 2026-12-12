@@ -26,10 +26,7 @@ Rectangle {
 
     property string deleteTargetFileName: ""
     property string deleteTargetPath: ""
-    
-    // 2560*1440 1.25x
-    // property int editorHeight: Appearance.px(365)
-    // 2560*1440 1x
+
     property int editorHeight: Appearance.px(653)
     readonly property int outlineWidth: Math.max(1, Math.round(Appearance.px(1)))
 
@@ -106,10 +103,6 @@ Rectangle {
 
     radius: Appearance.featureRadius
     color: Appearance.barLayer3
-
-    border.width: 1
-    border.color: Appearance.withAlpha(
-        Appearance.barOutline, 0.58)
 
     MouseArea {
         anchors.fill: parent
@@ -1124,68 +1117,65 @@ Rectangle {
 
         spacing: Appearance.px(10)
 
-        /*
-         * 小组件状态与操作区。标题由下面的当前笔记卡片承担，
-         * 这里不再保留独立标题栏。
-         */
         RowLayout {
             Layout.fillWidth: true
-            Layout.leftMargin: Appearance.px(3)
-            Layout.rightMargin: Appearance.px(1)
+            Layout.leftMargin: Appearance.px(5)
             spacing: Appearance.spacingTiny
 
-            Rectangle {
-                implicitWidth: Appearance.px(7)
-                implicitHeight: Appearance.px(7)
-                radius: Appearance.fullRadius
-                color: root.operationError.length > 0
-                    ? Appearance.barError
-                    : root.dirty || root.saving
-                        ? Appearance.barPrimary
-                        : Appearance.withAlpha(
-                            Appearance.barLayer0Text, 0.42)
-            }
-
-            AppText {
+            ColumnLayout {
                 Layout.fillWidth: true
-                text: root.statusText
-                color: root.operationError.length > 0
-                    ? Appearance.barError
-                    : Appearance.barSubtext
-                elide: Text.ElideRight
-                font {
-                    family: Appearance.fontFamily
-                    pixelSize: Appearance.smallFontSize
-                    weight: Font.Medium
+                Layout.minimumWidth: 0
+                spacing: Appearance.px(2)
+
+                AppText {
+                    Layout.fillWidth: true
+                    text: I18n.tr("quickNote")
+                    color: Appearance.barLayer0Text
+                    font.pixelSize: Appearance.fontSize
+                    font.weight: Font.DemiBold
+                    elide: Text.ElideRight
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: Appearance.px(5)
+                    Rectangle {
+                        implicitWidth: Appearance.px(6)
+                        implicitHeight: implicitWidth
+                        radius: width / 2
+                        color: root.operationError || root.confirmingDelete ? Appearance.barError
+                            : root.dirty || root.saving ? Appearance.barPrimary : Appearance.barSubtext
+                    }
+                    AppText {
+                        Layout.fillWidth: true
+                        text: root.statusText
+                        color: root.operationError || root.confirmingDelete
+                            ? Appearance.barError : Appearance.barLayer1Text
+                        font.pixelSize: Appearance.smallFontSize
+                        wrapMode: Text.Wrap
+                    }
                 }
             }
 
             HeaderButton {
-                /*
-                 * file-plus
-                 */
-                icon: "󰈔"
+                visible: root.hasCurrentNote && !root.confirmingDelete
+                icon: root.previewMode ? "󰏫" : "󰈈"
+                accent: root.previewMode
+                onClicked: root.togglePreviewMode()
+            }
+
+            HeaderButton {
+                icon: "󰐕"
                 accent: true
-
-                enabled: root.directoryReady
-                    && !root.confirmingDelete
-                    && !root.fileOperationRunning
-
+                visible: !root.confirmingDelete
+                enabled: root.directoryReady && !root.fileOperationRunning
                 onClicked: root.requestNewNote()
             }
 
             HeaderButton {
-                /*
-                 * rename
-                 */
                 icon: "󰑕"
-                visible: root.hasCurrentNote
-
-                enabled: root.initialized
-                    && root.currentPath.length > 0
-                    && !root.confirmingDelete
-                    && !root.fileOperationRunning
-
+                visible: root.hasCurrentNote && !root.confirmingDelete
+                enabled: !root.fileOperationRunning
                 onClicked: root.beginRename()
             }
 
@@ -1193,36 +1183,22 @@ Rectangle {
                 visible: root.hasCurrentNote && !root.confirmingDelete
                 icon: "󰆴"
                 destructive: true
-
-                enabled: root.initialized
-                    && root.currentPath.length > 0
-                    && !root.fileOperationRunning
-
+                enabled: !root.fileOperationRunning
                 onClicked: root.requestDelete()
             }
 
             HeaderButton {
-                /*
-                * 确认删除
-                */
                 visible: root.confirmingDelete
                 icon: "󰄬"
                 destructive: true
-
                 enabled: !root.fileOperationRunning
-
                 onClicked: root.confirmDelete()
             }
 
             HeaderButton {
-                /*
-                * 取消删除
-                */
                 visible: root.confirmingDelete
                 icon: "󰅖"
-
                 enabled: !root.fileOperationRunning
-
                 onClicked: root.cancelDelete()
             }
         }
@@ -1298,161 +1274,59 @@ Rectangle {
             }
         }
 
-        /*
-         * 文件列表
-         */
         Rectangle {
-            id: noteSelectorBox
+            id: selectorButton
 
             Layout.fillWidth: true
-            visible: noteFolderModel.count > 0
-            implicitHeight: Appearance.px(54)
-
+            visible: noteFolderModel.count > 0 && !root.renaming
+            implicitHeight: Appearance.px(44)
             radius: Appearance.panelRadius
-            color: Appearance.barLayer1
-
-            border.width: 1
-            border.color: noteSelectorPopup.opened
-                ? Appearance.withAlpha(Appearance.barPrimary, 0.72)
-                : Appearance.barLayer0Border
+            color: noteSelectorPopup.opened ? Appearance.barPrimaryContainer
+                : selectorMouse.containsMouse ? Appearance.barLayer1Hover : Appearance.barLayer1
 
             RowLayout {
-                anchors {
-                    fill: parent
-                    leftMargin: Appearance.px(10)
-                    rightMargin: Appearance.px(10)
-                }
-
+                anchors.fill: parent
+                anchors.leftMargin: Appearance.spacingMedium
+                anchors.rightMargin: Appearance.spacingMedium
                 spacing: Appearance.spacingSmall
 
-                Rectangle {
-                    implicitWidth: Appearance.px(34)
-                    implicitHeight: Appearance.px(34)
-                    radius: Appearance.px(11)
-                    color: Appearance.barPrimaryContainer
-
-                    AppText {
-                        anchors.centerIn: parent
-                        text: "󰠮"
-                        color: Appearance.barPrimaryContainerText
-                        font {
-                            family: Appearance.iconFontFamily
-                            weight: Font.Normal
-                            pixelSize: Appearance.px(18)
-                        }
-                    }
-                }
-
-                Rectangle {
-                    id: selectorButton
-
-                    Layout.fillWidth: true
-                    Layout.preferredHeight:
-                        Appearance.px(40)
-
-                    radius: Appearance.cardRadius
-
-                    color: selectorMouse.containsMouse
-                        || noteSelectorPopup.opened
-                            ? Appearance.barLayer1Active
-                            : "transparent"
-
-                    AppText {
-                        anchors {
-                            left: parent.left
-                            right: dropIcon.left
-                            verticalCenter:
-                                parent.verticalCenter
-
-                            leftMargin:
-                                Appearance.px(6)
-
-                            rightMargin:
-                                Appearance.px(8)
-                        }
-
-                        text: root.currentNoteDisplayName
-
-                        color: root.currentFileName.length > 0
-                            ? Appearance.barLayer0Text
-                            : Appearance.barSubtext
-
-                        elide: Text.ElideMiddle
-                        verticalAlignment:
-                            Text.AlignVCenter
-
-                        font {
-                            family: Appearance.fontFamily
-                            pixelSize:
-                                Appearance.fontSize
-                            weight: Font.DemiBold
-                        }
-                    }
-
-                    AppText {
-                        id: dropIcon
-
-                        anchors {
-                            right: parent.right
-                            rightMargin:
-                                Appearance.px(9)
-
-                            verticalCenter:
-                                parent.verticalCenter
-                        }
-
-                        text: noteSelectorPopup.opened
-                            ? "󰅀"
-                            : "󰅂"
-
-                        color: Appearance.barSubtext
-
-                        font {
-                            family:
-                                Appearance.iconFontFamily
-                            weight: Font.Normal
-                            pixelSize:
-                                Appearance.px(15)
-                        }
-                    }
-
-                    MouseArea {
-                        id: selectorMouse
-
-                        anchors.fill: parent
-                        hoverEnabled: true
-
-                        enabled: root.directoryReady
-                            && noteFolderModel.count > 0
-                            && !root.fileOperationRunning
-
-                        cursorShape: enabled
-                            ? Qt.PointingHandCursor
-                            : Qt.ArrowCursor
-
-                        onClicked: {
-                            if (noteSelectorPopup.opened) {
-                                noteSelectorPopup.close();
-                            } else {
-                                noteSelectorPopup.open();
-                            }
-                        }
-                    }
+                AppText {
+                    text: "󰠮"
+                    color: noteSelectorPopup.opened ? Appearance.barPrimaryContainerText : Appearance.barPrimary
+                    font.family: Appearance.iconFontFamily
+                    font.pixelSize: Appearance.px(18)
                 }
 
                 AppText {
-                    text: noteFolderModel.count > 0
-                        ? String(noteFolderModel.count) : ""
-                    visible: noteFolderModel.count > 0
-                    color: Appearance.barPrimary
-
-                    font {
-                        family: Appearance.fontFamily
-                        pixelSize:
-                            Appearance.smallFontSize
-                        weight: Font.DemiBold
-                    }
+                    Layout.fillWidth: true
+                    text: root.currentNoteDisplayName
+                    textFormat: Text.PlainText
+                    color: noteSelectorPopup.opened ? Appearance.barPrimaryContainerText : Appearance.barLayer0Text
+                    elide: Text.ElideMiddle
+                    font.pixelSize: Appearance.fontSize
+                    font.weight: Font.DemiBold
                 }
+
+                CountBadge {
+                    count: noteFolderModel.count
+                    accent: noteSelectorPopup.opened ? Appearance.barPrimaryContainerText : Appearance.barPrimary
+                }
+
+                AppText {
+                    text: noteSelectorPopup.opened ? "󰅃" : "󰅀"
+                    color: noteSelectorPopup.opened ? Appearance.barPrimaryContainerText : Appearance.barLayer1Text
+                    font.family: Appearance.iconFontFamily
+                    font.pixelSize: Appearance.px(15)
+                }
+            }
+
+            MouseArea {
+                id: selectorMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                enabled: root.directoryReady && !root.fileOperationRunning
+                cursorShape: Qt.PointingHandCursor
+                onClicked: noteSelectorPopup.opened ? noteSelectorPopup.close() : noteSelectorPopup.open()
             }
 
             Controls.Popup {
@@ -1480,8 +1354,9 @@ Rectangle {
                     | Controls.Popup.CloseOnPressOutsideParent
 
                 background: Rectangle {
-                    radius: Appearance.px(16)
-                    color: Appearance.barLayer3
+                    radius: Appearance.panelRadius
+                    color: ShellSettings.barFrostedGlass
+                        ? Appearance.withAlpha(Appearance.barGlassBaseColor, 0.96) : Appearance.barLayer3
 
                     border.width: 1
                     border.color: Appearance.barLayer0Border
@@ -1608,17 +1483,17 @@ Rectangle {
             Layout.fillWidth: true
             visible: root.hasCurrentNote
             Layout.preferredHeight: root.editorHeight
+            Layout.topMargin: -Appearance.px(5)
 
-            radius: Appearance.px(20)
+            radius: Appearance.panelRadius
 
             // Keep the translucent editor surface independent from focus.
             // Using the parent fill as an outline lets that bright color show
             // through the glass child and washes out the whole editor.
             color: "transparent"
             border.width: root.outlineWidth
-            border.color: editor.activeFocus
-                ? Appearance.barPrimary
-                : Appearance.barLayer0Border
+            border.color: !root.previewMode && editor.activeFocus
+                ? Appearance.barPrimary : "transparent"
 
             antialiasing: true
 
@@ -1654,6 +1529,9 @@ Rectangle {
                     property ScrollWheelHandler scrollWheel: ScrollWheelHandler { flickable: editorFlickable; }
 
                     anchors.fill: parent
+                    anchors.topMargin: Appearance.spacingSmall
+                    anchors.bottomMargin: Appearance.spacingSmall
+                    Controls.ScrollBar.vertical: Controls.ScrollBar { policy: Controls.ScrollBar.AsNeeded }
                     visible: !root.previewMode
 
                     contentWidth: width
@@ -1663,6 +1541,17 @@ Rectangle {
                             + editor.implicitHeight
                             + noteSurface.scrollBeyondLastLine
                     )
+                    function revealCursor(): void {
+                        if (!visible || !editor.activeFocus || height <= 0)
+                            return;
+                        const top = editor.y + editor.cursorRectangle.y;
+                        const bottom = top + editor.cursorRectangle.height;
+                        if (top < contentY)
+                            contentY = Math.max(0, top - Appearance.spacingSmall);
+                        else if (bottom > contentY + height)
+                            contentY = Math.min(contentHeight - height, bottom - height + Appearance.spacingSmall);
+                    }
+                    onHeightChanged: Qt.callLater(revealCursor)
 
                     boundsBehavior:
                         Flickable.StopAtBounds
@@ -1673,7 +1562,7 @@ Rectangle {
                         id: editor
 
                         x: Appearance.px(16)
-                        y: Appearance.px(15)
+                        y: Appearance.px(7)
 
                         width: Math.max(
                             0,
@@ -1684,7 +1573,7 @@ Rectangle {
                         height: Math.max(
                             implicitHeight,
                             editorFlickable.height
-                                - Appearance.px(30)
+                                - Appearance.px(14)
                         )
 
                         enabled: root.hasCurrentNote
@@ -1708,6 +1597,7 @@ Rectangle {
 
                         onTextChanged:
                             root.scheduleSave()
+                        onCursorRectangleChanged: Qt.callLater(editorFlickable.revealCursor)
 
                         onActiveFocusChanged: {
                             if (!activeFocus)
@@ -1733,7 +1623,7 @@ Rectangle {
                             left: parent.left
                             top: parent.top
                             leftMargin: Appearance.px(16)
-                            topMargin: Appearance.px(15)
+                            topMargin: Appearance.px(7)
                         }
 
                         visible: root.initialized
@@ -1758,6 +1648,9 @@ Rectangle {
                     property ScrollWheelHandler scrollWheel: ScrollWheelHandler { flickable: previewFlickable; }
 
                     anchors.fill: parent
+                    anchors.topMargin: Appearance.spacingSmall
+                    anchors.bottomMargin: Appearance.spacingSmall
+                    Controls.ScrollBar.vertical: Controls.ScrollBar { policy: Controls.ScrollBar.AsNeeded }
                     visible: root.previewMode
 
                     contentWidth: width
@@ -1777,7 +1670,7 @@ Rectangle {
                         id: previewText
 
                         x: Appearance.px(16)
-                        y: Appearance.px(15)
+                        y: Appearance.px(7)
 
                         width: Math.max(
                             0,
@@ -1785,9 +1678,8 @@ Rectangle {
                                 - Appearance.px(32)
                         )
 
-                        text: editor.text.length > 0
-                            ? editor.text
-                            : I18n.tr("emptyNote")
+                        text: root.previewMode
+                            ? (editor.text.length ? editor.text : I18n.tr("emptyNote")) : ""
 
                         textFormat: Text.MarkdownText
                         wrapMode: Text.Wrap
@@ -1810,95 +1702,6 @@ Rectangle {
                     }
                 }
 
-                Rectangle {
-                    id: floatingModeButton
-
-                    anchors {
-                        right: parent.right
-                        bottom: parent.bottom
-                        rightMargin: Appearance.px(10)
-                        bottomMargin: Appearance.px(10)
-                    }
-
-                    width: Appearance.px(32)
-                    height: Appearance.px(32)
-                    z: 100
-
-                    radius: Appearance.fullRadius
-                    color: root.previewMode
-                        ? Appearance.barPrimaryContainer
-                        : Appearance.barLayer2
-
-                    border.width: 1
-                    border.color: root.previewMode
-                        ? Appearance.barPrimary
-                        : Appearance.barLayer0Border
-
-                    /*
-                    * 平时保持低透明度，悬停时变清晰。
-                    */
-                    opacity: !root.hasCurrentNote
-                        ? 0.25
-                        : modeButtonMouse.containsMouse
-                            ? 1
-                            : 0.72
-
-                    scale: modeButtonMouse.pressed
-                        ? 0.86
-                        : 1
-
-                    AppText {
-                        anchors.centerIn: parent
-
-                        text: root.previewMode
-                            ? "󰏫"
-                            : "󰈈"
-
-                        color: root.previewMode
-                            ? Appearance.barPrimaryContainerText
-                            : Appearance.barLayer0Text
-
-                        font {
-                            family: Appearance.iconFontFamily
-                            weight: Font.Normal
-                            pixelSize: Appearance.px(15)
-                        }
-                    }
-
-                    MouseArea {
-                        id: modeButtonMouse
-
-                        anchors.fill: parent
-                        enabled: root.hasCurrentNote
-                        hoverEnabled: true
-
-                        cursorShape: enabled
-                            ? Qt.PointingHandCursor
-                            : Qt.ArrowCursor
-
-                        onClicked:
-                            root.togglePreviewMode()
-                    }
-
-                    Behavior on opacity {
-                        NumberAnimation {
-                            duration: Appearance.fastDuration
-                        }
-                    }
-
-                    Behavior on scale {
-                        NumberAnimation {
-                            duration: Appearance.fastDuration
-                            easing.type: Easing.OutCubic
-                        }
-                    }
-
-                    Behavior on border.color {
-                        ColorAnimation {
-                            duration: Appearance.fastDuration
-                        }
-                    }
-                }
             }
         }
     }
@@ -1915,7 +1718,7 @@ Rectangle {
         implicitWidth: Appearance.px(32)
         implicitHeight: Appearance.px(32)
 
-        radius: Appearance.smallRadius
+        radius: width / 2
 
         color: !button.enabled
             ? "transparent"
@@ -1924,11 +1727,10 @@ Rectangle {
                     Appearance.barError,
                     buttonMouse.containsMouse ? 0.18 : 0.1)
                 : button.accent
-                    ? Appearance.barPrimaryContainer
+                    ? Appearance.barPrimary
                     : buttonMouse.containsMouse
                         ? Appearance.barLayer1Active
-                        : Appearance.withAlpha(
-                            Appearance.barLayer1, 0.72)
+                        : Appearance.barLayer1
 
         scale: buttonMouse.pressed
             ? 0.88
@@ -1945,7 +1747,7 @@ Rectangle {
             color: button.destructive
                 ? Appearance.barError
                 : button.accent
-                    ? Appearance.barPrimaryContainerText
+                    ? Appearance.barOnPrimary
                     : Appearance.barLayer0Text
 
             font {

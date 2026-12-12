@@ -16,6 +16,7 @@ Rectangle {
             return;
         TodoService.addTask(value);
         taskInput.clear();
+        Qt.callLater(() => taskList.positionViewAtIndex(taskList.count - 1, ListView.Beginning));
         taskInput.forceActiveFocus();
     }
 
@@ -23,9 +24,6 @@ Rectangle {
     implicitHeight: Appearance.px(175)
     radius: Appearance.featureRadius
     color: Appearance.barLayer3
-    border.width: 1
-    border.color: Appearance.withAlpha(
-        Appearance.barOutline, 0.58)
     clip: true
 
     MouseArea {
@@ -42,17 +40,15 @@ Rectangle {
 
         Rectangle {
             Layout.fillWidth: true
-            Layout.preferredHeight: Appearance.px(32)
-            radius: Appearance.px(11)
+            Layout.preferredHeight: Appearance.controlHeight
+            radius: height / 2
             color: Appearance.barLayer1
-            border.width: 1
-            border.color: taskInput.activeFocus
-                ? Appearance.withAlpha(Appearance.barPrimary, 0.7)
-                : Appearance.withAlpha(Appearance.barOutline, 0.4)
+            border.width: taskInput.activeFocus ? 1 : 0
+            border.color: Appearance.barPrimary
 
             MouseArea {
                 anchors.fill: parent
-                onClicked: forceActiveFocus()
+                onClicked: taskInput.forceActiveFocus()
             }
 
             AppText {
@@ -84,11 +80,10 @@ Rectangle {
                 selectionColor: Appearance.barPrimaryContainer
                 selectedTextColor: Appearance.barPrimaryContainerText
                 clip: true
-                maximumLength: 160
                 verticalAlignment: TextInput.AlignVCenter
                 font {
                     family: Appearance.fontFamily
-                    pixelSize: Appearance.px(11)
+                    pixelSize: Math.max(Appearance.smallFontSize, Appearance.px(12))
                 }
                 Keys.onReturnPressed: root.addCurrentTask()
                 Keys.onEnterPressed: root.addCurrentTask()
@@ -113,23 +108,23 @@ Rectangle {
                     rightMargin: Appearance.px(3)
                     verticalCenter: parent.verticalCenter
                 }
-                width: Appearance.px(27)
-                height: Appearance.px(26)
+                width: Appearance.compactControlHeight
+                height: width
+                enabled: taskInput.text.trim().length > 0
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: root.addCurrentTask()
 
                 Rectangle {
                     anchors.fill: parent
-                    radius: Appearance.fieldRadius
-                    color: addButton.containsMouse
-                        ? Appearance.barPrimaryContainer
-                        : Appearance.withAlpha(Appearance.barPrimary, 0.1)
+                    radius: width / 2
+                    color: addButton.enabled ? Appearance.barPrimary : Appearance.barLayer2
+                    scale: addButton.pressed ? 0.92 : 1
 
                     AppText {
                         anchors.centerIn: parent
                         text: "+"
-                        color: Appearance.barPrimary
+                        color: addButton.enabled ? Appearance.barOnPrimary : Appearance.barSubtext
                         font {
                             family: Appearance.monospaceFontFamily
                             pixelSize: Appearance.px(17)
@@ -140,135 +135,114 @@ Rectangle {
             }
         }
 
-        ListView {
-            id: taskList
-            property ScrollWheelHandler scrollWheel: ScrollWheelHandler { flickable: taskList; }
-
+        FadingViewport {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            clip: true
-            spacing: Appearance.spacingTiny
-            model: TodoService.tasks
-            boundsBehavior: Flickable.StopAtBounds
+            fadeFlickable: taskList
 
-            delegate: MouseArea {
-                id: taskRow
+            ListView {
+                id: taskList
+                property ScrollWheelHandler scrollWheel: ScrollWheelHandler { flickable: taskList }
 
-                required property var modelData
+                anchors.fill: parent
+                clip: true
+                spacing: Appearance.px(3)
+                model: TodoService.tasks
+                boundsBehavior: Flickable.StopAtBounds
+                Controls.ScrollBar.vertical: Controls.ScrollBar { policy: Controls.ScrollBar.AsNeeded }
 
-                width: ListView.view.width
-                height: Appearance.px(31)
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: TodoService.toggleTask(modelData.id)
+                delegate: MouseArea {
+                    id: taskRow
+                    required property var modelData
+                    readonly property bool done: modelData.completed
 
-                Rectangle {
-                    anchors.fill: parent
-                    radius: Appearance.controlRadius
-                    color: taskRow.containsMouse
-                        ? Appearance.barLayer1Hover : "transparent"
-                }
-
-                Rectangle {
-                    anchors {
-                        left: parent.left
-                        leftMargin: Appearance.px(7)
-                        verticalCenter: parent.verticalCenter
-                    }
-                    width: Appearance.px(17)
-                    height: width
-                    radius: Appearance.px(6)
-                    color: taskRow.modelData.completed
-                        ? Appearance.barPrimary : "transparent"
-                    border.width: 1
-                    border.color: taskRow.modelData.completed
-                        ? Appearance.barPrimary : Appearance.barOutline
-
-                    AppText {
-                        anchors.centerIn: parent
-                        visible: taskRow.modelData.completed
-                        text: "✓"
-                        color: Appearance.barOnPrimary
-                        font {
-                            family: Appearance.fontFamily
-                            pixelSize: Appearance.px(10)
-                            weight: Font.Bold
-                        }
-                    }
-                }
-
-                AppText {
-                    anchors {
-                        left: parent.left
-                        leftMargin: Appearance.px(31)
-                        right: deleteButton.left
-                        rightMargin: Appearance.px(3)
-                        verticalCenter: parent.verticalCenter
-                    }
-                    text: taskRow.modelData.text
-                    color: taskRow.modelData.completed
-                        ? Appearance.barSubtext : Appearance.barLayer0Text
-                    elide: Text.ElideRight
-                    font {
-                        family: Appearance.fontFamily
-                        pixelSize: Appearance.px(11)
-                        strikeout: taskRow.modelData.completed
-                    }
-                }
-
-                MouseArea {
-                    id: deleteButton
-
-                    anchors {
-                        right: parent.right
-                        rightMargin: Appearance.px(4)
-                        verticalCenter: parent.verticalCenter
-                    }
-                    width: Appearance.px(24)
-                    height: Appearance.px(24)
+                    width: taskList.width - Appearance.px(5)
+                    height: Math.max(Appearance.px(32), taskText.implicitHeight + Appearance.px(14))
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    opacity: taskRow.containsMouse ? 1 : 0
-                    onClicked: mouse => {
-                        mouse.accepted = true;
-                        TodoService.deleteTask(taskRow.modelData.id);
+                    onClicked: TodoService.toggleTask(modelData.id)
+
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: Appearance.cardRadius
+                        color: taskRow.containsMouse ? Appearance.barLayer1Hover
+                            : taskRow.done ? "transparent" : Appearance.barLayer1
+                    }
+
+                    Rectangle {
+                        id: check
+                        x: Appearance.px(7)
+                        y: Appearance.px(8)
+                        width: Appearance.px(16)
+                        height: width
+                        radius: width / 2
+                        color: taskRow.done ? Appearance.barPrimary : "transparent"
+                        border.width: taskRow.done ? 0 : Appearance.px(1)
+                        border.color: Appearance.barPrimary
+
+                        AppText {
+                            anchors.centerIn: parent
+                            visible: taskRow.done
+                            text: "󰄬"
+                            color: Appearance.barOnPrimary
+                            font.family: Appearance.iconFontFamily
+                            font.pixelSize: Appearance.px(11)
+                        }
                     }
 
                     AppText {
-                        anchors.centerIn: parent
-                        text: "󰅖"
-                        color: deleteButton.containsMouse
-                            ? Appearance.barError : Appearance.barSubtext
-                        font {
-                            family: Appearance.iconFontFamily
-                            weight: Font.Normal
-                            pixelSize: Appearance.px(13)
-                        }
+                        id: taskText
+                        anchors.left: check.right
+                        anchors.leftMargin: Appearance.px(6)
+                        anchors.right: deleteButton.left
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: taskRow.modelData.text
+                        textFormat: Text.PlainText
+                        wrapMode: Text.Wrap
+                        color: taskRow.done ? Appearance.barLayer1Text : Appearance.barLayer0Text
+                        font.pixelSize: Math.max(Appearance.smallFontSize, Appearance.px(12))
+                        font.strikeout: taskRow.done
                     }
 
-                    Behavior on opacity {
-                        NumberAnimation {
-                            duration: Appearance.fastDuration
-                        }
-                    }
+                    MouseArea {
+                        id: deleteButton
+                        anchors.right: parent.right
+                        y: Appearance.px(4)
+                        width: Appearance.px(23)
+                        height: width
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: TodoService.deleteTask(taskRow.modelData.id)
 
-                    StyledToolTip {
-                        visible: deleteButton.containsMouse
-                        text: I18n.tr("delete")
-                        delay: 500
+                        AppText {
+                            anchors.centerIn: parent
+                            text: "󰅖"
+                            color: deleteButton.containsMouse ? Appearance.barError : Appearance.barSubtext
+                            opacity: taskRow.containsMouse ? 1 : 0.55
+                            font.family: Appearance.iconFontFamily
+                            font.pixelSize: Appearance.px(12)
+                        }
                     }
                 }
             }
 
-            AppText {
+            Column {
                 anchors.centerIn: parent
-                visible: TodoService.initialized
-                    && TodoService.tasks.length === 0
-                text: I18n.tr("noPendingTasks")
-                color: Appearance.barSubtext
-                font {
-                    family: Appearance.fontFamily
-                    pixelSize: Appearance.px(11)
+                visible: TodoService.initialized && !TodoService.tasks.length
+                spacing: Appearance.spacingTiny
+
+                AppText {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: "󰄬"
+                    color: Appearance.barPrimary
+                    font.family: Appearance.iconFontFamily
+                    font.pixelSize: Appearance.px(22)
+                }
+                AppText {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: I18n.tr("noPendingTasks")
+                    color: Appearance.barLayer1Text
+                    font.pixelSize: Appearance.smallFontSize
                 }
             }
         }

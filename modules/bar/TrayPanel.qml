@@ -31,14 +31,16 @@ Item {
     readonly property int columnCount: 5
     readonly property int rowCount:
         Math.ceil(itemCount / columnCount)
+    readonly property int tileSize: Appearance.px(52)
+    readonly property int tileSpacing: Appearance.px(5)
     readonly property int gridHeight: itemCount > 0
-        ? rowCount * Appearance.px(56)
-            + Math.max(0, rowCount - 1) * Appearance.px(7)
+        ? rowCount * tileSize
+            + Math.max(0, rowCount - 1) * tileSpacing
         : Appearance.px(86)
 
     implicitWidth: Appearance.px(330)
     readonly property int baseImplicitHeight:
-        contentColumn.implicitHeight + Appearance.px(8)
+        contentColumn.implicitHeight + 2 * Appearance.spacingSmall
 
     implicitHeight: baseImplicitHeight
 
@@ -191,26 +193,26 @@ Item {
             top: parent.top
             left: parent.left
             right: parent.right
-            margins: Appearance.px(5)
+            margins: Appearance.spacingSmall
         }
-        spacing: Appearance.px(10)
+        spacing: Appearance.spacingSmall
 
-        // PopupHeader {
-        //     useBarPalette: true
-        //     icon: "󰀻"
-        //     iconSize: Appearance.px(20)
-        //     title: I18n.tr("systemTray")
-        //     dividerSpacing: Appearance.px(10)
-        //     onCloseClicked: {
-        //         root.closeActiveMenu();
-        //         root.closeRequested();
-        //     }
-        // }
+        PopupHeader {
+            useBarPalette: true
+            icon: "󰀻"
+            title: I18n.tr("systemTray")
+            showDivider: false
+            contentLeftMargin: Appearance.spacingTiny
+            contentRightMargin: Appearance.spacingTiny
 
-        Item {
+            CountBadge { count: root.itemCount }
+        }
+
+        Rectangle {
             Layout.fillWidth: true
-            Layout.preferredHeight: Math.min(
-                root.gridHeight, Appearance.px(308))
+            Layout.preferredHeight: Math.min(root.gridHeight, Appearance.px(280)) + 2 * Appearance.spacingSmall
+            radius: Appearance.featureRadius
+            color: Appearance.barLayer2
 
             ColumnLayout {
                 anchors.centerIn: parent
@@ -241,6 +243,7 @@ Item {
                 property ScrollWheelHandler scrollWheel: ScrollWheelHandler { flickable: trayFlickable; }
 
                 anchors.fill: parent
+                anchors.margins: Appearance.spacingSmall
                 visible: root.itemCount > 0
                 contentWidth: width
                 contentHeight: trayGrid.implicitHeight
@@ -251,10 +254,10 @@ Item {
                 Grid {
                     id: trayGrid
 
-                    width: trayFlickable.width
+                    width: trayFlickable.width - (root.gridHeight > trayFlickable.height ? Appearance.px(7) : 0)
                     columns: root.columnCount
-                    columnSpacing: Appearance.px(5)
-                    rowSpacing: Appearance.px(5)
+                    columnSpacing: root.tileSpacing
+                    rowSpacing: root.tileSpacing
 
                     Repeater {
                         id: trayRepeater
@@ -279,22 +282,13 @@ Item {
                                     - trayGrid.columnSpacing
                                         * (root.columnCount - 1))
                                 / root.columnCount
-                            height: Appearance.px(56)
-                            radius: Appearance.smallRadius
-                            color: trayMouse.containsMouse
-                                ? Appearance.barLayer1Hover
-                                : modelData.status
-                                    === Status.NeedsAttention
-                                    ? Appearance.barPrimaryContainer
-                                    : Appearance.barLayer1
-                            border.width: 1
-                            border.color: modelData.status
-                                    === Status.NeedsAttention
-                                    || pinned
-                                ? Appearance.barPrimary
-                                : Appearance.barOutline
-                            scale: beingDragged ? 0.94
-                                : trayMouse.pressed ? 0.8 : 0.85
+                            height: root.tileSize
+                            radius: Appearance.panelRadius
+                            color: beingDragged ? Appearance.barPrimaryContainer
+                                : trayMouse.containsMouse || pinMouse.containsMouse ? Appearance.barLayer1Hover
+                                : Appearance.mix(Appearance.barLayer1,
+                                    Appearance.barPrimaryContainer, pinned ? 0.28 : 0.10)
+                            scale: beingDragged ? 0.96 : trayMouse.pressed ? 0.90 : 1
                             opacity: beingDragged ? 0.88 : 1
                             z: beingDragged ? 4 : 0
 
@@ -428,6 +422,17 @@ Item {
                             }
 
                             Rectangle {
+                                visible: trayDelegate.modelData.status === Status.NeedsAttention
+                                anchors.left: parent.left
+                                anchors.top: parent.top
+                                anchors.margins: Appearance.px(5)
+                                width: Appearance.px(8)
+                                height: width
+                                radius: width / 2
+                                color: Appearance.barError
+                            }
+
+                            Rectangle {
                                 id: pinBadge
 
                                 z: 2
@@ -437,25 +442,19 @@ Item {
                                 anchors {
                                     top: parent.top
                                     right: parent.right
-                                    topMargin: Appearance.px(3)
-                                    rightMargin: Appearance.px(3)
+                                    margins: Appearance.px(1)
                                 }
-                                width: Appearance.px(19)
+                                width: Appearance.px(18)
                                 height: width
-                                radius: Appearance.fullRadius
-                                color: trayDelegate.pinned
-                                    ? Appearance.barPrimaryContainer
-                                    : Appearance.barLayer1Hover
-                                border.width: 1
-                                border.color: trayDelegate.pinned
-                                    ? Appearance.barPrimary
-                                    : Appearance.barOutline
+                                radius: width / 2
+                                color: trayDelegate.pinned ? Appearance.barPrimary
+                                    : ShellSettings.barFrostedGlass ? Appearance.barGlassBaseColor : Appearance.barLayer3
 
                                 AppText {
                                     anchors.centerIn: parent
                                     text: "󰐃"
                                     color: trayDelegate.pinned
-                                        ? Appearance.barPrimaryContainerText
+                                        ? Appearance.barOnPrimary
                                         : Appearance.barLayer1Text
                                     font {
                                         family: Appearance.iconFontFamily
@@ -488,7 +487,7 @@ Item {
                             StyledToolTip {
                                 visible: trayMouse.containsMouse
                                     && !root.menuOpen
-                                text: root.itemTitle(modelData)
+                                text: root.itemTitle(trayDelegate.modelData)
                                 delay: 500
                             }
 
@@ -524,30 +523,6 @@ Item {
             }
         }
 
-        // RowLayout {
-        //     Layout.fillWidth: true
-        //     Layout.leftMargin: Appearance.px(8)
-        //     Layout.rightMargin: Appearance.px(8)
-        //     visible: root.itemCount > 0
-        //     spacing: Appearance.px(7)
-
-        //     AppText {
-        //         text: "󰐃"
-        //         color: Appearance.barPrimary
-        //         font {
-        //             family: Appearance.iconFontFamily
-        //             weight: Font.Normal
-        //             pixelSize: Appearance.px(13)
-        //         }
-        //     }
-
-        //     PanelText {
-        //         Layout.fillWidth: true
-        //         text: I18n.tr("trayPinHint")
-        //         color: Appearance.barSubtext
-        //         font.pixelSize: Appearance.smallFontSize
-        //     }
-        // }
     }
 
     TrayContextMenu {

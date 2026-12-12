@@ -14,221 +14,160 @@ Item {
     property bool active: visible
     property bool contentReady: false
 
-    onActiveChanged: {
-        contentDelay.stop();
-        contentReady = false;
-        if (active)
-            contentDelay.start();
-    }
-
-    Timer {
-        id: contentDelay
-        interval: Appearance.spatialDuration + 40
-        repeat: false
-        onTriggered: {
-            if (root.active)
-                root.contentReady = true;
-        }
-    }
-
-    component PanelText: AppText {
-        color: Appearance.barLayer1Text
-        font {
-            family: Appearance.fontFamily
-            pixelSize: Appearance.fontSize
-        }
-    }
-
-    component HeaderButton: ActionButton {
-        useBarPalette: true
-        compact: true
-        outlined: true
-    }
+    // Wait for the popup to settle before creating avatars. Keep the list in
+    // place during the exit animation until StyledPopup unloads the panel.
+    onActiveChanged: if (active) contentReady = true
+    Component.onCompleted: contentReady = active
 
     ColumnLayout {
-        anchors {
-            fill: parent
-            margins: Appearance.panelPadding
-        }
-        spacing: Appearance.spacingSmall
+        anchors.fill: parent
+        anchors.margins: Appearance.panelPadding
+        spacing: Appearance.px(10)
 
         PopupHeader {
             useBarPalette: true
-            icon: NotificationService.doNotDisturb ? "󰂛" : "󰂚"
-            iconSize: Appearance.px(19)
+            showDivider: false
+            icon: "󰂚"
             title: I18n.tr("notifications")
-            contentSpacing: Appearance.spacingSmall
-            dividerSpacing: Appearance.spacingSmall
-            dividerOpacity: 1
             onCloseClicked: root.closeRequested()
 
-            HeaderButton {
-                icon: NotificationService.doNotDisturb ? "󰂚" : "󰂛"
+            ActionButton {
+                useBarPalette: true
+                compact: true
+                radius: height / 2
+                selected: NotificationService.doNotDisturb
+                outlined: false
+                icon: selected ? "󰄬" : "󰂛"
                 label: I18n.tr("doNotDisturb")
-                onClicked: {
-                    ShellSettings.doNotDisturb =
-                        !ShellSettings.doNotDisturb;
-                }
-            }
-
-            HeaderButton {
-                icon: "󰄬"
-                label: I18n.tr("markAllRead")
-                enabled: NotificationService.unreadCount > 0
-                opacity: enabled ? 1 : 0.4
-                onClicked: NotificationService.markAllRead()
+                onClicked: ShellSettings.doNotDisturb = !ShellSettings.doNotDisturb
             }
         }
 
-        RoundedViewport {
-            id: notificationViewport
-
+        Rectangle {
             Layout.fillWidth: true
             Layout.fillHeight: true
-        }
+            radius: Appearance.featureRadius
+            color: Appearance.barLayer2
 
-        ListView {
-            id: notificationList
-            property ScrollWheelHandler scrollWheel: ScrollWheelHandler { flickable: notificationList; }
+            FadingViewport {
+                anchors.fill: parent
+                anchors.margins: Appearance.px(10)
+                radius: Appearance.panelRadius
+                fadeFlickable: notificationList
 
-            parent: notificationViewport.contentItem
-            anchors.fill: parent
-            clip: true
-            spacing: Appearance.spacingSmall
-            boundsBehavior: Flickable.StopAtBounds
-            cacheBuffer: 0
-            reuseItems: true
+                ListView {
+                    id: notificationList
 
-            // Do not instantiate notification-center cards while another
-            // popup page is visible. A ListView also keeps work bounded to
-            // the handful of cards near the viewport.
-            model: root.contentReady
-                ? NotificationService.centerEntries : []
+                    property ScrollWheelHandler scrollWheel: ScrollWheelHandler { flickable: notificationList }
+                    readonly property real rowWidth: width - (contentHeight > height ? Appearance.px(8) : 0)
 
-            Controls.ScrollBar.vertical: Controls.ScrollBar {
-                policy: Controls.ScrollBar.AsNeeded
-            }
+                    anchors.fill: parent
+                    clip: true
+                    spacing: Appearance.px(5)
+                    boundsBehavior: Flickable.StopAtBounds
+                    cacheBuffer: 0
+                    reuseItems: true
+                    model: root.contentReady ? NotificationService.centerEntries : []
 
-            header: ColumnLayout {
-                width: notificationList.width - Appearance.px(8)
-                spacing: Appearance.spacingSmall
-
-                PanelText {
-                    Layout.fillWidth: true
-                    text: I18n.tr("unreadNotifications")
-                        + "  " + NotificationService.unreadCount
-                    color: Appearance.barLayer0Text
-                    font.weight: Font.DemiBold
-                }
-
-                PanelText {
-                    visible: NotificationService.unreadCount === 0
-                    Layout.fillWidth: true
-                    Layout.topMargin: Appearance.px(8)
-                    Layout.bottomMargin: Appearance.px(8)
-                    horizontalAlignment: Text.AlignHCenter
-                    text: I18n.tr("noUnreadNotifications")
-                    color: Appearance.barSubtext
-                }
-            }
-
-            delegate: Column {
-                id: notificationDelegate
-
-                required property var modelData
-                required property int index
-
-                readonly property bool firstHistory: {
-                    if (!modelData.read || index < 0)
-                        return false;
-                    if (index === 0)
-                        return true;
-                    const previous = NotificationService
-                        .centerEntries[index - 1];
-                    return !previous || !previous.read;
-                }
-
-                width: notificationList.width - Appearance.px(8)
-                spacing: Appearance.spacingSmall
-
-                Rectangle {
-                    visible: notificationDelegate.firstHistory
-                    width: parent.width
-                    height: visible ? 1 : 0
-                    color: Appearance.barOutline
-                }
-
-                RowLayout {
-                    visible: notificationDelegate.firstHistory
-                    width: parent.width
-
-                    PanelText {
-                        Layout.fillWidth: true
-                        text: I18n.tr("notificationHistory")
-                            + "  "
-                            + NotificationService.historyEntries.length
-                        color: Appearance.barLayer0Text
-                        font.weight: Font.DemiBold
+                    Controls.ScrollBar.vertical: Controls.ScrollBar {
+                        policy: Controls.ScrollBar.AsNeeded
                     }
 
-                    HeaderButton {
-                        icon: "󰆴"
-                        label: I18n.tr("clearHistory")
-                        destructive: true
-                        onClicked: NotificationService.clearHistory()
-                    }
-                }
+                    delegate: Column {
+                        id: groupRow
+                        required property var modelData
+                        required property int index
 
-                NotificationCenterCard {
-                    width: parent.width
-                    notificationEntry: notificationDelegate.modelData
-                    historical: notificationDelegate.modelData.read
-                    onActivated: NotificationService.activate(
-                        notificationDelegate.modelData)
-                    onSecondaryAction: {
-                        if (notificationDelegate.modelData.read) {
-                            NotificationService.removeEntry(
-                                notificationDelegate.modelData.notificationId);
-                        } else {
-                            NotificationService.markRead(
-                                notificationDelegate.modelData.notificationId);
+                        readonly property bool startsSection: index === 0
+                            || (index > 0 && modelData.read && !notificationList.model[index - 1]?.read)
+                        width: notificationList.rowWidth
+                        spacing: Appearance.px(6)
+
+                        Loader {
+                            width: parent.width
+                            active: groupRow.startsSection
+                            visible: active
+                            height: active ? Appearance.controlHeight : 0
+                            sourceComponent: RowLayout {
+                                id: header
+                                readonly property bool history: groupRow.modelData.read
+
+                                spacing: Appearance.spacingSmall
+                                height: Appearance.controlHeight
+
+                                AppText {
+                                    Layout.leftMargin: Appearance.spacingSmall
+                                    text: I18n.tr(header.history ? "notificationHistory" : "unreadNotifications")
+                                    color: Appearance.barLayer0Text
+                                    font.pixelSize: Appearance.fontSize
+                                    font.weight: Font.DemiBold
+                                }
+
+                                CountBadge {
+                                    count: header.history ? NotificationService.historyEntries.length : NotificationService.unreadCount
+                                    accent: header.history ? Appearance.barLayer1Text : Appearance.barPrimary
+                                }
+
+                                Item { Layout.fillWidth: true }
+
+                                ActionButton {
+                                    useBarPalette: true
+                                    compact: true
+                                    radius: height / 2
+                                    icon: header.history ? "󰆴" : "󰄬"
+                                    label: I18n.tr(header.history ? "clearHistory" : "markAllRead")
+                                    destructive: header.history
+                                    onClicked: {
+                                        if (header.history)
+                                            NotificationService.clearHistory();
+                                        else
+                                            NotificationService.markAllRead();
+                                    }
+                                }
+                            }
+                        }
+
+                        NotificationCenterCard {
+                            width: parent.width
+                            notificationEntry: groupRow.modelData
+                            historical: groupRow.modelData.read
+                            onActivated: NotificationService.activate(groupRow.modelData)
+                            onSecondaryAction: {
+                                if (groupRow.modelData.read)
+                                    NotificationService.removeEntry(groupRow.modelData.notificationId);
+                                else
+                                    NotificationService.markRead(groupRow.modelData.notificationId);
+                            }
                         }
                     }
                 }
             }
 
-            footer: Item {
-                visible: NotificationService.historyEntries.length === 0
-                width: notificationList.width - Appearance.px(8)
-                height: visible ? emptyHistory.implicitHeight : 0
+            Column {
+                visible: root.contentReady && notificationList.count === 0
+                anchors.centerIn: parent
+                spacing: Appearance.spacingMedium
 
-                ColumnLayout {
-                    id: emptyHistory
-                    width: parent.width
-                    spacing: Appearance.spacingSmall
+                Rectangle {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: Appearance.px(58)
+                    height: width
+                    radius: width / 2
+                    color: Appearance.barLayer1
 
-                    Rectangle {
-                        visible: NotificationService.unreadCount > 0
-                        Layout.fillWidth: true
-                        Layout.topMargin: Appearance.px(5)
-                        implicitHeight: 1
-                        color: Appearance.barOutline
+                    AppText {
+                        anchors.centerIn: parent
+                        text: NotificationService.doNotDisturb ? "󰂛" : "󰂚"
+                        color: Appearance.barPrimary
+                        font.family: Appearance.iconFontFamily
+                        font.pixelSize: Appearance.px(26)
                     }
-
-                    PanelText {
-                        Layout.fillWidth: true
-                        text: I18n.tr("notificationHistory") + "  0"
-                        color: Appearance.barLayer0Text
-                        font.weight: Font.DemiBold
-                    }
-
-                    PanelText {
-                        Layout.fillWidth: true
-                        Layout.topMargin: Appearance.px(8)
-                        horizontalAlignment: Text.AlignHCenter
-                        text: I18n.tr("noNotificationHistory")
-                        color: Appearance.barSubtext
-                    }
+                }
+                AppText {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: I18n.tr("noUnreadNotifications")
+                    color: Appearance.barLayer1Text
+                    font.pixelSize: Appearance.fontSize
                 }
             }
         }

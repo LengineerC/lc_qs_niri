@@ -64,11 +64,13 @@ Scope {
         minimumWidth: Appearance.px(430)
         minimumHeight: Appearance.px(400)
 
-        ClipboardPanel {
+        Loader {
             anchors.fill: parent
-            visible: clipboardWindow.visible
-            useBarPalette: ShellSettings.barFrostedGlass
-            onCloseRequested: clipboardWindow.closeWindow()
+            active: clipboardWindow.visible
+            sourceComponent: ClipboardPanel {
+                useBarPalette: ShellSettings.barFrostedGlass
+                onCloseRequested: clipboardWindow.closeWindow()
+            }
         }
 
         Shortcut {

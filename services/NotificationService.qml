@@ -461,6 +461,10 @@ Singleton {
                 return;
 
             currentEntry.notification = null;
+            // The provider handle belongs to the live notification. History
+            // can still use a file-backed image or the application's icon.
+            if (currentEntry.image.startsWith("image://qsimage/"))
+                currentEntry.image = "";
 
             if (reason === NotificationCloseReason.CloseRequested)
                 root.markRead(entryId);

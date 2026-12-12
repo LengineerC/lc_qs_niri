@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
+import Quickshell.Widgets
 import qs.common
 import qs.common.widgets
 import qs.services
@@ -105,35 +106,21 @@ Item {
         copyAndClose(filteredEntries[index].id);
     }
 
-    component PanelText: AppText {
-        color: panelPalette.layer1Text
-        font {
-            family: Appearance.fontFamily
-            pixelSize: Appearance.fontSize
-        }
+    function prepareHistory() {
+        if (!visible)
+            return;
+        ClipboardService.refresh();
+        searchInput.forceActiveFocus();
+        reconcileSelection();
     }
 
-    onVisibleChanged: {
-        if (visible) {
-            ClipboardService.refresh();
-            Qt.callLater(() => {
-                searchInput.forceActiveFocus();
-                root.reconcileSelection();
-            });
-        } else {
-            searchInput.text = "";
-            selectedEntryId = "";
-            historyList.currentIndex = -1;
-        }
-    }
-
+    Component.onCompleted: Qt.callLater(prepareHistory)
+    onVisibleChanged: if (visible) Qt.callLater(prepareHistory)
     onFilteredEntriesChanged: Qt.callLater(root.reconcileSelection)
 
     ColumnLayout {
-        anchors {
-            fill: parent
-            margins: Appearance.panelPadding
-        }
+        anchors.fill: parent
+        anchors.margins: Appearance.panelPadding
         spacing: Appearance.px(10)
 
         PopupHeader {
@@ -141,322 +128,304 @@ Item {
             icon: "󰅇"
             title: I18n.tr("clipboard")
             subtitle: I18n.tr("clipboardHistoryHint")
+            showDivider: false
 
-            Rectangle {
-                implicitWidth: clearRow.implicitWidth + Appearance.px(16)
-                implicitHeight: Appearance.compactControlHeight
-                radius: Appearance.fieldRadius
-                color: clearMouse.containsMouse
-                    ? Appearance.barLayer1Active
-                    : Appearance.barLayer1
-                border.width: 1
-                border.color: Appearance.barOutline
-
-                RowLayout {
-                    id: clearRow
-                    anchors.centerIn: parent
-                    spacing: Appearance.px(5)
-
-                    AppText {
-                        text: "󰃢"
-                        color: Appearance.barError
-                        font {
-                            family: Appearance.iconFontFamily
-                            weight: Font.Normal
-                            pixelSize: Appearance.px(14)
-                        }
-                    }
-
-                    PanelText {
-                        text: I18n.tr("clear")
-                        color: Appearance.barError
-                        font.pixelSize: Appearance.smallFontSize
-                    }
-                }
-
-                MouseArea {
-                    id: clearMouse
-
-                    anchors.fill: parent
-                    enabled: ClipboardService.entries.length > 0
-                    hoverEnabled: true
-                    cursorShape: enabled
-                        ? Qt.PointingHandCursor : Qt.ArrowCursor
-                    onClicked: ClipboardService.clearHistory()
-                }
-
-                opacity: clearMouse.enabled ? 1 : 0.4
-
-                Behavior on color {
-                    ColorAnimation { duration: Appearance.fastDuration }
-                }
+            ActionButton {
+                useBarPalette: root.useBarPalette
+                compact: true
+                radius: height / 2
+                destructive: true
+                icon: "󰃢"
+                label: I18n.tr("clear")
+                enabled: ClipboardService.entries.length > 0
+                onClicked: ClipboardService.clearHistory()
             }
         }
 
         Rectangle {
             Layout.fillWidth: true
-            implicitHeight: Appearance.px(38)
-            radius: Appearance.px(11)
-            color: panelPalette.layer1
-            border.width: searchInput.activeFocus ? 1 : 0
-            border.color: panelPalette.primary
+            Layout.fillHeight: true
+            radius: Appearance.featureRadius
+            color: panelPalette.layer2
 
-            RowLayout {
-                anchors {
-                    fill: parent
-                    leftMargin: Appearance.px(11)
-                    rightMargin: Appearance.px(7)
-                }
-                spacing: Appearance.px(7)
-
-                AppText {
-                    text: "󰍉"
-                    color: searchInput.activeFocus
-                        ? panelPalette.primary : panelPalette.subtext
-                    font {
-                        family: Appearance.iconFontFamily
-                        weight: Font.Normal
-                        pixelSize: Appearance.px(16)
-                    }
-                }
-
-                AppTextField {
-                    id: searchInput
-
-                    Layout.fillWidth: true
-                    padding: 0
-                    placeholderText: I18n.tr("searchClipboard")
-                    color: panelPalette.layer0Text
-                    placeholderTextColor: panelPalette.subtext
-                    selectionColor: panelPalette.primary
-                    selectedTextColor: panelPalette.onPrimary
-                    selectByMouse: true
-                    background: null
-                    font {
-                        family: Appearance.fontFamily
-                        pixelSize: Appearance.fontSize
-                    }
-
-                    Keys.onPressed: event => {
-                        if (event.key === Qt.Key_Up) {
-                            root.moveSelection(-1);
-                            event.accepted = true;
-                        } else if (event.key === Qt.Key_Down) {
-                            root.moveSelection(1);
-                            event.accepted = true;
-                        } else if (event.key === Qt.Key_Return
-                                || event.key === Qt.Key_Enter) {
-                            root.activateSelection();
-                            event.accepted = true;
-                        }
-                    }
-                }
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: Appearance.px(10)
+                spacing: Appearance.px(9)
 
                 Rectangle {
-                    visible: searchInput.text.length > 0
-                    implicitWidth: Appearance.px(24)
-                    implicitHeight: Appearance.px(24)
-                    radius: Appearance.fullRadius
-                    color: searchClearMouse.containsMouse
-                        ? panelPalette.layer1Active : "transparent"
+                    Layout.fillWidth: true
+                    implicitHeight: Appearance.largeControlHeight
+                    radius: height / 2
+                    color: panelPalette.layer1
+                    border.width: searchInput.activeFocus ? 2 : 0
+                    border.color: panelPalette.primary
 
-                    AppText {
-                        anchors.centerIn: parent
-                        text: "󰅖"
-                        color: panelPalette.subtext
-                        font {
-                            family: Appearance.iconFontFamily
-                            weight: Font.Normal
-                            pixelSize: Appearance.px(13)
-                        }
-                    }
-
-                    MouseArea {
-                        id: searchClearMouse
-
+                    RowLayout {
                         anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: searchInput.clear()
-                    }
-                }
-            }
-        }
-
-        RoundedViewport {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-
-            ListView {
-                id: historyList
-                property ScrollWheelHandler scrollWheel: ScrollWheelHandler { flickable: historyList; }
-
-                anchors.fill: parent
-                clip: true
-                spacing: Appearance.spacingSmall
-                model: root.filteredEntries
-                currentIndex: -1
-                boundsBehavior: Flickable.StopAtBounds
-
-                Controls.ScrollBar.vertical: Controls.ScrollBar {
-                    policy: Controls.ScrollBar.AsNeeded
-                }
-
-                delegate: Rectangle {
-                    id: historyEntry
-
-                    required property var modelData
-                    required property int index
-
-                    readonly property bool selected:
-                        historyEntry.index === historyList.currentIndex
-
-                    width: ListView.view.width
-                    height: modelData.kind === "image"
-                        ? Appearance.px(182) : Appearance.px(104)
-                    radius: Appearance.smallRadius
-                    color: historyEntry.selected
-                        ? panelPalette.primaryContainer
-                        : entryMouse.containsMouse
-                            ? panelPalette.layer1Hover : panelPalette.layer1
-                    border.width: historyEntry.selected ? 2 : 1
-                    border.color: historyEntry.selected
-                        ? panelPalette.primary : panelPalette.outline
-                    clip: true
-
-                    MouseArea {
-                        id: entryMouse
-
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: root.copyAndClose(historyEntry.modelData.id)
-                    }
-
-                    Image {
-                        visible: historyEntry.modelData.kind === "image"
-                        anchors {
-                            fill: parent
-                            margins: Appearance.spacingSmall
-                        }
-                        source: visible
-                            ? "file://" + historyEntry.modelData.path : ""
-                        asynchronous: true
-                        cache: false
-                        fillMode: Image.PreserveAspectFit
-                        sourceSize {
-                            width: Appearance.px(460)
-                            height: Appearance.px(150)
-                        }
-                    }
-
-                    ColumnLayout {
-                        visible: historyEntry.modelData.kind === "text"
-                        anchors {
-                            fill: parent
-                            margins: Appearance.px(11)
-                            rightMargin: Appearance.px(42)
-                        }
-                        spacing: Appearance.spacingTiny
-
-                        PanelText {
-                            Layout.fillWidth: true
-                            Layout.fillHeight: true
-                            text: historyEntry.modelData.preview
-                            color: historyEntry.selected
-                                ? panelPalette.primaryContainerText
-                                : panelPalette.layer0Text
-                            wrapMode: Text.WrapAnywhere
-                            elide: Text.ElideRight
-                            maximumLineCount: 4
-                            font.pixelSize: Appearance.smallFontSize
-                        }
-
-                        PanelText {
-                            text: root.formatSize(
-                                historyEntry.modelData.size)
-                            color: historyEntry.selected
-                                ? panelPalette.primaryContainerText
-                                : panelPalette.subtext
-                            font.pixelSize: Appearance.smallFontSize
-                        }
-                    }
-
-                    Rectangle {
-                        anchors {
-                            top: parent.top
-                            right: parent.right
-                            margins: Appearance.spacingSmall
-                        }
-                        implicitWidth: Appearance.px(28)
-                        implicitHeight: Appearance.px(28)
-                        radius: Appearance.fullRadius
-                        color: deleteMouse.containsMouse
-                            ? panelPalette.errorContainer
-                            : panelPalette.layer2
+                        anchors.leftMargin: Appearance.panelPadding
+                        anchors.rightMargin: Appearance.px(10)
+                        spacing: Appearance.spacingSmall
 
                         AppText {
-                            anchors.centerIn: parent
-                            text: "󰆴"
-                            color: deleteMouse.containsMouse
-                                ? panelPalette.onErrorContainer
-                                : panelPalette.subtext
-                            font {
-                                family: Appearance.iconFontFamily
-                                weight: Font.Normal
-                                pixelSize: Appearance.px(14)
+                            font.family: Appearance.iconFontFamily
+                            font.weight: Font.Normal
+                            font.pixelSize: Appearance.px(16)
+                            text: "󰍉"
+                            color: searchInput.activeFocus ? panelPalette.primary : panelPalette.subtext
+                        }
+
+                        AppTextField {
+                            id: searchInput
+                            Layout.fillWidth: true
+                            padding: 0
+                            placeholderText: I18n.tr("searchClipboard")
+                            color: panelPalette.layer0Text
+                            placeholderTextColor: panelPalette.subtext
+                            selectionColor: panelPalette.primary
+                            selectedTextColor: panelPalette.onPrimary
+                            selectByMouse: true
+                            background: null
+                            font.family: Appearance.fontFamily
+                            font.pixelSize: Appearance.fontSize
+
+                            Keys.onPressed: event => {
+                                if (event.key === Qt.Key_Up || event.key === Qt.Key_Down) {
+                                    root.moveSelection(event.key === Qt.Key_Up ? -1 : 1);
+                                    event.accepted = true;
+                                } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                                    root.activateSelection();
+                                    event.accepted = true;
+                                }
                             }
                         }
 
-                        MouseArea {
-                            id: deleteMouse
+                        Rectangle {
+                            visible: searchInput.text.length > 0
+                            implicitWidth: Appearance.iconButtonSize
+                            implicitHeight: implicitWidth
+                            radius: height / 2
+                            color: searchClearMouse.containsMouse ? panelPalette.layer1Active : "transparent"
 
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: ClipboardService.deleteEntry(
-                                historyEntry.modelData.id)
+                            AppText {
+                                font.family: Appearance.iconFontFamily
+                                font.weight: Font.Normal
+                                font.pixelSize: Appearance.px(16)
+                                anchors.centerIn: parent
+                                text: "󰅖"
+                                color: panelPalette.subtext
+                            }
+
+                            MouseArea {
+                                id: searchClearMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: searchInput.clear()
+                            }
+                        }
+
+                        CountBadge {
+                            count: root.filteredEntries.length
+                            accent: panelPalette.primary
+                        }
+                    }
+                }
+
+                FadingViewport {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    radius: Appearance.panelRadius
+                    fadeFlickable: historyList
+
+                    ListView {
+                        id: historyList
+                        property ScrollWheelHandler scrollWheel: ScrollWheelHandler { flickable: historyList }
+
+                        anchors.fill: parent
+                        clip: true
+                        spacing: Appearance.px(5)
+                        model: root.filteredEntries
+                        currentIndex: -1
+                        boundsBehavior: Flickable.StopAtBounds
+                        cacheBuffer: Appearance.px(120)
+                        reuseItems: true
+
+                        Controls.ScrollBar.vertical: Controls.ScrollBar {
+                            policy: Controls.ScrollBar.AsNeeded
+                        }
+
+                        delegate: Rectangle {
+                            id: historyEntry
+
+                            required property var modelData
+                            required property int index
+                            readonly property bool selected: index === historyList.currentIndex
+                            readonly property bool isImage: modelData.kind === "image"
+                            readonly property color ink: selected
+                                ? panelPalette.primaryContainerText : panelPalette.layer0Text
+
+                            width: historyList.width - Appearance.px(7)
+                            height: entryRow.implicitHeight + Appearance.px(20)
+                            radius: Appearance.panelRadius
+                            color: selected ? panelPalette.primaryContainer
+                                : entryMouse.containsMouse ? panelPalette.layer1Hover : panelPalette.layer1
+
+                            MouseArea {
+                                id: entryMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.copyAndClose(historyEntry.modelData.id)
+                            }
+
+                            RowLayout {
+                                id: entryRow
+                                anchors.fill: parent
+                                anchors.margins: Appearance.px(10)
+                                spacing: Appearance.px(10)
+
+                                Rectangle {
+                                    Layout.alignment: Qt.AlignTop
+                                    implicitWidth: Appearance.controlHeight
+                                    implicitHeight: implicitWidth
+                                    radius: width / 2
+                                    color: historyEntry.selected ? panelPalette.primary : panelPalette.layer3
+
+                                    AppText {
+                                        font.family: Appearance.iconFontFamily
+                                        font.weight: Font.Normal
+                                        anchors.centerIn: parent
+                                        text: historyEntry.isImage ? "󰋩" : "󰈙"
+                                        color: historyEntry.selected ? Appearance.barOnPrimary : panelPalette.primary
+                                        font.pixelSize: Appearance.px(18)
+                                    }
+                                }
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    Layout.minimumWidth: 0
+                                    spacing: Appearance.spacingTiny
+
+                                    AppText {
+                                        Layout.fillWidth: true
+                                        visible: !historyEntry.isImage
+                                        text: historyEntry.modelData.preview || ""
+                                        textFormat: Text.PlainText
+                                        color: historyEntry.ink
+                                        wrapMode: Text.Wrap
+                                        maximumLineCount: 4
+                                        elide: Text.ElideRight
+                                        font.pixelSize: Appearance.fontSize
+                                    }
+
+                                    Loader {
+                                        Layout.fillWidth: true
+                                        Layout.preferredHeight: item?.implicitHeight ?? Appearance.px(134)
+                                        active: historyEntry.isImage
+                                        visible: active
+                                        sourceComponent: Item {
+                                            readonly property real ratio: preview.implicitWidth / Math.max(1, preview.implicitHeight)
+                                            implicitHeight: Math.min(Appearance.px(134), width / Math.max(0.01, ratio))
+                                            ClippingRectangle {
+                                                width: Math.min(parent.width, parent.height * parent.ratio)
+                                                height: parent.height
+                                                radius: Appearance.fieldRadius
+                                                color: "transparent"
+
+                                                Image {
+                                                    id: preview
+                                                    anchors.fill: parent
+                                                    source: "file://" + historyEntry.modelData.path
+                                                    asynchronous: true
+                                                    cache: false
+                                                    fillMode: Image.PreserveAspectFit
+                                                    sourceSize.width: Appearance.px(460)
+                                                    sourceSize.height: Appearance.px(150)
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    AppText {
+                                        Layout.fillWidth: true
+                                        text: {
+                                            const entry = historyEntry.modelData;
+                                            const time = entry.timestamp
+                                                ? I18n.locale.toString(new Date(entry.timestamp * 1000), "MM-dd HH:mm") : "";
+                                            return [time, root.formatSize(entry.size)].filter(Boolean).join("   ·   ");
+                                        }
+                                        color: historyEntry.selected ? historyEntry.ink : panelPalette.layer1Text
+                                        font.pixelSize: Appearance.smallFontSize
+                                        elide: Text.ElideRight
+                                    }
+                                }
+
+                                Rectangle {
+                                    Layout.alignment: Qt.AlignTop
+                                    implicitWidth: Appearance.compactControlHeight
+                                    implicitHeight: implicitWidth
+                                    radius: height / 2
+                                    color: deleteMouse.containsMouse ? panelPalette.errorContainer : "transparent"
+
+                                    AppText {
+                                        font.family: Appearance.iconFontFamily
+                                        font.weight: Font.Normal
+                                        font.pixelSize: Appearance.px(16)
+                                        anchors.centerIn: parent
+                                        text: "󰆴"
+                                        color: deleteMouse.containsMouse ? panelPalette.onErrorContainer
+                                            : historyEntry.selected ? historyEntry.ink : panelPalette.subtext
+                                    }
+
+                                    MouseArea {
+                                        id: deleteMouse
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: ClipboardService.deleteEntry(historyEntry.modelData.id)
+                                    }
+                                }
+                            }
                         }
                     }
 
-                    Behavior on color {
-                        ColorAnimation { duration: Appearance.fastDuration }
+                    Column {
+                        visible: !ClipboardService.refreshing && root.filteredEntries.length === 0
+                        anchors.centerIn: parent
+                        spacing: Appearance.spacingMedium
+
+                        Rectangle {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            width: Appearance.px(58)
+                            height: width
+                            radius: width / 2
+                            color: panelPalette.layer1
+
+                            AppText {
+                                font.family: Appearance.iconFontFamily
+                                font.weight: Font.Normal
+                                anchors.centerIn: parent
+                                text: searchInput.text ? "󰍉" : "󰅇"
+                                color: panelPalette.primary
+                                font.pixelSize: Appearance.px(26)
+                            }
+                        }
+
+                        AppText {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: searchInput.text ? I18n.tr("noSearchResults") : I18n.tr("clipboardEmpty")
+                            color: panelPalette.layer1Text
+                            font.pixelSize: Appearance.fontSize
+                        }
+                    }
+
+                    Controls.BusyIndicator {
+                        visible: ClipboardService.refreshing && ClipboardService.entries.length === 0
+                        running: visible
+                        anchors.centerIn: parent
                     }
                 }
-            }
-
-            Column {
-                visible: !ClipboardService.refreshing
-                    && root.filteredEntries.length === 0
-                anchors.centerIn: parent
-                spacing: Appearance.spacingSmall
-
-                AppText {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    text: searchInput.text
-                        ? "󰍉" : "󰅇"
-                    color: panelPalette.subtext
-                    font {
-                        family: Appearance.iconFontFamily
-                        weight: Font.Normal
-                        pixelSize: Appearance.px(36)
-                    }
-                }
-
-                PanelText {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    text: searchInput.text
-                        ? I18n.tr("noSearchResults")
-                        : I18n.tr("clipboardEmpty")
-                    color: panelPalette.subtext
-                }
-            }
-
-            Controls.BusyIndicator {
-                visible: ClipboardService.refreshing
-                    && ClipboardService.entries.length === 0
-                running: visible
-                anchors.centerIn: parent
             }
         }
     }

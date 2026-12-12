@@ -32,8 +32,8 @@ Rectangle {
     Layout.topMargin: separator ? Appearance.px(4) : 0
     Layout.bottomMargin: separator ? Appearance.px(4) : 0
     implicitHeight: separator ? Appearance.px(1) : Appearance.px(40)
-    radius: Appearance.controlRadius
-    color: separator ? Appearance.barOutline
+    radius: Appearance.panelRadius
+    color: separator ? Appearance.barLayer0Border
         : entryMouse.containsMouse && root.enabled
             ? Appearance.barPrimaryContainer
             : Appearance.withAlpha(Appearance.barPrimaryContainer, 0)

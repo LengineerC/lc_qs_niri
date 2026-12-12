@@ -20,7 +20,7 @@ Singleton {
     }
 
     function addTask(value): void {
-        const text = String(value ?? "").trim().slice(0, 160);
+        const text = String(value ?? "").trim();
         if (!text)
             return;
 
@@ -94,7 +94,7 @@ Singleton {
                         task && typeof task.id === "string"
                         && typeof task.text === "string").map(task => ({
                             id: task.id,
-                            text: task.text.slice(0, 160),
+                            text: task.text,
                             completed: Boolean(task.completed)
                         }));
                 }

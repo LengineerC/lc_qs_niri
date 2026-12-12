@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import QtQuick.Shapes
 import Quickshell.Widgets
@@ -11,6 +10,9 @@ import qs.services
 
 ClippingRectangle {
     id: root
+
+    property bool active: true
+    onActiveChanged: if (active) oceanCanvas.requestPaint()
 
     MouseArea {
         anchors.fill: parent
@@ -94,6 +96,7 @@ ClippingRectangle {
         property real phase: 0
 
         Behavior on waterLevel {
+            enabled: root.active
             NumberAnimation {
                 duration: 720
                 easing.type: Easing.InOutSine
@@ -201,14 +204,14 @@ ClippingRectangle {
             drawBubbles(context, frontSurface);
         }
 
-        onWaterLevelChanged: requestPaint()
+        onWaterLevelChanged: if (root.active) requestPaint()
         onWidthChanged: requestPaint()
         onHeightChanged: requestPaint()
 
         Timer {
             interval: 40
             repeat: true
-            running: FocusTimerService.running && oceanCanvas.visible
+            running: root.active && FocusTimerService.running && oceanCanvas.visible
             onTriggered: {
                 oceanCanvas.phase = (oceanCanvas.phase + 0.045)
                     % (Math.PI * 2);
@@ -285,7 +288,7 @@ ClippingRectangle {
                     ? Appearance.barPrimary : Appearance.barOutline
 
                 SequentialAnimation on opacity {
-                    running: FocusTimerService.running
+                    running: root.active && FocusTimerService.running
                     loops: Animation.Infinite
                     NumberAnimation {
                         to: 0.3
@@ -307,6 +310,7 @@ ClippingRectangle {
 
                 Shape {
                     anchors.fill: parent
+                    preferredRendererType: Shape.CurveRenderer
 
                     ShapePath {
                         fillColor: "transparent"
@@ -327,7 +331,8 @@ ClippingRectangle {
 
                     ShapePath {
                         fillColor: "transparent"
-                        strokeColor: Appearance.barPrimary
+                        strokeColor: FocusTimerService.progress > 0
+                            ? Appearance.barPrimary : "transparent"
                         strokeWidth: Appearance.px(5)
                         capStyle: ShapePath.RoundCap
 
@@ -374,13 +379,14 @@ ClippingRectangle {
                 }
 
                 MouseArea {
+                    id: toggleButton
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: FocusTimerService.toggle()
 
                     StyledToolTip {
-                        visible: parent.containsMouse
+                        visible: toggleButton.containsMouse
                         text: FocusTimerService.running
                             ? I18n.tr("pause") : I18n.tr("start")
                         delay: 500

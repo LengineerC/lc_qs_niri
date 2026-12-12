@@ -58,14 +58,11 @@ Item {
         readonly property bool hovered: actionHover.hovered
 
         Layout.fillWidth: true
-        implicitHeight: Appearance.px(54)
-        radius: Appearance.smallRadius
-        // Keep the animated surface opaque. Animating from layer1 to an
-        // alpha-only error color exposed the popup background mid-transition
-        // and looked like a one-frame hover flash.
-        color: hovered ? destructive ? Appearance.mix(Appearance.barLayer1, Appearance.barError, 0.14) : Appearance.barLayer1Hover : Appearance.barLayer1
-        border.width: 1
-        border.color: hovered && destructive ? Appearance.barError : Appearance.barOutline
+        implicitHeight: Appearance.px(52)
+        radius: Appearance.detailRadius
+        color: destructive
+            ? Appearance.mix(Appearance.barLayer2, Appearance.barError, hovered ? 0.17 : 0.06)
+            : hovered ? Appearance.barLayer1Hover : Appearance.barLayer2
         scale: actionPressArea.pressed ? 0.985 : 1
 
         function beginHold() {
@@ -106,9 +103,13 @@ Item {
                 Rectangle {
                     width: actionButton.width - 2
                     height: parent.height
-                    radius: Math.max(0, actionButton.radius - 1)
-                    color: actionButton.destructive ? Appearance.mix(Appearance.barLayer1, Appearance.barError, 0.32) : Appearance.barPrimaryContainer
-                    opacity: 0.56
+                    radius: actionButton.radius
+                    topLeftRadius: actionButton.topLeftRadius
+                    topRightRadius: actionButton.topRightRadius
+                    bottomLeftRadius: actionButton.bottomLeftRadius
+                    bottomRightRadius: actionButton.bottomRightRadius
+                    color: Appearance.withAlpha(actionButton.destructive
+                        ? Appearance.barError : Appearance.barPrimary, 0.16)
                 }
             }
         }
@@ -124,13 +125,13 @@ Item {
             Rectangle {
                 implicitWidth: Appearance.controlHeight
                 implicitHeight: Appearance.controlHeight
-                radius: Appearance.controlRadius
-                color: actionButton.destructive ? Appearance.withAlpha(Appearance.barError, 0.14) : Appearance.barPrimaryContainer
+                radius: width / 2
+                color: actionButton.destructive ? Appearance.barErrorContainer : Appearance.barLayer1
 
                 AppText {
                     anchors.centerIn: parent
                     text: actionButton.icon
-                    color: actionButton.destructive ? Appearance.barError : Appearance.barPrimaryContainerText
+                    color: actionButton.destructive ? Appearance.barOnErrorContainer : Appearance.barPrimary
                     font {
                         family: Appearance.iconFontFamily
                         weight: Font.Normal
@@ -146,13 +147,19 @@ Item {
                 font.weight: Font.DemiBold
             }
 
-            AppText {
-                text: "󰅂"
-                color: Appearance.barSubtext
-                font {
-                    family: Appearance.iconFontFamily
-                    weight: Font.Normal
-                    pixelSize: Appearance.px(15)
+            Rectangle {
+                visible: actionButton.hovered || actionButton.holdProgress > 0
+                implicitWidth: Appearance.px(44)
+                implicitHeight: Appearance.px(5)
+                radius: height / 2
+                color: Appearance.withAlpha(actionButton.destructive
+                    ? Appearance.barError : Appearance.barPrimary, actionButton.hovered ? 0.18 : 0.09)
+
+                Rectangle {
+                    width: parent.width * actionButton.holdProgress
+                    height: parent.height
+                    radius: height / 2
+                    color: actionButton.destructive ? Appearance.barError : Appearance.barPrimary
                 }
             }
         }
@@ -235,31 +242,40 @@ Item {
             right: parent.right
             margins: Appearance.panelPadding
         }
-        spacing: Appearance.spacingSmall
+        spacing: Appearance.spacingTiny
 
         PopupHeader {
             useBarPalette: true
             icon: "󰐥"
             title: I18n.tr("powerMenu")
+            showDivider: false
+            Layout.bottomMargin: Appearance.spacingSmall
+
+            PanelText {
+                text: I18n.tr("holdToConfirm")
+                color: Appearance.barLayer1Text
+                font.pixelSize: Appearance.smallFontSize
+            }
         }
 
         Rectangle {
             Layout.fillWidth: true
-            implicitHeight: Appearance.px(104)
-            radius: Appearance.smallRadius
-            color: Appearance.barLayer3
-            border.width: 1
-            border.color: Appearance.barOutline
+            Layout.bottomMargin: Appearance.px(6)
+            implicitHeight: Math.max(Appearance.px(90), account.implicitHeight + Appearance.px(24))
+            radius: Appearance.featureRadius
+            color: Appearance.mix(Appearance.barLayer3, Appearance.barSecondaryContainer, 0.32)
 
             RowLayout {
+                id: account
                 anchors {
                     fill: parent
-                    margins: Appearance.panelPadding
+                    margins: Appearance.spacingMedium
                 }
                 spacing: Appearance.px(14)
 
                 UserAvatar {
-                    implicitSize: Appearance.px(72)
+                    useBarPalette: true
+                    implicitSize: Appearance.px(64)
                 }
 
                 ColumnLayout {
@@ -279,13 +295,16 @@ Item {
 
                     PanelText {
                         visible: UserService.loginName && UserService.loginName !== UserService.displayName
+                        Layout.fillWidth: true
+                        elide: Text.ElideRight
                         text: "@" + UserService.loginName
                         color: Appearance.barSubtext
                         font.pixelSize: Appearance.smallFontSize
                     }
 
                     RowLayout {
-                        spacing: Appearance.spacingSmall
+                        Layout.fillWidth: true
+                        spacing: Appearance.spacingTiny
 
                         AppText {
                             text: "󰥔"
@@ -298,8 +317,10 @@ Item {
                         }
 
                         PanelText {
+                            Layout.fillWidth: true
+                            elide: Text.ElideRight
                             text: I18n.tr("systemUptime") + " · " + UserService.formatUptime()
-                            color: Appearance.barSubtext
+                            color: Appearance.barPrimary
                             font.pixelSize: Appearance.smallFontSize
                         }
                     }
@@ -308,6 +329,8 @@ Item {
         }
 
         PowerAction {
+            topLeftRadius: Appearance.featureRadius
+            topRightRadius: Appearance.featureRadius
             action: "lock"
             icon: "󰌾"
             label: I18n.tr("lock")
@@ -333,6 +356,8 @@ Item {
         }
 
         PowerAction {
+            bottomLeftRadius: Appearance.featureRadius
+            bottomRightRadius: Appearance.featureRadius
             action: "suspend"
             icon: "󰤄"
             label: I18n.tr("suspend")

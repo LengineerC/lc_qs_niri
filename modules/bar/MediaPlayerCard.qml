@@ -14,32 +14,31 @@ Rectangle {
     required property MprisPlayer player
 
     property var visualizerPoints: []
+    property bool inView: visible
+    readonly property bool selected: MediaService.activePlayer === player
+    readonly property string artwork: MediaService.artSource(player)
     readonly property real progress: seekBar.displayValue
     readonly property int contentInset: Appearance.px(15)
 
-    implicitHeight: Math.max(Appearance.px(184),
+    implicitHeight: Math.max(Appearance.px(196),
         details.implicitHeight + 2 * contentInset)
-    radius: Appearance.normalRadius
-    color: ShellSettings.barFrostedGlass
-        ? Appearance.withAlpha(Appearance.barGlassBaseColor, 0.36)
-        : Appearance.barLayer1
-    border.width: MediaService.activePlayer === player ? 2 : 1
-    border.color: MediaService.activePlayer === player
-        ? Appearance.barPrimary : Appearance.barOutline
+    radius: Appearance.featureRadius
+    color: root.selected ? Appearance.mix(Appearance.barLayer3,
+        Appearance.barSecondaryContainer, 0.4) : Appearance.barLayer2
 
     // Clip the animated background separately so foreground text and controls
     // are rendered directly at the card's final size.
     ClippingRectangle {
         anchors.fill: parent
-        anchors.margins: root.border.width
-        radius: Math.max(0, root.radius - root.border.width)
+        radius: root.radius
         color: "transparent"
 
         Image {
             id: backgroundArt
 
             anchors.fill: parent
-            source: MediaService.artSource(root.player)
+            source: root.artwork
+            sourceSize.width: Appearance.px(160)
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
             cache: true
@@ -60,15 +59,19 @@ Rectangle {
 
         Rectangle {
             anchors.fill: parent
-            color: ShellSettings.barFrostedGlass
-                ? Appearance.withAlpha(Appearance.barGlassBaseColor, 0.18)
-                : Appearance.withAlpha(Appearance.barLayer1, 0.72)
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0; color: "transparent" }
+                GradientStop { position: 0.54; color: Appearance.withAlpha(
+                    ShellSettings.barFrostedGlass ? Appearance.barGlassBaseColor : root.color,
+                    ShellSettings.barFrostedGlass ? 0.28 : 0.72) }
+            }
         }
 
         MediaWaveform {
             anchors.fill: parent
             points: root.visualizerPoints
-            live: root.player.isPlaying
+            live: root.inView && root.player.isPlaying
             waveColor: Appearance.barPrimary
         }
     }
@@ -86,16 +89,17 @@ Rectangle {
         spacing: Appearance.px(14)
 
         ClippingRectangle {
-            Layout.fillHeight: true
-            implicitWidth: height
-            radius: Appearance.smallRadius
+            Layout.preferredWidth: Math.min(Appearance.px(166), Math.round(root.width * 0.32))
+            Layout.preferredHeight: Layout.preferredWidth
+            radius: Appearance.panelRadius
             color: Appearance.barLayer3
 
             Image {
                 id: coverArt
 
                 anchors.fill: parent
-                source: MediaService.artSource(root.player)
+                source: root.artwork
+                sourceSize.width: Appearance.px(360)
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
                 cache: true
@@ -123,76 +127,61 @@ Rectangle {
 
             RowLayout {
                 Layout.fillWidth: true
-                spacing: Appearance.px(7)
-
-                AppText {
-                    Layout.fillWidth: true
-                    text: MediaService.cleanTitle(root.player.trackTitle)
-                        || I18n.tr("unknownTitle")
-                    color: Appearance.barLayer0Text
-                    elide: Text.ElideRight
-                    font {
-                        family: Appearance.fontFamily
-                        pixelSize: Appearance.largeFontSize
-                        weight: Font.DemiBold
-                    }
-                }
+                spacing: Appearance.spacingSmall
 
                 Rectangle {
-                    implicitWidth: Math.min(Appearance.px(130),
-                        playerIdentity.implicitWidth + Appearance.px(12))
-                    implicitHeight: Appearance.px(24)
-                    radius: Appearance.fullRadius
-                    color: MediaService.activePlayer === root.player
-                        ? Appearance.barPrimaryContainer
-                        : Appearance.barLayer1Active
+                    implicitWidth: Math.min(Appearance.px(146),
+                        Math.ceil(playerIdentity.implicitWidth) + 2 * Appearance.px(10) + 1)
+                    implicitHeight: Math.max(Appearance.px(23), playerIdentity.implicitHeight + Appearance.px(6))
+                    radius: height / 2
+                    color: root.selected ? Appearance.barPrimary : Appearance.barLayer1
 
                     AppText {
                         id: playerIdentity
-
-                        anchors {
-                            fill: parent
-                            leftMargin: Appearance.px(6)
-                            rightMargin: Appearance.px(6)
-                        }
-                        text: root.player.identity
-                            || I18n.tr("media")
+                        anchors.fill: parent
+                        anchors.leftMargin: Appearance.px(10)
+                        anchors.rightMargin: Appearance.px(10)
+                        text: root.player.identity || I18n.tr("media")
+                        textFormat: Text.PlainText
                         verticalAlignment: Text.AlignVCenter
                         horizontalAlignment: Text.AlignHCenter
                         elide: Text.ElideRight
-                        color: MediaService.activePlayer === root.player
-                            ? Appearance.barPrimaryContainerText
-                            : Appearance.barSubtext
-                        font {
-                            family: Appearance.fontFamily
-                            pixelSize: Appearance.smallFontSize
-                        }
+                        color: root.selected ? Appearance.barOnPrimary : Appearance.barLayer1Text
+                        font.pixelSize: Appearance.smallFontSize
+                        font.weight: Font.DemiBold
                     }
                 }
+
+                AppText {
+                    Layout.fillWidth: true
+                    text: root.player.trackAlbum
+                    textFormat: Text.PlainText
+                    color: Appearance.barLayer1Text
+                    elide: Text.ElideRight
+                    font.pixelSize: Appearance.smallFontSize
+                }
             }
 
             AppText {
                 Layout.fillWidth: true
-                text: root.player.trackArtist
-                    || I18n.tr("unknownArtist")
+                Layout.topMargin: Appearance.spacingTiny
+                text: MediaService.cleanTitle(root.player.trackTitle) || I18n.tr("unknownTitle")
+                textFormat: Text.PlainText
+                color: Appearance.barLayer0Text
+                wrapMode: Text.Wrap
+                maximumLineCount: 2
+                elide: Text.ElideRight
+                font.pixelSize: Appearance.largeFontSize + Appearance.px(2)
+                font.weight: Font.Bold
+            }
+
+            AppText {
+                Layout.fillWidth: true
+                text: root.player.trackArtist || I18n.tr("unknownArtist")
+                textFormat: Text.PlainText
                 color: Appearance.barLayer1Text
                 elide: Text.ElideRight
-                font {
-                    family: Appearance.fontFamily
-                    pixelSize: Appearance.fontSize
-                }
-            }
-
-            AppText {
-                Layout.fillWidth: true
-                visible: text.length > 0
-                text: root.player.trackAlbum
-                color: Appearance.barSubtext
-                elide: Text.ElideRight
-                font {
-                    family: Appearance.fontFamily
-                    pixelSize: Appearance.smallFontSize
-                }
+                font.pixelSize: Appearance.fontSize
             }
 
             Item { Layout.fillHeight: true }
@@ -213,7 +202,7 @@ Rectangle {
                 AppText {
                     text: MediaService.formatTime(
                         root.progress * Math.max(0, root.player.length))
-                    color: Appearance.barSubtext
+                    color: Appearance.barLayer1Text
                     font {
                         family: Appearance.fontFamily
                         pixelSize: Appearance.smallFontSize
@@ -227,7 +216,7 @@ Rectangle {
                     Layout.fillWidth: true
                     implicitHeight: Appearance.px(18)
                     value: MediaService.ratioFor(root.player)
-                    playing: root.player.isPlaying
+                    playing: root.inView && root.player.isPlaying
                     seekable: root.player.canSeek
                         && root.player.lengthSupported
                         && root.player.length > 0
@@ -239,7 +228,7 @@ Rectangle {
 
                 AppText {
                     text: MediaService.formatTime(root.player.length)
-                    color: Appearance.barSubtext
+                    color: Appearance.barLayer1Text
                     font {
                         family: Appearance.fontFamily
                         pixelSize: Appearance.smallFontSize
@@ -288,17 +277,11 @@ Rectangle {
         property bool primary: false
         signal clicked
 
-        implicitWidth: Appearance.px(primary ? 42 : 30)
-        implicitHeight: Appearance.px(primary ? 42 : 30)
-        radius: primary
-            ? (root.player.isPlaying
-                ? Appearance.smallRadius : Appearance.fullRadius)
-            : Appearance.fullRadius
-        color: primary
-            ? Appearance.barPrimaryContainer
-            : buttonMouse.containsMouse
-                ? Appearance.barLayer1Active
-                : Appearance.withAlpha(Appearance.barLayer1Active, 0)
+        implicitWidth: Appearance.px(primary ? 66 : 36)
+        implicitHeight: Appearance.px(primary ? 40 : 36)
+        radius: primary && root.player.isPlaying ? Appearance.cardRadius : height / 2
+        color: primary ? Appearance.barPrimary
+            : buttonMouse.containsMouse ? Appearance.barLayer1Active : Appearance.barLayer1
         scale: buttonMouse.pressed ? 0.88 : 1
         opacity: enabled ? 1 : 0.35
 
@@ -306,7 +289,7 @@ Rectangle {
             anchors.centerIn: parent
             text: button.icon
             color: button.primary
-                ? Appearance.barPrimaryContainerText
+                ? Appearance.barOnPrimary
                 : Appearance.barLayer0Text
             font {
                 family: Appearance.iconFontFamily
@@ -345,7 +328,7 @@ Rectangle {
     Timer {
         interval: lyrics.hasLyrics ? 100 : 1000
         repeat: true
-        running: root.player !== MediaService.activePlayer && root.player.isPlaying
+        running: root.inView && !root.selected && root.player.isPlaying
         onTriggered: root.player.positionChanged()
     }
 }

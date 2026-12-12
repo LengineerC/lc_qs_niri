@@ -223,16 +223,16 @@ PopupWindow {
             implicitWidth: root.contentWidth
             implicitHeight: menuLayout.implicitHeight
                 + Appearance.px(12)
-            radius: Appearance.normalRadius
+            radius: Appearance.featureRadius
             // PopupWindow cannot reliably constrain Niri's blur to its card
             // bounds. Use a denser translucent black surface so the menu
             // matches glass panels without leaking blur into its padding.
             color: ShellSettings.barFrostedGlass
                 ? Appearance.withAlpha(
-                    Appearance.barGlassBaseColor, 0.76)
+                    Appearance.barGlassBaseColor, 0.90)
                 : Appearance.layer0
             border.width: 1
-            border.color: Appearance.barOutline
+            border.color: Appearance.barLayer0Border
             opacity: root.presented ? 1 : 0
             scale: root.presented ? 1 : 0.96
             transformOrigin: Item.Top
@@ -282,11 +282,10 @@ PopupWindow {
                     monochromeIcon: true
                     title: root.menuTitle
                     titleFontSize: Appearance.fontSize
-                    contentLeftMargin: Appearance.px(6)
-                    dividerLeftMargin: Appearance.px(5)
-                    dividerRightMargin: Appearance.px(5)
-                    dividerSpacing: Appearance.px(4)
-                    dividerOpacity: 0.6
+                    contentLeftMargin: Appearance.spacingSmall
+                    contentRightMargin: Appearance.spacingSmall
+                    headerRowHeight: Appearance.controlHeight
+                    showDivider: false
                     onCloseClicked: root.closeMenu()
                 }
 

@@ -2,10 +2,12 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Shapes
+import Quickshell.Widgets
 import qs.common
 import qs.services
 
-Rectangle {
+ClippingRectangle {
     id: root
 
     property bool useBarPalette: false
@@ -54,8 +56,8 @@ Rectangle {
             value: FastfetchService.shellName || unknownValue
         }
     ]
-    readonly property var paletteColors:
-        root.useBarPalette && ShellSettings.barFrostedGlass
+    readonly property bool glass: useBarPalette && ShellSettings.barFrostedGlass
+    readonly property var paletteColors: glass
         ? [
             "#f0ffffff", "#c9ffffff", "#a3ffffff",
             "#7dffffff", "#57ffffff", "#31ffffff"
@@ -75,6 +77,20 @@ Rectangle {
     border.width: 1
     border.color: Appearance.withAlpha(cardPalette.outline, 0.58)
     clip: true
+
+    AppText {
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.rightMargin: -Math.round(width * 0.21)
+        anchors.bottomMargin: -Math.round(height * 0.24)
+        text: systemLogo.text
+        color: systemLogo.color
+        renderType: systemLogo.renderType
+        font.family: systemLogo.font.family
+        font.weight: Font.Normal
+        font.pixelSize: Math.round(root.height * 1.08)
+        opacity: root.glass ? 0.075 : 0.09
+    }
 
     ColumnLayout {
         id: content
@@ -148,30 +164,64 @@ Rectangle {
             spacing: Appearance.px(16)
 
             Item {
-                Layout.preferredWidth: Appearance.px(112)
-                Layout.fillHeight: true
+                id: emblem
+                Layout.preferredWidth: Math.min(Appearance.px(112), Math.round(root.width * 0.31))
+                Layout.preferredHeight: width
+                Layout.alignment: Qt.AlignVCenter
 
-                Rectangle {
-                    anchors.centerIn: parent
-                    width: Appearance.px(108)
+                Shape {
+                    width: 112
                     height: width
-                    radius: Appearance.px(34)
-                    color: Appearance.withAlpha(
-                        cardPalette.primary, 0.075)
-                    border.width: 1
-                    border.color: Appearance.withAlpha(
-                        cardPalette.primary, 0.12)
+                    transformOrigin: Item.TopLeft
+                    scale: emblem.width / width
+                    preferredRendererType: Shape.CurveRenderer
 
-                    AppText {
-                        anchors.centerIn: parent
-                        anchors.verticalCenterOffset: Appearance.px(2)
-                        text: FastfetchService.systemIcon
-                        color: cardPalette.primary
-                        font {
-                            family: "Symbols Nerd Font"
-                            pixelSize: Appearance.px(72)
+                    ShapePath {
+                        strokeWidth: -1
+                        fillGradient: LinearGradient {
+                            x1: 18; y1: 6; x2: 92; y2: 106
+                            GradientStop {
+                                position: 0
+                                color: Appearance.mix(cardPalette.primaryContainer,
+                                    cardPalette.primary, 0.10)
+                            }
+                            GradientStop {
+                                position: 1
+                                color: Appearance.mix(cardPalette.secondaryContainer,
+                                    cardPalette.tertiary, 0.24)
+                            }
+                        }
+                        PathSvg {
+                            path: `M56 2 C66 2 69 9 76 10 C83 11 89 11 95 17
+                                   C101 23 101 29 102 36 C103 43 110 46 110 56
+                                   C110 66 103 69 102 76 C101 83 101 89 95 95
+                                   C89 101 83 101 76 102 C69 103 66 110 56 110
+                                   C46 110 43 103 36 102 C29 101 23 101 17 95
+                                   C11 89 11 83 10 76 C9 69 2 66 2 56
+                                   C2 46 9 43 10 36 C11 29 11 23 17 17
+                                   C23 11 29 11 36 10 C43 9 46 2 56 2Z`
                         }
                     }
+
+                    ShapePath {
+                        strokeWidth: -1
+                        fillColor: cardPalette.tertiary
+                        PathSvg {
+                            path: `M94 2 Q95 12 103 13 Q95 14 94 24 Q93 14 85 13 Q93 12 94 2Z
+                                   M13 87 Q14 94 19 95 Q14 96 13 103 Q12 96 7 95 Q12 94 13 87Z`
+                        }
+                    }
+                }
+
+                AppText {
+                    id: systemLogo
+                    anchors.centerIn: parent
+                    text: FastfetchService.systemIcon
+                    color: cardPalette.primary
+                    renderType: Text.CurveRendering
+                    font.family: Appearance.iconFontFamily
+                    font.weight: Font.Normal
+                    font.pixelSize: Math.round(emblem.width * 0.64)
                 }
             }
 

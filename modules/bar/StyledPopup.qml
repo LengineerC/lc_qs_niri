@@ -21,6 +21,9 @@ Item {
     readonly property bool geometryAnimationRunning:
         popupWidthAnimation.running || popupHeightAnimation.running
     readonly property bool systemPage: page === "system"
+    readonly property bool fixedPanelSize: systemPage || page === "resources"
+        || page === "notifications" || page === "clipboard" || page === "battery"
+        || page === "media" || page === "power" || page === "tray"
     readonly property real pixelRatio: Window.window?.devicePixelRatio ?? Screen.devicePixelRatio
     readonly property bool vertical: ShellSettings.barVertical
     readonly property string edge: ShellSettings.barPosition
@@ -358,7 +361,7 @@ Item {
         id: notificationPanelComponent
 
         NotificationPanel {
-            active: root.shown
+            active: root.shown && root.revealProgress >= 1 && !root.geometryAnimationRunning
             onCloseRequested: root.close()
         }
     }
@@ -376,7 +379,7 @@ Item {
         id: mediaPanelComponent
 
         MediaPanel {
-            visualizerActive: root.revealProgress > 0
+            visualizerActive: root.shown && root.revealProgress >= 1 && !LockService.locked
             onCloseRequested: root.close()
         }
     }
@@ -477,7 +480,7 @@ Item {
             x: root.contentPosition(8)
             y: root.contentPosition(8)
             width: root.vertical ? root.popupWidth - 16 : parent.width - 16
-            height: root.vertical && !root.systemPage && root.page !== "resources"
+            height: root.vertical && !root.fixedPanelSize
                 ? parent.height - 16 : root.popupHeight - 16
         }
 
@@ -557,7 +560,7 @@ Item {
                 left: panelBounds.left
             }
             // Lay out the wider panels at their final size while the popup reveals them.
-            width: root.page === "weather" || root.page === "resources" || root.systemPage
+            width: root.page === "weather" || root.fixedPanelSize
                 ? Math.max(0, root.popupWidth - 16)
                 : Math.max(0, panelBounds.width)
         }
