@@ -20,6 +20,10 @@ Item {
     property string expandedSection: embedded ? "wifi" : ""
     property bool wifiPasswordVisible: false
     property BluetoothDevice bluetoothDetailsDevice: null
+    readonly property string wifiAction: SystemService.wifiConnecting
+        ? I18n.tr(SystemService.wifiDisconnecting ? "disconnecting" : "connecting") : ""
+    readonly property BluetoothDevice busyDevice: SystemService.bluetoothDevices.find(
+        device => SystemService.bluetoothAction(device)) ?? null
     readonly property real pixelRatio: Window.window?.devicePixelRatio ?? Screen.devicePixelRatio
     readonly property var brightnessState:
         BrightnessService.stateFor(outputName)
@@ -114,11 +118,34 @@ Item {
             root.wifiPasswordVisible = false;
             if (SystemService.passwordRequestedSsid) {
                 Qt.callLater(() => {
+                    if (!root.active || root.expandedSection !== "wifi"
+                            || !SystemService.passwordRequestedSsid)
+                        return;
                     wifiPassword.forceActiveFocus();
                     scroll.contentY = Math.max(0,
                         scroll.contentHeight - scroll.height);
                 });
             }
+        }
+
+        function onWifiConnectTargetSsidChanged() {
+            if (!SystemService.wifiConnecting)
+                return;
+            // Submitting the password removes the editor below the list.
+            Qt.callLater(() => {
+                if (!root.active || root.expandedSection !== "wifi")
+                    return;
+                for (let i = 0; i < wifiRows.count; ++i) {
+                    const row = wifiRows.itemAt(i);
+                    if (!row?.busy)
+                        continue;
+                    const top = row.mapToItem(scroll.contentItem, 0, 0).y;
+                    if (top < scroll.contentY || top + row.height > scroll.contentY + scroll.height)
+                        scroll.contentY = Math.max(0, Math.min(top - Appearance.spacingMedium,
+                            scroll.contentHeight - scroll.height));
+                    break;
+                }
+            });
         }
     }
 
@@ -436,7 +463,9 @@ Item {
                         ? (SystemService.activeWifiSsid
                             || I18n.tr("wifiEnabled"))
                         : I18n.tr("wifiDisabled")
-                    subtitle: SystemService.activeWifiSsid
+                    subtitle: root.wifiAction
+                        ? root.wifiAction + " " + SystemService.wifiConnectTargetSsid
+                        : SystemService.activeWifiSsid
                         ? SystemService.wifiStrength + "%"
                         : I18n.tr("clickNetworks")
                     active: SystemService.wifiEnabled
@@ -456,8 +485,10 @@ Item {
                     title: SystemService.bluetoothEnabled
                         ? I18n.tr("bluetoothEnabled")
                         : I18n.tr("bluetoothDisabled")
-                    subtitle: SystemService.connectedBluetoothName
-                        || I18n.tr("clickDevices")
+                    subtitle: root.busyDevice
+                        ? I18n.tr(SystemService.bluetoothAction(root.busyDevice)) + " "
+                            + (root.busyDevice.name || root.busyDevice.deviceName)
+                        : SystemService.connectedBluetoothName || I18n.tr("clickDevices")
                     active: SystemService.bluetoothEnabled
                     expandable: true
                     expanded: root.expandedSection === "bluetooth"
@@ -561,31 +592,33 @@ Item {
                     }
 
                     Repeater {
+                        id: wifiRows
                         model: SystemService.wifiNetworks.slice(0, 8)
                         delegate: Rectangle {
+                            id: wifiRow
                             required property var modelData
+                            readonly property bool busy: SystemService.wifiConnectTargetSsid === modelData.ssid
+                            readonly property bool failed: SystemService.wifiFailedSsid === modelData.ssid
+                            readonly property bool selected: SystemService.passwordRequestedSsid === modelData.ssid
                             Layout.fillWidth: true
                             implicitHeight: Appearance.px(54)
                             radius: Appearance.controlRadius
-                            color: wifiMouse.containsMouse
-                                ? panelPalette.layer1Hover : panelPalette.layer2
-                            border.width: modelData.active ? 2
+                            color: busy || selected || wifiMouse.pressed
+                                ? Appearance.mix(panelPalette.layer2, panelPalette.primary, 0.12)
+                                : wifiMouse.containsMouse ? panelPalette.layer1Hover : panelPalette.layer2
+                            border.width: busy || selected || modelData.active ? 2
                                 : SystemService.wifiDetailsSsid
                                     === modelData.ssid ? 1 : 0
-                            border.color: panelPalette.primary
+                            border.color: failed ? panelPalette.error : panelPalette.primary
                             RowLayout {
                                 anchors {
                                     fill: parent
                                     margins: Appearance.spacingMedium
                                 }
-                                AppText {
-                                    text: SystemService.wifiIcon(modelData.strength)
+                                SystemWidgets.SystemConnectionIcon {
+                                    busy: wifiRow.busy
+                                    icon: SystemService.wifiIcon(modelData.strength)
                                     color: panelPalette.primary
-                                    font {
-                                        family: Appearance.iconFontFamily
-                                        weight: Font.Normal
-                                        pixelSize: Appearance.px(18)
-                                    }
                                 }
                                 ColumnLayout {
                                     Layout.fillWidth: true
@@ -597,12 +630,20 @@ Item {
                                         color: panelPalette.layer0Text
                                     }
                                     PanelText {
-                                        text: (modelData.active
+                                        Layout.fillWidth: true
+                                        elide: Text.ElideRight
+                                        text: wifiRow.busy ? root.wifiAction
+                                            : wifiRow.failed ? I18n.tr(SystemService.wifiDisconnecting
+                                                ? "disconnectionFailed" : "connectionFailed")
+                                            : wifiRow.selected ? I18n.tr("wifiPasswordHint")
+                                            : (modelData.active
                                                 ? I18n.tr("connected") + " · " : "")
                                             + (modelData.secure
                                                 ? I18n.tr("secure") + " · " : "")
                                             + modelData.strength + "%"
-                                        color: panelPalette.subtext
+                                        color: wifiRow.failed ? panelPalette.error
+                                            : wifiRow.busy || wifiRow.selected ? panelPalette.primary
+                                            : panelPalette.subtext
                                         font.pixelSize: Appearance.smallFontSize
                                     }
                                 }
@@ -654,8 +695,9 @@ Item {
                                     right: parent.right
                                     rightMargin: Appearance.px(54)
                                 }
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
+                                enabled: !SystemService.wifiConnecting
+                                hoverEnabled: enabled
+                                cursorShape: enabled ? Qt.PointingHandCursor : Qt.BusyCursor
                                 onClicked: SystemService.connectWifi(modelData.ssid)
                             }
                         }
@@ -718,7 +760,9 @@ Item {
                                     }
 
                                     PanelText {
-                                        text: SystemService.wifiDetails.active
+                                        text: SystemService.wifiConnectTargetSsid === SystemService.wifiDetailsSsid
+                                            ? root.wifiAction
+                                            : SystemService.wifiDetails.active
                                             ? I18n.tr("connected") + " · "
                                                 + I18n.tr("networkDetails")
                                             : I18n.tr("networkDetails")
@@ -1063,6 +1107,10 @@ Item {
                         delegate: Rectangle {
                             id: bluetoothDeviceRow
                             required property BluetoothDevice modelData
+                            readonly property string action: SystemService.bluetoothAction(modelData)
+                            property string requestedAction: ""
+                            property string failure: ""
+                            readonly property bool busy: !!action || !!requestedAction
                             readonly property bool detailsOpen: root.bluetoothDetailsDevice === modelData
                             readonly property real batteryLevel: SystemService.bluetoothBatteryLevel(modelData)
                             readonly property bool hasBattery: batteryLevel >= 0
@@ -1071,24 +1119,67 @@ Item {
                             Layout.fillWidth: true
                             implicitHeight: Appearance.px(52)
                             radius: Appearance.controlRadius
-                            color: bluetoothMouse.containsMouse
-                                ? panelPalette.layer1Hover : panelPalette.layer2
-                            border.width: detailsOpen ? 1 : 0
+                            color: busy || bluetoothMouse.pressed
+                                ? Appearance.mix(panelPalette.layer2, panelPalette.primary, 0.12)
+                                : bluetoothMouse.containsMouse ? panelPalette.layer1Hover : panelPalette.layer2
+                            border.width: busy ? 2 : detailsOpen ? 1 : 0
                             border.color: panelPalette.primary
+
+                            function request() {
+                                if (busy)
+                                    return;
+                                failure = "";
+                                requestedAction = modelData.connected ? "disconnecting"
+                                    : modelData.paired ? "connecting" : "pairing";
+                                responseTimer.restart();
+                                SystemService.toggleBluetoothDevice(modelData);
+                            }
+
+                            function checkResult() {
+                                if (action || !requestedAction)
+                                    return;
+                                responseTimer.stop();
+                                if (requestedAction === "connecting" && !modelData.connected)
+                                    failure = "connectionFailed";
+                                else if (requestedAction === "disconnecting" && modelData.connected)
+                                    failure = "disconnectionFailed";
+                                else if (requestedAction === "pairing" && !modelData.paired)
+                                    failure = "pairingFailed";
+                                requestedAction = "";
+                            }
+
+                            Connections {
+                                target: SystemService
+                                function onBluetoothPairingCancelled(device) {
+                                    if (device === bluetoothDeviceRow.modelData)
+                                        bluetoothDeviceRow.requestedAction = "";
+                                }
+                            }
+
+                            onActionChanged: {
+                                if (action)
+                                    failure = "";
+                                else
+                                    Qt.callLater(checkResult);
+                            }
+
+                            // A rejected request may never enter a BlueZ transition.
+                            Timer {
+                                id: responseTimer
+                                interval: 3000
+                                onTriggered: bluetoothDeviceRow.checkResult()
+                            }
+
                             RowLayout {
                                 anchors {
                                     fill: parent
                                     margins: Appearance.spacingMedium
                                 }
-                                AppText {
-                                    text: "󰂯"
-                                    color: modelData.connected
+                                SystemWidgets.SystemConnectionIcon {
+                                    busy: bluetoothDeviceRow.busy
+                                    icon: "󰂯"
+                                    color: bluetoothDeviceRow.busy || modelData.connected
                                         ? panelPalette.primary : panelPalette.subtext
-                                    font {
-                                        family: Appearance.iconFontFamily
-                                        weight: Font.Normal
-                                        pixelSize: Appearance.px(18)
-                                    }
                                 }
                                 ColumnLayout {
                                     Layout.fillWidth: true
@@ -1100,14 +1191,15 @@ Item {
                                         color: panelPalette.layer0Text
                                     }
                                     PanelText {
-                                        text: modelData.connected
-                                            ? I18n.tr("connected")
-                                            : modelData.pairing
-                                                ? I18n.tr("pairing")
-                                                : modelData.paired
-                                                    ? I18n.tr("paired")
-                                                    : I18n.tr("availableToConnect")
-                                        color: panelPalette.subtext
+                                        Layout.fillWidth: true
+                                        elide: Text.ElideRight
+                                        text: bluetoothDeviceRow.busy
+                                            ? I18n.tr(bluetoothDeviceRow.action || bluetoothDeviceRow.requestedAction)
+                                            : bluetoothDeviceRow.failure ? I18n.tr(bluetoothDeviceRow.failure)
+                                            : I18n.tr(modelData.connected ? "connected"
+                                                : modelData.paired ? "paired" : "availableToConnect")
+                                        color: bluetoothDeviceRow.failure ? panelPalette.error
+                                            : bluetoothDeviceRow.busy ? panelPalette.primary : panelPalette.subtext
                                         font.pixelSize: Appearance.smallFontSize
                                     }
                                 }
@@ -1126,6 +1218,7 @@ Item {
                                     }
                                 }
                                 PanelText {
+                                    visible: !bluetoothDeviceRow.busy
                                     text: modelData.connected
                                         ? I18n.tr("disconnect") : I18n.tr("connect")
                                     color: panelPalette.primary
@@ -1167,9 +1260,10 @@ Item {
                                     fill: parent
                                     rightMargin: Appearance.spacingMedium + Appearance.px(34)
                                 }
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: SystemService.toggleBluetoothDevice(modelData)
+                                enabled: !bluetoothDeviceRow.busy
+                                hoverEnabled: enabled
+                                cursorShape: enabled ? Qt.PointingHandCursor : Qt.BusyCursor
+                                onClicked: bluetoothDeviceRow.request()
                             }
                         }
                     }
@@ -1236,8 +1330,9 @@ Item {
                                     PanelText {
                                         Layout.fillWidth: true
                                         text: I18n.tr("bluetoothDeviceDetails") + " · "
-                                            + I18n.tr(bluetoothDetailsCard.device?.connected
-                                                ? "connected" : "bluetoothNotConnected")
+                                            + I18n.tr(SystemService.bluetoothAction(bluetoothDetailsCard.device)
+                                                || (bluetoothDetailsCard.device?.connected
+                                                    ? "connected" : "bluetoothNotConnected"))
                                         color: panelPalette.subtext
                                         font.pixelSize: Appearance.smallFontSize
                                         elide: Text.ElideRight
@@ -1267,6 +1362,7 @@ Item {
 
                             ActionButton {
                                 readonly property bool pairing: bluetoothDetailsCard.device?.pairing ?? false
+                                enabled: pairing || !SystemService.bluetoothAction(bluetoothDetailsCard.device)
                                 visible: pairing || !!(bluetoothDetailsCard.device?.paired
                                     || bluetoothDetailsCard.device?.bonded)
                                 Layout.alignment: Qt.AlignRight

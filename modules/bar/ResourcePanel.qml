@@ -24,31 +24,14 @@ Item {
     property real contextX: 0
     property real contextY: 0
     property bool viewerRegistered: false
-    property var downloadHistory: []
-    property var uploadHistory: []
-    readonly property real networkHistoryMaximum:
-        Math.max(1024, ...downloadHistory, ...uploadHistory)
+    readonly property bool compact: height < Appearance.px(630)
 
-    // Collect a short, shared-scale trend only while this viewer is open.
-    Timer {
-        interval: 1000
-        running: root.active
-        repeat: true
-        triggeredOnStart: true
-        onTriggered: {
-            root.downloadHistory = root.downloadHistory.slice(-29).concat(
-                Math.max(0, ResourceService.downloadBytesPerSecond));
-            root.uploadHistory = root.uploadHistory.slice(-29).concat(
-                Math.max(0, ResourceService.uploadBytesPerSecond));
-        }
-    }
-    Connections {
-        target: ResourceService
-        function onNetworkInterfaceChanged() {
-            root.downloadHistory = [];
-            root.uploadHistory = [];
-        }
-    }
+    readonly property color floatingSurface: ShellSettings.barFrostedGlass
+        ? Appearance.withAlpha(Appearance.barGlassBaseColor, 0.96) : panelPalette.layer3
+    readonly property int cpuColumn: Appearance.px(96)
+    readonly property int memoryColumn: Appearance.px(112)
+    readonly property int pidColumn: Appearance.px(80)
+    readonly property int processRowHeight: Appearance.px(compact ? 40 : 46)
 
     signal closeRequested
 
@@ -56,9 +39,6 @@ Item {
         id: panelPalette
         enabled: root.useBarPalette
     }
-    readonly property color usageCardColor:
-        Appearance.mix(panelPalette.layer3, panelPalette.secondaryContainer, 0.24)
-
     readonly property var filteredProcesses: {
         const query = searchInput.text.trim().toLocaleLowerCase();
         const entries = ResourceService.processes.filter(entry => {
@@ -138,20 +118,6 @@ Item {
         return ResourceService.formatBytesFromKb(kilobytes, 1);
     }
 
-    function diskText(bytes) {
-        const value = Math.max(0, Number(bytes) || 0);
-        const units = ["B", "KiB", "MiB", "GiB", "TiB", "PiB"];
-        let unitIndex = 0;
-        let scaledValue = value;
-        while (scaledValue >= 1024 && unitIndex < units.length - 1) {
-            scaledValue /= 1024;
-            unitIndex += 1;
-        }
-        if (unitIndex === 0)
-            return Math.round(scaledValue) + " " + units[unitIndex];
-        return scaledValue.toFixed(1) + " " + units[unitIndex];
-    }
-
     function resetProcessScroll() {
         processList.retainedScrollOffset = 0;
         processList.positionViewAtBeginning();
@@ -179,8 +145,6 @@ Item {
     onActiveChanged: {
         setViewerActive(active);
         if (!active) {
-            downloadHistory = [];
-            uploadHistory = [];
             closeTransientUi();
             searchInput.clear();
             expandedPid = -1;
@@ -197,38 +161,32 @@ Item {
         }
     }
 
-    component Metric: RowLayout {
-        required property string icon
+    component ProcessValue: Item {
+        id: reading
+        required property real fraction
         required property string label
-        spacing: Appearance.spacingTiny
+        required property color accent
 
-        AppText {
-            text: parent.icon
-            color: panelPalette.primary
-            font {
-                family: Appearance.iconFontFamily
-                weight: Font.Normal
-                pixelSize: Appearance.px(18)
-            }
+        Layout.preferredHeight: Appearance.px(26)
+
+        Rectangle {
+            anchors.fill: parent
+            radius: Appearance.px(8)
+            color: Appearance.withAlpha(reading.fraction >= 0.5
+                ? panelPalette.error : reading.accent,
+                0.24 * Math.sqrt(Math.min(1, Math.max(0, reading.fraction))))
         }
 
         PanelText {
-            text: parent.label
-            color: panelPalette.subtext
-            font.pixelSize: Appearance.smallFontSize
+            anchors.fill: parent
+            text: reading.label
+            color: reading.fraction >= 0.5 ? panelPalette.error : panelPalette.layer0Text
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+            font.weight: Font.DemiBold
+            fontSizeMode: Text.HorizontalFit
+            minimumPixelSize: Appearance.px(10)
         }
-    }
-
-    component ProcessValue: PanelText {
-        required property real fraction
-        required property string label
-        Layout.preferredHeight: Appearance.compactControlHeight
-        text: label
-        color: fraction >= 0.5 ? panelPalette.error
-            : fraction >= 0.2 ? panelPalette.tertiary : panelPalette.layer0Text
-        horizontalAlignment: Text.AlignHCenter
-        verticalAlignment: Text.AlignVCenter
-        font.weight: Font.DemiBold
     }
 
     component ScopeButton: Rectangle {
@@ -238,20 +196,17 @@ Item {
         required property bool selected
         signal clicked
 
-        implicitWidth: scopeLabel.implicitWidth + Appearance.px(20)
-        implicitHeight: Appearance.px(32)
-        radius: Appearance.fieldRadius
-        color: selected
-            ? panelPalette.primaryContainer
-            : scopeArea.containsMouse
-                ? panelPalette.layer1Active : panelPalette.layer1
-        border.width: selected ? 1 : 0
-        border.color: panelPalette.primary
+        implicitWidth: scopeLabel.implicitWidth + Appearance.px(26)
+        implicitHeight: Appearance.px(30)
+        radius: height / 2
+        color: selected ? panelPalette.primaryContainer
+            : scopeArea.containsMouse ? panelPalette.layer1Active : "transparent"
 
         PanelText {
             id: scopeLabel
             anchors.centerIn: parent
             text: scopeButton.label
+            font.weight: Font.DemiBold
             color: scopeButton.selected
                 ? panelPalette.primaryContainerText : panelPalette.layer1Text
             font.pixelSize: Appearance.smallFontSize
@@ -263,91 +218,6 @@ Item {
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             onClicked: scopeButton.clicked()
-        }
-    }
-
-    component DiskSwitchButton: Rectangle {
-        id: diskSwitchButton
-
-        required property string icon
-        signal clicked
-
-        implicitWidth: Appearance.px(30)
-        implicitHeight: Appearance.compactControlHeight
-        radius: Appearance.fieldRadius
-        color: diskSwitchArea.containsMouse && enabled
-            ? panelPalette.layer1Active : panelPalette.layer1
-        opacity: enabled ? 1 : 0.38
-
-        AppText {
-            anchors.centerIn: parent
-            text: diskSwitchButton.icon
-            color: panelPalette.layer1Text
-            font {
-                family: Appearance.iconFontFamily
-                weight: Font.Normal
-                pixelSize: Appearance.px(14)
-            }
-        }
-
-        MouseArea {
-            id: diskSwitchArea
-            anchors.fill: parent
-            enabled: diskSwitchButton.enabled
-            hoverEnabled: true
-            cursorShape: enabled
-                ? Qt.PointingHandCursor : Qt.ArrowCursor
-            onClicked: diskSwitchButton.clicked()
-        }
-    }
-
-    component NetworkRateCard: SurfaceCard {
-        id: networkRateCard
-        required property string icon
-        required property string label
-        required property real bytesPerSecond
-        required property var samples
-        useBarPalette: root.useBarPalette
-        radius: Appearance.normalRadius
-        padding: Appearance.px(11)
-        surfaceColor: panelPalette.layer2
-        Layout.minimumWidth: 0
-        Layout.preferredWidth: 1
-
-        RowLayout {
-            Layout.fillWidth: true
-            Metric { icon: networkRateCard.icon; label: networkRateCard.label }
-            PanelText {
-                Layout.fillWidth: true
-                text: ResourceService.networkInterface || I18n.tr("unknown")
-                horizontalAlignment: Text.AlignRight
-                elide: Text.ElideRight
-                color: panelPalette.subtext
-                font.pixelSize: Appearance.smallFontSize
-            }
-        }
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: Appearance.spacingMedium
-            PanelText {
-                Layout.fillWidth: true
-                Layout.minimumWidth: 0
-                text: ResourceService.formatRate(networkRateCard.bytesPerSecond)
-                Layout.preferredWidth: Appearance.px(120)
-                color: panelPalette.layer0Text
-                elide: Text.ElideRight
-                font.pixelSize: Appearance.largeFontSize
-                font.weight: Font.DemiBold
-            }
-            ResourceSparkline {
-                Layout.fillWidth: true
-                Layout.minimumWidth: 0
-                Layout.preferredWidth: Appearance.px(180)
-                Layout.preferredHeight: Appearance.compactControlHeight
-                samples: networkRateCard.samples
-                maximum: root.networkHistoryMaximum
-                lineColor: panelPalette.primary
-            }
         }
     }
 
@@ -416,6 +286,7 @@ Item {
             useBarPalette: root.useBarPalette
             icon: "󰍛"
             title: I18n.tr("systemMonitor")
+            showDivider: false
             showActions: ResourceService.actionMessage.length > 0
 
             PanelText {
@@ -425,198 +296,26 @@ Item {
             }
         }
 
-        RowLayout {
+        ResourceOverview {
             Layout.fillWidth: true
-            spacing: Appearance.spacingMedium
-
-            SurfaceCard {
-                useBarPalette: root.useBarPalette
-                radius: Appearance.normalRadius
-                padding: Appearance.px(11)
-                surfaceColor: root.usageCardColor
-                Layout.minimumWidth: 0
-                Layout.preferredWidth: 1
-
-                PanelText {
-                    Layout.fillWidth: true
-                    text: ResourceService.cpuModel || "CPU"
-                    color: panelPalette.layer0Text
-                    elide: Text.ElideRight
-                    font.weight: Font.DemiBold
-                }
-                ResourceMeter {
-                    Layout.fillWidth: true
-                    useBarPalette: root.useBarPalette
-                    animate: root.active
-                    icon: "󰻠"
-                    value: ResourceService.cpuUsage
-                    warning: value >= 0.9
-                }
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: Appearance.spacingSmall
-                    Metric {
-                        icon: "󰓅"
-                        label: ResourceService.cpuFrequencyGhz > 0
-                            ? ResourceService.cpuFrequencyGhz.toFixed(2) + " GHz" : "— GHz"
-                    }
-                    Item { Layout.fillWidth: true }
-                    Metric {
-                        icon: "󰔏"
-                        label: ResourceService.temperatureAvailable
-                            ? Math.round(ResourceService.cpuTemperature) + "°C" : "—°C"
-                    }
-                }
-            }
-            SurfaceCard {
-                useBarPalette: root.useBarPalette
-                radius: Appearance.normalRadius
-                padding: Appearance.px(11)
-                surfaceColor: root.usageCardColor
-                Layout.minimumWidth: 0
-                Layout.preferredWidth: 1
-
-                PanelText {
-                    Layout.fillWidth: true
-                    text: I18n.tr("memory")
-                    color: panelPalette.layer0Text
-                    font.weight: Font.DemiBold
-                }
-                ResourceMeter {
-                    Layout.fillWidth: true
-                    useBarPalette: root.useBarPalette
-                    animate: root.active
-                    available: ResourceService.memoryTotalKb > 0
-                    icon: "󰍛"
-                    value: ResourceService.memoryUsage
-                    warning: value >= 0.9
-                }
-                PanelText {
-                    Layout.fillWidth: true
-                    text: I18n.tr("used") + "  "
-                        + root.memoryText(ResourceService.memoryUsedKb) + " / "
-                        + root.memoryText(ResourceService.memoryTotalKb)
-                    color: panelPalette.subtext
-                    elide: Text.ElideRight
-                    font.pixelSize: Appearance.smallFontSize
-                }
-            }
-        }
-
-        SurfaceCard {
-            id: filesystemCard
-            readonly property var filesystem: ResourceService.selectedFilesystem
-            useBarPalette: root.useBarPalette
-            radius: Appearance.normalRadius
-            padding: Appearance.px(11)
-            surfaceColor: panelPalette.layer2
-
-            property WheelHandler filesystemWheel: WheelHandler {
-                parent: filesystemCard
-                enabled: ResourceService.filesystems.length > 1
-                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-                onWheel: event => {
-                    ResourceService.selectFilesystemRelative(event.angleDelta.y < 0 ? 1 : -1);
-                    event.accepted = true;
-                }
-            }
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: Appearance.spacingSmall
-                PanelText {
-                    Layout.fillWidth: true
-                    Layout.minimumWidth: 0
-                    text: filesystemCard.filesystem
-                        ? I18n.tr("disk") + "  " + filesystemCard.filesystem.target
-                        : I18n.tr("noFilesystems")
-                    color: panelPalette.layer0Text
-                    elide: Text.ElideMiddle
-                    font.weight: Font.DemiBold
-                }
-                DiskSwitchButton {
-                    icon: "󰅁"
-                    enabled: ResourceService.filesystems.length > 1
-                    onClicked: ResourceService.selectFilesystemRelative(-1)
-                }
-                PanelText {
-                    Layout.preferredWidth: Appearance.px(42)
-                    text: ResourceService.filesystems.length > 0
-                        ? (ResourceService.selectedFilesystemIndex + 1) + "/" + ResourceService.filesystems.length
-                        : "0/0"
-                    color: panelPalette.subtext
-                    horizontalAlignment: Text.AlignHCenter
-                    font.pixelSize: Appearance.smallFontSize
-                }
-                DiskSwitchButton {
-                    icon: "󰅂"
-                    enabled: ResourceService.filesystems.length > 1
-                    onClicked: ResourceService.selectFilesystemRelative(1)
-                }
-            }
-            ResourceMeter {
-                Layout.fillWidth: true
-                useBarPalette: root.useBarPalette
-                animate: root.active
-                available: (filesystemCard.filesystem?.totalBytes ?? 0) > 0
-                icon: "󰋊"
-                value: filesystemCard.filesystem?.usage ?? 0
-                valueText: (value * 100).toFixed(1) + "%"
-                warning: value >= 0.9
-            }
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: Appearance.spacingMedium
-                PanelText {
-                    Layout.fillWidth: true
-                    Layout.minimumWidth: 0
-                    text: filesystemCard.filesystem
-                        ? filesystemCard.filesystem.filesystemType.toLocaleUpperCase()
-                            + " · " + filesystemCard.filesystem.source
-                        : ResourceService.filesystemError
-                    color: panelPalette.subtext
-                    elide: Text.ElideMiddle
-                    font.pixelSize: Appearance.smallFontSize
-                }
-                PanelText {
-                    visible: filesystemCard.filesystem !== null
-                    text: I18n.tr("used") + "  "
-                        + root.diskText(filesystemCard.filesystem?.usedBytes ?? 0) + " / "
-                        + root.diskText(filesystemCard.filesystem?.totalBytes ?? 0)
-                    color: panelPalette.subtext
-                    font.pixelSize: Appearance.smallFontSize
-                }
-            }
-        }
-
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: Appearance.spacingMedium
-            NetworkRateCard {
-                icon: "󰁅"
-                label: I18n.tr("download")
-                bytesPerSecond: ResourceService.downloadBytesPerSecond
-                samples: root.downloadHistory
-            }
-            NetworkRateCard {
-                icon: "󰁝"
-                label: I18n.tr("upload")
-                bytesPerSecond: ResourceService.uploadBytesPerSecond
-                samples: root.uploadHistory
-            }
+            Layout.maximumHeight: implicitHeight
+            colors: panelPalette
+            active: root.active
+            compact: root.compact
         }
 
         Rectangle {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            radius: Appearance.normalRadius
+            radius: Appearance.featureRadius
             color: panelPalette.layer2
 
             ColumnLayout {
                 anchors {
                     fill: parent
-                    margins: Appearance.px(10)
+                    margins: Appearance.px(root.compact ? 9 : 12)
                 }
-                spacing: Appearance.px(7)
+                spacing: Appearance.px(root.compact ? 6 : 9)
 
                 RowLayout {
                     Layout.fillWidth: true
@@ -625,16 +324,16 @@ Item {
                     Rectangle {
                         Layout.fillWidth: true
                         implicitHeight: Appearance.controlHeight
-                        radius: Appearance.controlRadius
+                        radius: height / 2
                         color: panelPalette.layer1
-                        border.width: searchInput.activeFocus ? 1 : 0
+                        border.width: searchInput.activeFocus ? 2 : 0
                         border.color: panelPalette.primary
 
                         RowLayout {
                             anchors {
                                 fill: parent
-                                leftMargin: Appearance.px(10)
-                                rightMargin: Appearance.px(8)
+                                leftMargin: Appearance.px(14)
+                                rightMargin: Appearance.px(14)
                             }
                             spacing: Appearance.px(7)
 
@@ -694,43 +393,77 @@ Item {
                         }
                     }
 
-                    ScopeButton {
-                        label: I18n.tr("allProcesses")
-                        selected: root.processScope === "all"
-                        onClicked: {
-                            root.processScope = "all";
-                            root.resetProcessScroll();
-                        }
-                    }
+                    Rectangle {
+                        implicitWidth: scopeRow.implicitWidth + Appearance.px(6)
+                        implicitHeight: Appearance.controlHeight
+                        radius: height / 2
+                        color: panelPalette.layer1
 
-                    ScopeButton {
-                        label: I18n.tr("userProcesses")
-                        selected: root.processScope === "user"
-                        onClicked: {
-                            root.processScope = "user";
-                            root.resetProcessScroll();
+                        Row {
+                            id: scopeRow
+                            anchors.centerIn: parent
+                            spacing: Appearance.px(2)
+
+                            ScopeButton {
+                                label: I18n.tr("allProcesses")
+                                selected: root.processScope === "all"
+                                onClicked: {
+                                    root.processScope = "all";
+                                    root.resetProcessScroll();
+                                }
+                            }
+
+                            ScopeButton {
+                                label: I18n.tr("userProcesses")
+                                selected: root.processScope === "user"
+                                onClicked: {
+                                    root.processScope = "user";
+                                    root.resetProcessScroll();
+                                }
+                            }
                         }
                     }
                 }
 
                 RowLayout {
                     Layout.fillWidth: true
-                    Layout.leftMargin: Appearance.px(9)
-                    Layout.rightMargin: Appearance.px(12)
+                    Layout.leftMargin: Appearance.spacingSmall
+                    Layout.rightMargin: Appearance.spacingSmall + Appearance.px(7)
                     spacing: Appearance.spacingSmall
 
-                    PanelText {
+                    RowLayout {
                         Layout.fillWidth: true
-                        text: I18n.tr("name")
-                        color: panelPalette.subtext
-                        font.weight: Font.DemiBold
+                        spacing: Appearance.spacingSmall
+
+                        PanelText {
+                            text: I18n.tr("name")
+                            font.weight: Font.DemiBold
+                        }
+
+                        Rectangle {
+                            implicitWidth: countLabel.implicitWidth + Appearance.px(14)
+                            implicitHeight: Appearance.px(21)
+                            radius: height / 2
+                            color: Appearance.withAlpha(panelPalette.primary, 0.11)
+
+                            PanelText {
+                                id: countLabel
+                                anchors.centerIn: parent
+                                text: root.filteredProcesses.length
+                                color: panelPalette.primary
+                                font.pixelSize: Appearance.smallFontSize
+                                font.weight: Font.DemiBold
+                            }
+                        }
+
+                        Item { Layout.fillWidth: true }
                     }
 
                     PanelText {
-                        Layout.preferredWidth: Appearance.px(86)
+                        Layout.preferredWidth: root.cpuColumn
                         text: "CPU" + root.sortArrow("cpu")
                         color: root.sortKey === "cpu"
-                            ? panelPalette.primary : panelPalette.subtext
+                            ? panelPalette.primary : panelPalette.layer1Text
                         horizontalAlignment: Text.AlignHCenter
                         font.weight: Font.DemiBold
 
@@ -744,10 +477,10 @@ Item {
                     }
 
                     PanelText {
-                        Layout.preferredWidth: Appearance.px(112)
+                        Layout.preferredWidth: root.memoryColumn
                         text: I18n.tr("memoryShort") + root.sortArrow("memory")
                         color: root.sortKey === "memory"
-                            ? panelPalette.primary : panelPalette.subtext
+                            ? panelPalette.primary : panelPalette.layer1Text
                         horizontalAlignment: Text.AlignHCenter
                         font.weight: Font.DemiBold
 
@@ -761,9 +494,9 @@ Item {
                     }
 
                     PanelText {
-                        Layout.preferredWidth: Appearance.px(76)
+                        Layout.preferredWidth: root.pidColumn
                         text: "PID"
-                        color: panelPalette.subtext
+                        color: panelPalette.layer1Text
                         horizontalAlignment: Text.AlignHCenter
                         font.weight: Font.DemiBold
                     }
@@ -776,10 +509,11 @@ Item {
                 Rectangle {
                     Layout.fillWidth: true
                     implicitHeight: 1
-                    color: panelPalette.outline
+                    color: panelPalette.layer0Border
                 }
 
-                RoundedViewport {
+                FadingViewport {
+                    fadeFlickable: processList
                     Layout.fillWidth: true
                     Layout.fillHeight: true
 
@@ -804,7 +538,7 @@ Item {
                         anchors.fill: parent
                         visible: count > 0
                         clip: true
-                        spacing: Appearance.px(5)
+                        spacing: Appearance.px(2)
                         model: root.filteredProcesses
                         boundsBehavior: Flickable.StopAtBounds
 
@@ -844,16 +578,11 @@ Item {
 
                             width: ListView.view.width
                                 - Appearance.px(7)
-                            height: Appearance.px(52)
-                                + Appearance.px(64)
-                                    * expansionProgress
-                            radius: Appearance.px(11)
-                            color: processArea.containsMouse
-                                || expanded
-                                ? panelPalette.layer1Hover
+                            height: root.processRowHeight + Appearance.px(74) * expansionProgress
+                            radius: Appearance.smallRadius
+                            color: expanded ? Appearance.mix(panelPalette.layer1, panelPalette.primary, 0.10)
+                                : processArea.containsMouse ? panelPalette.layer1Hover
                                 : panelPalette.layer1
-                            border.width: expanded ? 1 : 0
-                            border.color: panelPalette.primary
                             clip: true
 
                             MouseArea {
@@ -883,13 +612,14 @@ Item {
                                     top: parent.top
                                     left: parent.left
                                     right: parent.right
-                                    margins: Appearance.spacingSmall
+                                    leftMargin: Appearance.spacingSmall
+                                    rightMargin: Appearance.spacingSmall
                                 }
-                                spacing: Appearance.px(6)
+                                spacing: 0
 
                                 RowLayout {
                                     width: parent.width
-                                    height: Appearance.px(28)
+                                    height: root.processRowHeight
                                     spacing: Appearance.spacingSmall
 
                                     Item {
@@ -924,6 +654,13 @@ Item {
                                             }
                                         }
 
+                                        Rectangle {
+                                            anchors.fill: parent
+                                            visible: !processIcon.visible
+                                            color: Appearance.withAlpha(panelPalette.primary, 0.1)
+                                            radius: Appearance.px(10)
+                                        }
+
                                         AppText {
                                             anchors.centerIn: parent
                                             visible: !processIcon.visible
@@ -949,14 +686,16 @@ Item {
 
                                     ProcessValue {
                                         Layout.preferredWidth:
-                                            Appearance.px(86)
+                                            root.cpuColumn
+                                        accent: panelPalette.primary
                                         fraction: processEntry.modelData.cpu / 100
                                         label: processEntry.modelData.cpu.toFixed(1) + "%"
                                     }
 
                                     ProcessValue {
                                         Layout.preferredWidth:
-                                            Appearance.px(112)
+                                            root.memoryColumn
+                                        accent: panelPalette.tertiary
                                         fraction: ResourceService.memoryTotalKb > 0
                                             ? processEntry.modelData.pssKb / ResourceService.memoryTotalKb : 0
                                         label: root.memoryText(processEntry.modelData.pssKb)
@@ -964,9 +703,10 @@ Item {
 
                                     PanelText {
                                         Layout.preferredWidth:
-                                            Appearance.px(76)
+                                            root.pidColumn
                                         text: processEntry.modelData.pid
-                                        color: panelPalette.subtext
+                                        color: panelPalette.layer1Text
+                                        font.pixelSize: Appearance.smallFontSize
                                         horizontalAlignment:
                                             Text.AlignHCenter
                                     }
@@ -986,86 +726,61 @@ Item {
                                     }
                                 }
 
-                                Rectangle {
-                                    visible:
-                                        processEntry.expansionProgress > 0.001
+                                Loader {
+                                    active: processEntry.expanded || processEntry.expansionProgress > 0
                                     width: parent.width
                                     height: Appearance.px(66)
-                                    opacity:
-                                        processEntry.expansionProgress
-                                    radius: Appearance.px(8)
-                                    color: panelPalette.layer2
+                                    opacity: processEntry.expansionProgress
 
-                                    ColumnLayout {
-                                        anchors {
-                                            fill: parent
-                                            margins: Appearance.spacingSmall
-                                        }
-                                        spacing: Appearance.px(3)
+                                    sourceComponent: Rectangle {
+                                        radius: Appearance.px(8)
+                                        color: panelPalette.layer2
 
-                                        RowLayout {
-                                            Layout.fillWidth: true
-                                            spacing: Appearance.px(6)
+                                        ColumnLayout {
+                                            anchors.fill: parent
+                                            anchors.margins: Appearance.spacingSmall
+                                            spacing: Appearance.px(3)
+
+                                            RowLayout {
+                                                Layout.fillWidth: true
+                                                spacing: Appearance.px(6)
+
+                                                PanelText {
+                                                    Layout.fillWidth: true
+                                                    text: I18n.tr("fullCommand") + ":  "
+                                                        + processEntry.modelData.command
+                                                    color: panelPalette.layer0Text
+                                                    elide: Text.ElideRight
+                                                    font.pixelSize: Appearance.smallFontSize
+                                                }
+
+                                                AppText {
+                                                    text: "󰆏"
+                                                    color: copyCommandArea.containsMouse
+                                                        ? panelPalette.primary : panelPalette.subtext
+                                                    font.family: Appearance.iconFontFamily
+                                                    font.pixelSize: Appearance.px(14)
+
+                                                    MouseArea {
+                                                        id: copyCommandArea
+                                                        anchors.fill: parent
+                                                        anchors.margins: -Appearance.px(5)
+                                                        hoverEnabled: true
+                                                        cursorShape: Qt.PointingHandCursor
+                                                        onClicked: ResourceService.copyText(
+                                                            processEntry.modelData.command)
+                                                    }
+                                                }
+                                            }
 
                                             PanelText {
-                                                Layout.fillWidth: true
-                                                text: I18n.tr("fullCommand")
-                                                    + ":  "
-                                                    + processEntry
-                                                        .modelData.command
-                                                color:
-                                                    panelPalette.layer0Text
-                                                elide: Text.ElideRight
-                                                font.pixelSize:
-                                                    Appearance.smallFontSize
+                                                text: "PPID: " + processEntry.modelData.ppid
+                                                    + "    " + I18n.tr("memoryShort") + ": "
+                                                    + root.memoryText(processEntry.modelData.pssKb)
+                                                    + "  (" + processEntry.modelData.memoryPercent.toFixed(1) + "%)"
+                                                color: panelPalette.subtext
+                                                font.pixelSize: Appearance.smallFontSize
                                             }
-
-                                            AppText {
-                                                text: "󰆏"
-                                                color:
-                                                    copyCommandArea
-                                                        .containsMouse
-                                                    ? panelPalette.primary
-                                                    : panelPalette.subtext
-                                                font {
-                                                    family: Appearance
-                                                        .iconFontFamily
-                                                    pixelSize:
-                                                        Appearance.px(14)
-                                                }
-
-                                                MouseArea {
-                                                    id: copyCommandArea
-                                                    anchors.fill: parent
-                                                    anchors.margins:
-                                                        -Appearance.px(5)
-                                                    hoverEnabled: true
-                                                    cursorShape:
-                                                        Qt.PointingHandCursor
-                                                    onClicked:
-                                                        ResourceService
-                                                            .copyText(
-                                                                processEntry
-                                                                    .modelData
-                                                                    .command)
-                                                }
-                                            }
-                                        }
-
-                                        PanelText {
-                                            text: "PPID: "
-                                                + processEntry.modelData.ppid
-                                                + "    " + I18n.tr("memoryShort") + ": "
-                                                + root.memoryText(
-                                                    processEntry.modelData
-                                                        .pssKb)
-                                                + "  ("
-                                                + processEntry.modelData
-                                                    .memoryPercent.toFixed(1)
-                                                + "%)"
-                                            color: panelPalette.subtext
-                                            font.pixelSize:
-                                                Appearance.smallFontSize
                                         }
                                     }
                                 }
@@ -1075,12 +790,6 @@ Item {
                                 NumberAnimation {
                                     duration: Appearance.fastDuration
                                     easing.type: Easing.OutCubic
-                                }
-                            }
-
-                            Behavior on color {
-                                ColorAnimation {
-                                    duration: Appearance.fastDuration
                                 }
                             }
                         }
@@ -1138,8 +847,8 @@ Item {
         width: Appearance.px(230)
         implicitHeight: contextColumn.implicitHeight
             + Appearance.px(12)
-        radius: Appearance.cardRadius
-        color: panelPalette.layer2
+        radius: Appearance.normalRadius
+        color: root.floatingSurface
         border.width: 1
         border.color: panelPalette.outline
 
@@ -1223,8 +932,8 @@ Item {
             width: Appearance.px(390)
             implicitHeight: confirmColumn.implicitHeight
                 + Appearance.px(28)
-            radius: Appearance.normalRadius
-            color: panelPalette.layer2
+            radius: Appearance.featureRadius
+            color: root.floatingSurface
             border.width: 1
             border.color: panelPalette.outline
 
@@ -1280,7 +989,7 @@ Item {
                         implicitWidth: forceLabel.implicitWidth
                             + Appearance.px(22)
                         implicitHeight: Appearance.px(34)
-                        radius: Appearance.fieldRadius
+                        radius: height / 2
                         color: forceArea.containsMouse
                             ? panelPalette.error
                             : panelPalette.errorContainer

@@ -44,14 +44,20 @@ const service = {
     cpuTemperature: 43,
     temperatureAvailable: true
 };
-assert.equal(context.ringValueFor('cpu', service), 0.44);
-assert.equal(context.ringValueFor('memory', service), 0.66);
-assert.equal(context.ringValueFor('temperature', service), 0.43);
-assert.equal(context.ringValueFor('cpu', {...service, cpuUsage: 2}), 1);
-assert.equal(context.ringValueFor('memory', {...service, memoryUsage: -1}), 0);
-assert.equal(context.ringValueFor('temperature',
+assert.equal(context.progressFor('cpu', service), 0.44);
+assert.equal(context.progressFor('memory', service), 0.66);
+assert.equal(context.progressFor('temperature', service), 0.43);
+assert.equal(context.progressFor('cpu', {...service, cpuUsage: 2}), 1);
+assert.equal(context.progressFor('memory', {...service, memoryUsage: -1}), 0);
+assert.equal(context.progressFor('temperature',
     {...service, temperatureAvailable: false}), 0);
-assert.equal(context.ringValueFor('unknown', service), 0);
+assert.equal(context.progressFor('unknown', service), 0);
+
+// A changed sample with the same displayed number must not restart Canvas painting.
+assert.equal(context.progressFor('cpu', {...service, cpuUsage: 0.443}), 0.44);
+assert.equal(context.progressFor('memory', {...service, memoryUsage: 0.656}), 0.66);
+assert.equal(context.progressFor('temperature', {...service, cpuTemperature: 42.6}), 0.43);
+assert.equal(context.progressFor('cpu', {...service, cpuUsage: 0.446}), 0.45);
 
 assert.equal(context.textFor('cpu', service), '44%');
 assert.equal(context.textFor('memory', service), '66%');
@@ -88,12 +94,12 @@ assert.ok(!/ResourceService/.test(modelBlock),
 assert.ok(/ShellSettings\.showCpuUsage/.test(modelBlock));
 assert.ok(/ShellSettings\.showMemoryUsage/.test(modelBlock));
 assert.ok(/ShellSettings\.showCpuTemperature/.test(modelBlock));
-assert.ok(/model: root\.shownMetrics/.test(moduleSource));
+assert.ok(/model: root\.compact \? \[\] : root\.shownMetrics/.test(moduleSource));
 assert.ok(/required property string modelData/.test(moduleSource));
 
 // TimeModule already relies on this render target to avoid Canvas flicker.
-const ringSource = fs.readFileSync(
-    path.join(repo, 'modules/bar/ResourceRing.qml'), 'utf8');
-assert.ok(/renderTarget: Canvas\.Image/.test(ringSource));
+const discSource = fs.readFileSync(
+    path.join(repo, 'modules/bar/ProgressDisc.qml'), 'utf8');
+assert.ok(/renderTarget: Canvas\.Image/.test(discSource));
 
 console.log('Bar resource metric selection, formatting, and repaint guards passed');

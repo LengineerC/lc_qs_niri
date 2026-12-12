@@ -43,6 +43,7 @@ Singleton {
 
     property var processes: []
     property int activeViewerCount: 0
+    readonly property bool detailsActive: activeViewerCount > 0 || LockService.locked
     property bool processRefreshing: false
     property bool refreshProcessesAgain: false
     property string processError: ""
@@ -50,6 +51,8 @@ Singleton {
 
     readonly property int updateInterval: 2000
     readonly property int filesystemUpdateInterval: 10000
+
+    signal networkSampled()
 
     function load() {
         // Forces singleton construction from shell.qml.
@@ -218,6 +221,7 @@ Singleton {
             transmitted: current.transmitted,
             timestamp: now
         };
+        networkSampled();
     }
 
     function filesystemKey(entry) {
@@ -402,12 +406,16 @@ Singleton {
 
     function startProcessViewer() {
         activeViewerCount += 1;
-        if (activeViewerCount === 1)
-            refreshProcesses();
     }
 
     function stopProcessViewer() {
         activeViewerCount = Math.max(0, activeViewerCount - 1);
+        if (activeViewerCount === 0) {
+            refreshProcessesAgain = false;
+            processes = [];
+            // Ignore the remainder of an in-flight ps even if a new viewer opens immediately.
+            processListProcess.buffer = null;
+        }
     }
 
     function processByPid(pid) {
@@ -440,12 +448,8 @@ Singleton {
     Component.onCompleted: {
         memoryFile.reload();
         statFile.reload();
-        cpuInfoFile.reload();
-        routeFile.reload();
-        networkFile.reload();
         identityProcess.running = true;
         sensorProcess.running = true;
-        filesystemProcess.running = true;
     }
 
     Timer {
@@ -455,17 +459,35 @@ Singleton {
         onTriggered: {
             memoryFile.reload();
             statFile.reload();
-            cpuInfoFile.reload();
-            routeFile.reload();
-            networkFile.reload();
             if (!sensorProcess.running)
                 sensorProcess.running = true;
         }
     }
 
+    // Network counters must start a new interval after the last viewer closes.
+    onDetailsActiveChanged: {
+        if (!detailsActive) {
+            previousNetworkStats = null;
+            downloadBytesPerSecond = 0;
+            uploadBytesPerSecond = 0;
+        }
+    }
+
+    Timer {
+        interval: root.updateInterval
+        running: root.detailsActive
+        triggeredOnStart: true
+        repeat: true
+        onTriggered: {
+            routeFile.reload();
+            networkFile.reload();
+        }
+    }
+
     Timer {
         interval: root.filesystemUpdateInterval
-        running: true
+        running: root.detailsActive
+        triggeredOnStart: true
         repeat: true
         onTriggered: {
             if (!filesystemProcess.running)
@@ -476,8 +498,12 @@ Singleton {
     Timer {
         interval: root.updateInterval
         running: root.activeViewerCount > 0
+        triggeredOnStart: true
         repeat: true
-        onTriggered: root.refreshProcesses()
+        onTriggered: {
+            cpuInfoFile.reload();
+            root.refreshProcesses();
+        }
     }
 
     Timer {
@@ -510,21 +536,21 @@ Singleton {
         id: cpuInfoFile
         path: "/proc/cpuinfo"
         printErrors: false
-        onLoaded: root.parseCpuInfo(text())
+        onLoaded: if (root.activeViewerCount > 0) root.parseCpuInfo(text())
     }
 
     FileView {
         id: routeFile
         path: "/proc/net/route"
         printErrors: false
-        onLoaded: root.parseRoutes(text())
+        onLoaded: if (root.detailsActive) root.parseRoutes(text())
     }
 
     FileView {
         id: networkFile
         path: "/proc/net/dev"
         printErrors: false
-        onLoaded: root.parseNetworkStats(text())
+        onLoaded: if (root.detailsActive) root.parseNetworkStats(text())
     }
 
     Process {
@@ -570,7 +596,7 @@ Singleton {
 
     Process {
         id: processListProcess
-        property var buffer: []
+        property var buffer: null
         command: [
             "ps", "-ww", "--no-headers", "--delimiter", "|",
             "-eo", "pid=,ppid=,uid=,pcpu=,pss=,comm=,args=",
@@ -578,6 +604,8 @@ Singleton {
         ]
         stdout: SplitParser {
             onRead: line => {
+                if (!processListProcess.buffer)
+                    return;
                 const entry = root.parseProcessLine(line);
                 if (entry)
                     processListProcess.buffer.push(entry);
@@ -591,11 +619,14 @@ Singleton {
         }
         onExited: exitCode => {
             root.processRefreshing = false;
-            if (exitCode === 0) {
-                root.processes = processListProcess.buffer;
-                root.processError = "";
-            } else if (!root.processError) {
-                root.processError = I18n.tr("processReadFailed");
+            if (processListProcess.buffer) {
+                if (exitCode === 0) {
+                    root.processes = processListProcess.buffer;
+                    root.processError = "";
+                } else if (!root.processError) {
+                    root.processError = I18n.tr("processReadFailed");
+                }
+                processListProcess.buffer = null;
             }
             if (root.refreshProcessesAgain) {
                 root.refreshProcessesAgain = false;

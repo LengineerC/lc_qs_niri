@@ -35,12 +35,12 @@ Scope {
         shown = true;
     }
 
-    function toggleOnOutput(outputName) {
+    function toggleOnOutput(outputName, opening) {
         if (!outputName)
             return;
-        cancelFocusedOutputRequest();
         if (shown && targetOutputName === outputName) {
-            close();
+            if (!opening)
+                close();
             return;
         }
         showOnOutput(outputName);
@@ -73,7 +73,11 @@ Scope {
     }
 
     function toggle() {
-        requestFocusedOutput("toggle");
+        // Capture the state before asking Niri. A second shortcut during the
+        // reveal can finish its output lookup after the animation has ended.
+        const opening = shown && windows.instances.some(window =>
+            window.targetShown && window.revealProgress < 1);
+        requestFocusedOutput(opening ? "ensureShown" : "toggle");
     }
 
     function handleFocusedOutputResult(outputText, completedRevision) {
@@ -94,8 +98,8 @@ Scope {
                 console.warn("Spotlight: focused output has no name");
                 return;
             }
-            if (action === "toggle")
-                toggleOnOutput(outputName);
+            if (action === "toggle" || action === "ensureShown")
+                toggleOnOutput(outputName, action === "ensureShown");
             else if (action.startsWith("spotlight:"))
                 showOnOutput(outputName, action.slice(10));
             else if (action.startsWith("command:"))
@@ -195,6 +199,7 @@ Scope {
     }
 
     Variants {
+        id: windows
         model: Quickshell.screens.filter(screen => screen && screen.name)
 
         // A centered layer-shell surface behaves like a frameless utility
@@ -323,7 +328,7 @@ Scope {
                         initialMode: root.spotlightMode
                         initialCommand: root.spotlightCommand
                         requestSerial: root.spotlightSerial
-                        onCloseRequested: root.close()
+                        onCloseRequested: if (spotlightWindow.targetShown) root.close()
                     }
                 }
             }

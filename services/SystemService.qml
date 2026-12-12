@@ -14,7 +14,11 @@ Singleton {
 
     property bool wifiEnabled: false
     property bool wifiScanning: false
-    property bool wifiConnecting: false
+    readonly property bool wifiConnecting: wifiConnectTargetSsid !== ""
+    property bool wifiDisconnecting: false
+    property string wifiFailedSsid: ""
+    property bool wifiRefreshPending: false
+    property bool wifiAwaitingResult: false
     property string activeWifiSsid: ""
     property int wifiStrength: 0
     property var wifiNetworks: []
@@ -42,6 +46,8 @@ Singleton {
         bluetoothDevices.filter(device => device.connected)
     readonly property string connectedBluetoothName:
         connectedBluetoothDevices[0]?.name ?? ""
+
+    signal bluetoothPairingCancelled(var device)
 
     function bluetoothBatteryLevel(device) {
         if (!device || !device.connected)
@@ -214,27 +220,24 @@ Singleton {
     }
 
     function connectWifi(ssid, password = "") {
-        if (!ssid || wifiConnectProcess.running)
+        if (!ssid || wifiConnecting)
             return;
 
         const network = wifiNetworks.find(item => item.ssid === ssid);
-        wifiConnectTargetSsid = ssid;
-        if (network?.active) {
-            wifiConnectProcess.exec(["nmcli", "connection", "down", "id", ssid]);
-            return;
-        }
-
         const saved = savedWifiSsids.includes(ssid);
-        if (!saved && network?.secure && !password) {
-            statusMessage = "";
+        statusMessage = "";
+        wifiFailedSsid = "";
+        if (!network?.active && !saved && network?.secure && !password) {
             passwordRequestedSsid = ssid;
             return;
         }
 
         passwordRequestedSsid = "";
-        wifiConnecting = true;
-        statusMessage = "";
-        if (saved && password)
+        wifiDisconnecting = !!network?.active;
+        wifiConnectTargetSsid = ssid;
+        if (wifiDisconnecting)
+            wifiConnectProcess.exec(["nmcli", "connection", "down", "id", ssid]);
+        else if (saved && password)
             wifiPasswordUpdateProcess.exec([
                 "nmcli", "connection", "modify", "id", ssid,
                 "802-11-wireless-security.psk", password
@@ -252,8 +255,30 @@ Singleton {
             ]);
     }
 
+    function finishWifiAction(success) {
+        const ssid = wifiConnectTargetSsid;
+        const target = wifiNetworks.find(item => item.ssid === ssid);
+        if (!success && wifiEnabled) {
+            wifiFailedSsid = ssid;
+            if (!wifiDisconnecting && target?.secure)
+                passwordRequestedSsid = ssid;
+        } else {
+            statusMessage = "";
+        }
+        // Keep the target busy until the refreshed list can show its new state.
+        wifiAwaitingResult = success && wifiEnabled;
+        if (!wifiAwaitingResult)
+            wifiConnectTargetSsid = "";
+        // A scan that started before nmcli completed can still return the old network.
+        if (wifiListProcess.running)
+            wifiRefreshPending = true;
+        else
+            refreshWifi(false);
+    }
+
     function cancelWifiPassword() {
         passwordRequestedSsid = "";
+        wifiFailedSsid = "";
         statusMessage = "";
     }
 
@@ -326,8 +351,18 @@ Singleton {
         }
     }
 
+    function bluetoothAction(device) {
+        if (device?.pairing)
+            return "pairing";
+        if (device?.state === BluetoothDeviceState.Connecting)
+            return "connecting";
+        if (device?.state === BluetoothDeviceState.Disconnecting)
+            return "disconnecting";
+        return "";
+    }
+
     function toggleBluetoothDevice(device) {
-        if (!device)
+        if (!device || bluetoothAction(device))
             return;
         if (device.connected) {
             device.disconnect();
@@ -340,9 +375,10 @@ Singleton {
     }
 
     function unpairBluetoothDevice(device) {
-        if (device?.pairing)
+        if (device?.pairing) {
+            bluetoothPairingCancelled(device);
             device.cancelPair();
-        else if (device?.paired || device?.bonded)
+        } else if (device?.paired || device?.bonded)
             device.forget();
     }
 
@@ -422,6 +458,7 @@ Singleton {
             onStreamFinished: {
                 root.wifiEnabled = text.trim() === "enabled";
                 if (!root.wifiEnabled) {
+                    root.cancelWifiPassword();
                     root.activeWifiSsid = "";
                     root.wifiStrength = 0;
                     root.wifiNetworks = [];
@@ -501,7 +538,7 @@ Singleton {
                         continue;
                     const previous = bySsid.get(network.ssid);
                     if (!previous || network.active
-                            || network.strength > previous.strength)
+                            || (!previous.active && network.strength > previous.strength))
                         bySsid.set(network.ssid, network);
                 }
                 root.wifiNetworks = Array.from(bySsid.values()).sort((a, b) => {
@@ -524,7 +561,16 @@ Singleton {
                 root.wifiScanning = false;
             }
         }
-        onExited: root.wifiScanning = false
+        onExited: {
+            root.wifiScanning = false;
+            if (root.wifiRefreshPending) {
+                root.wifiRefreshPending = false;
+                Qt.callLater(() => root.refreshWifi(false));
+            } else if (root.wifiAwaitingResult) {
+                root.wifiAwaitingResult = false;
+                root.wifiConnectTargetSsid = "";
+            }
+        }
     }
 
     Process {
@@ -543,17 +589,7 @@ Singleton {
                     root.statusMessage = text.trim();
             }
         }
-        onExited: exitCode => {
-            root.wifiConnecting = false;
-            const target = root.wifiNetworks.find(item =>
-                item.ssid === root.wifiConnectTargetSsid);
-            if (exitCode !== 0 && target?.secure
-                    && !root.passwordRequestedSsid)
-                root.passwordRequestedSsid = root.wifiConnectTargetSsid;
-            else if (exitCode === 0)
-                root.statusMessage = "";
-            Qt.callLater(() => root.refreshWifi(true));
-        }
+        onExited: exitCode => root.finishWifiAction(exitCode === 0)
     }
 
     Process {
@@ -572,8 +608,7 @@ Singleton {
                     root.wifiConnectTargetSsid
                 ]);
             } else {
-                root.wifiConnecting = false;
-                root.passwordRequestedSsid = root.wifiConnectTargetSsid;
+                root.finishWifiAction(false);
             }
         }
     }

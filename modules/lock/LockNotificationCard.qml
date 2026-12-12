@@ -5,19 +5,13 @@ import QtQuick.Layouts
 import qs.common
 import qs.services
 
-Rectangle {
+LockCard {
     id: root
 
     readonly property var privateEntries:
         NotificationService.unreadEntries.slice(0, 4)
     readonly property int unreadCount:
         NotificationService.unreadCount
-
-    color: Appearance.barLayer2
-    radius: Appearance.normalRadius
-    border.width: 1
-    border.color: Appearance.barOutline
-    clip: true
 
     function formatTime(timestamp) {
         const date = new Date(Number(timestamp));
@@ -29,81 +23,63 @@ Rectangle {
         return I18n.locale.toString(date, "MM/dd");
     }
 
+    headerIcon: "󰂚"
+    headerTitle: I18n.tr("notifications")
+    headerAccessories: [
+        AppText {
+            visible: root.unreadCount > 0
+            text: root.unreadCount.toString()
+            color: Appearance.barPrimary
+            font.pixelSize: Appearance.px(14)
+            font.weight: Font.DemiBold
+            Accessible.name: I18n.tr("newNotificationCount").arg(root.unreadCount)
+        },
+        Rectangle {
+            implicitWidth: privacyRow.implicitWidth
+                + Appearance.px(14)
+            implicitHeight: Appearance.px(24)
+            radius: Appearance.fullRadius
+            color: Appearance.barLayer2
+            Accessible.name: I18n.tr("private")
+
+            RowLayout {
+                id: privacyRow
+                anchors.centerIn: parent
+                spacing: Appearance.px(5)
+
+                AppText {
+                    text: "󰌾"
+                    color: Appearance.barLayer1Text
+                    font {
+                        family: Appearance.iconFontFamily
+                        weight: Font.Normal
+                        pixelSize: Appearance.px(12)
+                    }
+                }
+
+                AppText {
+                    visible: root.width >= Appearance.px(275)
+                    text: I18n.tr("private")
+                    color: Appearance.barLayer1Text
+                    font {
+                        family: Appearance.fontFamily
+                        pixelSize: Appearance.smallFontSize
+                        weight: Font.DemiBold
+                    }
+                }
+            }
+        }
+    ]
+
     ColumnLayout {
-        anchors {
-            fill: parent
-            margins: Appearance.px(16)
-        }
+        anchors.fill: parent
         spacing: Appearance.px(9)
-
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: Appearance.spacingSmall
-
-            AppText {
-                text: "󰂚"
-                color: Appearance.barPrimary
-                font {
-                    family: Appearance.iconFontFamily
-                    weight: Font.Normal
-                    pixelSize: Appearance.px(18)
-                }
-            }
-
-            AppText {
-                Layout.fillWidth: true
-                text: root.unreadCount > 0
-                    ? I18n.tr("newNotificationCount")
-                        .arg(root.unreadCount)
-                    : I18n.tr("notifications")
-                color: Appearance.barLayer0Text
-                elide: Text.ElideRight
-                font {
-                    family: Appearance.fontFamily
-                    pixelSize: Appearance.largeFontSize
-                    weight: Font.DemiBold
-                }
-            }
-
-            Rectangle {
-                implicitWidth: privacyRow.implicitWidth
-                    + Appearance.px(14)
-                implicitHeight: Appearance.px(28)
-                radius: Appearance.fullRadius
-                color: Appearance.barPrimaryContainer
-
-                RowLayout {
-                    id: privacyRow
-                    anchors.centerIn: parent
-                    spacing: Appearance.px(5)
-
-                    AppText {
-                        text: "󰌾"
-                        color: Appearance.barPrimaryContainerText
-                        font {
-                            family: Appearance.iconFontFamily
-                            weight: Font.Normal
-                            pixelSize: Appearance.px(12)
-                        }
-                    }
-
-                    AppText {
-                        text: I18n.tr("private")
-                        color: Appearance.barPrimaryContainerText
-                        font {
-                            family: Appearance.fontFamily
-                            pixelSize: Appearance.smallFontSize
-                            weight: Font.DemiBold
-                        }
-                    }
-                }
-            }
-        }
 
         AppText {
             Layout.fillWidth: true
+            visible: root.unreadCount > 0
             text: I18n.tr("notificationContentHidden")
-            color: Appearance.barSubtext
+            color: Appearance.barLayer1Text
             wrapMode: Text.Wrap
             font {
                 family: Appearance.fontFamily
@@ -120,33 +96,43 @@ Rectangle {
                 visible: root.privateEntries.length === 0
                 spacing: Appearance.spacingSmall
 
-                AppText {
+                Rectangle {
                     Layout.alignment: Qt.AlignHCenter
-                    text: "󰂛"
-                    color: Appearance.barSubtext
-                    font {
-                        family: Appearance.iconFontFamily
-                        weight: Font.Normal
-                        pixelSize: Appearance.px(42)
+                    implicitWidth: Appearance.px(54)
+                    implicitHeight: implicitWidth
+                    radius: Appearance.px(19)
+                    color: Appearance.barLayer2
+
+                    AppText {
+                        anchors.centerIn: parent
+                        text: "󰂛"
+                        color: Appearance.barPrimary
+                        font.family: Appearance.iconFontFamily
+                        font.pixelSize: Appearance.px(25)
+                        font.weight: Font.Normal
                     }
                 }
 
                 AppText {
                     Layout.alignment: Qt.AlignHCenter
                     text: I18n.tr("noUnreadNotifications")
-                    color: Appearance.barSubtext
-                    font {
-                        family: Appearance.fontFamily
-                        pixelSize: Appearance.fontSize
-                    }
+                    color: Appearance.barLayer1Text
+                    font.pixelSize: Appearance.fontSize
                 }
             }
 
             ListView {
+                id: privateList
+
+                readonly property real rowHeight: Math.min(Appearance.px(48),
+                    Math.max(Appearance.px(28), (height - spacing * Math.max(0, count - 1))
+                        / Math.max(1, count)))
+
                 anchors.fill: parent
                 visible: root.privateEntries.length > 0
                 interactive: false
-                spacing: Appearance.px(7)
+                clip: true
+                spacing: Appearance.px(6)
                 model: root.privateEntries
 
                 delegate: Rectangle {
@@ -154,28 +140,38 @@ Rectangle {
 
                     required property var modelData
 
-                    width: ListView.view.width
-                    height: Appearance.px(58)
+                    width: privateList.width
+                    height: privateList.rowHeight
                     radius: Appearance.smallRadius
-                    color: Appearance.barLayer3
-                    border.width: 1
-                    border.color: Appearance.barOutline
+                    color: Appearance.barLayer2
 
                     RowLayout {
                         anchors {
                             fill: parent
-                            margins: Appearance.px(10)
+                            leftMargin: Appearance.px(8)
+                            rightMargin: Appearance.px(8)
                         }
                         spacing: Appearance.px(10)
 
                         Rectangle {
-                            implicitWidth: Appearance.px(36)
-                            implicitHeight: Appearance.controlHeight
-                            radius: Appearance.controlRadius
+                            implicitWidth: Appearance.px(25)
+                            implicitHeight: implicitWidth
+                            radius: Appearance.px(9)
                             color: Appearance.barPrimaryContainer
 
+                            TextMetrics {
+                                id: lockMetrics
+                                text: lockGlyph.text
+                                font: lockGlyph.font
+                                renderType: lockGlyph.renderType
+                            }
+
                             AppText {
-                                anchors.centerIn: parent
+                                id: lockGlyph
+                                anchors.verticalCenter: parent.verticalCenter
+                                // Center the lock outline independently of the font's side bearings.
+                                x: (parent.width - lockMetrics.tightBoundingRect.width) / 2
+                                    - lockMetrics.tightBoundingRect.x
                                 text: "󰌾"
                                 color: Appearance.barPrimaryContainerText
                                 font {
@@ -186,32 +182,14 @@ Rectangle {
                             }
                         }
 
-                        ColumnLayout {
+                        AppText {
                             Layout.fillWidth: true
-                            spacing: 1
-
-                            AppText {
-                                Layout.fillWidth: true
-                                text: notificationDelegate.modelData
-                                    ?.appName
-                                    || I18n.tr("unknownApplication")
-                                color: Appearance.barLayer0Text
-                                elide: Text.ElideRight
-                                font {
-                                    family: Appearance.fontFamily
-                                    pixelSize: Appearance.fontSize
-                                    weight: Font.DemiBold
-                                }
-                            }
-
-                            AppText {
-                                text: I18n.tr("newNotification")
-                                color: Appearance.barSubtext
-                                font {
-                                    family: Appearance.fontFamily
-                                    pixelSize: Appearance.smallFontSize
-                                }
-                            }
+                            text: notificationDelegate.modelData?.appName
+                                || I18n.tr("unknownApplication")
+                            color: Appearance.barLayer0Text
+                            elide: Text.ElideRight
+                            font.pixelSize: Appearance.fontSize
+                            font.weight: Font.DemiBold
                         }
 
                         AppText {

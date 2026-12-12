@@ -12,11 +12,11 @@ Item {
     property var context: null
     property date now: new Date()
 
-    readonly property real sideWidth:
-        Math.max(Appearance.px(240), width * 0.265)
-    readonly property real centerWidth:
-        Math.max(Appearance.px(330), width * 0.36)
+    readonly property bool showCards: width >= Appearance.px(800)
+        && height >= Appearance.px(480)
     readonly property int cardSpacing: Appearance.px(12)
+    readonly property int clockSize: Math.max(Appearance.px(28),
+        Math.min(Appearance.px(96), Math.floor(height * 0.16)))
 
     function forceAuthFocus() {
         passwordInput.forceActiveFocus();
@@ -32,212 +32,38 @@ Item {
 
     RowLayout {
         anchors.fill: parent
-        spacing: Appearance.px(22)
+        spacing: Appearance.px(16)
 
         ColumnLayout {
-            Layout.preferredWidth: root.sideWidth
+            visible: root.showCards
+            Layout.preferredWidth: root.width * 0.29
+            Layout.fillWidth: true
             Layout.fillHeight: true
             spacing: root.cardSpacing
 
-            LockCard {
+            LockWeatherCard {
                 Layout.fillWidth: true
-                Layout.preferredHeight: root.height * 0.33
+                Layout.preferredHeight: root.height * 0.30
                 topLeftRadius: Appearance.px(30)
-
-                ColumnLayout {
-                    anchors {
-                        fill: parent
-                        margins: Appearance.panelPadding
-                    }
-                    spacing: Appearance.px(6)
-
-                    AppText {
-                        Layout.fillWidth: true
-                        text: I18n.tr("weather")
-                        color: Appearance.barPrimary
-                        horizontalAlignment: Text.AlignHCenter
-                        elide: Text.ElideRight
-                        font {
-                            family: Appearance.fontFamily
-                            pixelSize: Appearance.px(25)
-                            weight: Font.Bold
-                        }
-                    }
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: Appearance.px(55)
-                        spacing: Appearance.px(10)
-
-                        AppText {
-                            Layout.preferredWidth: Appearance.px(58)
-                            text: WeatherService.currentIcon
-                            color: Appearance.barPrimary
-                            horizontalAlignment: Text.AlignHCenter
-                            font {
-                                family: Appearance.iconFontFamily
-                                pixelSize: Appearance.px(48)
-                                weight: Font.Bold
-                            }
-                        }
-
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            spacing: Appearance.px(2)
-
-                            AppText {
-                                Layout.fillWidth: true
-                                text: WeatherService.ready
-                                    ? WeatherService.description(
-                                        WeatherService.current
-                                            .weatherCode)
-                                    : I18n.tr("weatherUnavailable")
-                                color: Appearance.barLayer0Text
-                                elide: Text.ElideRight
-                                font {
-                                    family: Appearance.fontFamily
-                                    pixelSize: Appearance.px(18)
-                                    weight: Font.DemiBold
-                                }
-                            }
-
-                            AppText {
-                                Layout.fillWidth: true
-                                text: I18n.tr("humidity") + ": "
-                                    + (WeatherService.ready
-                                        ? WeatherService.formatPercent(
-                                            WeatherService.current
-                                                .humidity)
-                                        : "--%")
-                                color: Appearance.barSubtext
-                                elide: Text.ElideRight
-                                font {
-                                    family: Appearance.fontFamily
-                                    pixelSize: Appearance.smallFontSize
-                                }
-                            }
-                        }
-
-                        ColumnLayout {
-                            Layout.preferredWidth: Appearance.px(68)
-                            spacing: 0
-
-                            AppText {
-                                Layout.fillWidth: true
-                                text: WeatherService.currentTemperature
-                                color: Appearance.barPrimary
-                                horizontalAlignment: Text.AlignRight
-                                font {
-                                    family: Appearance.fontFamily
-                                    pixelSize: Appearance.px(26)
-                                    weight: Font.Medium
-                                }
-                            }
-
-                            AppText {
-                                Layout.fillWidth: true
-                                text: I18n.tr("feelsLike") + ": "
-                                    + (WeatherService.ready
-                                        ? WeatherService
-                                            .formatTemperature(
-                                                WeatherService.current
-                                                    .apparentTemperature)
-                                        : "--°C")
-                                color: Appearance.barSubtext
-                                horizontalAlignment: Text.AlignRight
-                                elide: Text.ElideLeft
-                                font {
-                                    family: Appearance.fontFamily
-                                    pixelSize: Appearance.smallFontSize
-                                }
-                            }
-                        }
-                    }
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
-                        spacing: Appearance.px(40)
-
-                        Repeater {
-                            model: WeatherService.hourlyForecast
-
-                            delegate: ColumnLayout {
-                                id: forecastItem
-
-                                required property var modelData
-
-                                Layout.fillWidth: true
-                                Layout.alignment: Qt.AlignVCenter
-                                Layout.preferredWidth: 1
-                                spacing: 10
-
-                                AppText {
-                                    Layout.fillWidth: true
-                                    text: WeatherService.timeFromIso(
-                                        forecastItem.modelData.time)
-                                    color: Appearance.barSubtext
-                                    horizontalAlignment: Text.AlignHCenter
-                                    font {
-                                        family: Appearance.fontFamily
-                                        pixelSize: Appearance.px(15)
-                                    }
-                                }
-
-                                AppText {
-                                    Layout.fillWidth: true
-                                    text: WeatherService.icon(
-                                        forecastItem.modelData.weatherCode,
-                                        forecastItem.modelData.isDay)
-                                    color: Appearance.barLayer0Text
-                                    horizontalAlignment: Text.AlignHCenter
-                                    verticalAlignment: Text.AlignVCenter
-                                    font {
-                                        family: Appearance.iconFontFamily
-                                        weight: Font.Normal
-                                        pixelSize: Appearance.px(40)
-                                    }
-                                }
-
-                                AppText {
-                                    Layout.fillWidth: true
-                                    text: WeatherService.formatTemperature(
-                                        forecastItem.modelData.temperature)
-                                    color: Appearance.barLayer1Text
-                                    horizontalAlignment: Text.AlignHCenter
-                                    font {
-                                        family: Appearance.fontFamily
-                                        pixelSize: Appearance.px(15)
-                                        weight: Font.Medium
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
             }
 
             LockFastfetchCard {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                fontScale: 1.35
-                iconScale: 1.4
-                contentPadding: Appearance.px(10)
-                sectionSpacing: -Appearance.px(3)
-                rowSpacing: Appearance.px(7)
             }
 
             LockMediaCard {
                 Layout.fillWidth: true
-                Layout.preferredHeight: root.height * 0.3
+                Layout.preferredHeight: root.height * 0.30
                 bottomLeftRadius: Appearance.px(30)
             }
         }
 
         ColumnLayout {
-            Layout.preferredWidth: root.centerWidth
+            Layout.preferredWidth: root.width * 0.38
+            Layout.fillWidth: true
             Layout.fillHeight: true
-            spacing: Appearance.px(10)
+            spacing: Appearance.px(root.showCards ? 10 : 4)
 
             Item { Layout.fillHeight: true }
 
@@ -251,9 +77,7 @@ Item {
                     color: Appearance.barLayer0Text
                     font {
                         family: Appearance.fontFamily
-                        pixelSize: Math.min(
-                            Appearance.px(88),
-                            root.height * 0.13)
+                        pixelSize: root.clockSize
                         weight: Font.Bold
                     }
                 }
@@ -263,9 +87,7 @@ Item {
                     color: Appearance.barPrimary
                     font {
                         family: Appearance.fontFamily
-                        pixelSize: Math.min(
-                            Appearance.px(88),
-                            root.height * 0.13)
+                        pixelSize: root.clockSize
                         weight: Font.Bold
                     }
                 }
@@ -276,9 +98,7 @@ Item {
                     color: Appearance.barLayer0Text
                     font {
                         family: Appearance.fontFamily
-                        pixelSize: Math.min(
-                            Appearance.px(88),
-                            root.height * 0.13)
+                        pixelSize: root.clockSize
                         weight: Font.Bold
                     }
                 }
@@ -293,17 +113,17 @@ Item {
                 elide: Text.ElideRight
                 font {
                     family: Appearance.fontFamily
-                    pixelSize: Appearance.px(21)
+                    pixelSize: Appearance.px(root.showCards ? 21 : 17)
                     weight: Font.DemiBold
                 }
             }
 
             UserAvatar {
                 Layout.alignment: Qt.AlignHCenter
-                Layout.topMargin: Appearance.px(100)
+                Layout.topMargin: Appearance.px(root.showCards ? 26 : 6)
                 implicitSize: Math.min(
-                    Appearance.px(150),
-                    root.height * 0.22)
+                    Appearance.px(112),
+                    root.height * (root.showCards ? 0.19 : 0.15))
                 imageInset: Appearance.px(3)
             }
 
@@ -321,17 +141,17 @@ Item {
             }
 
             Rectangle {
-                id: authCard
-
+                Layout.alignment: Qt.AlignHCenter
                 Layout.fillWidth: true
-                Layout.topMargin: Appearance.px(40)
-                Layout.leftMargin: Appearance.px(18)
-                Layout.rightMargin: Appearance.px(18)
-                implicitHeight: Appearance.px(58)
+                Layout.maximumWidth: Appearance.px(390)
+                Layout.topMargin: Appearance.px(root.showCards ? 18 : 6)
+                implicitHeight: Appearance.px(root.showCards ? 56 : 49)
                 radius: Appearance.fullRadius
                 color: passwordInput.activeFocus
                     ? Appearance.barLayer3 : Appearance.barLayer2
                 border.width: passwordInput.activeFocus ? 2 : 1
+                transform: Translate { id: authOffset }
+
                 border.color: root.context?.showFailure
                     ? Appearance.barError
                     : passwordInput.activeFocus
@@ -420,8 +240,8 @@ Item {
                     }
 
                     Rectangle {
-                        implicitWidth: Appearance.px(43)
-                        implicitHeight: Appearance.px(43)
+                        implicitWidth: Appearance.px(39)
+                        implicitHeight: Appearance.px(39)
                         radius: Appearance.fullRadius
                         color: unlockArea.containsMouse
                             ? Appearance.barPrimary
@@ -476,44 +296,34 @@ Item {
                 }
             }
 
-            AppText {
+            // Status text overlays the lower spacer without re-centering the login form.
+            Item {
                 Layout.fillWidth: true
-                Layout.leftMargin: Appearance.px(20)
-                Layout.rightMargin: Appearance.px(20)
-                Layout.preferredHeight: Appearance.px(22)
-                text: root.context?.unlockInProgress
-                    ? I18n.tr("authenticating")
-                    : root.context?.showFailure
-                        ? I18n.tr("incorrectPassword")
-                        : ""
-                color: root.context?.showFailure
-                    ? Appearance.barError
-                    : Appearance.barSubtext
-                horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.Wrap
-                font {
-                    family: Appearance.fontFamily
-                    pixelSize: Appearance.smallFontSize
+                Layout.fillHeight: true
+                Layout.preferredHeight: 0
+
+                AppText {
+                    anchors.top: parent.top
+                    width: parent.width
+                    text: root.context?.unlockInProgress
+                        ? I18n.tr("authenticating")
+                        : root.context?.showFailure
+                            ? I18n.tr("incorrectPassword")
+                            : ""
+                    color: root.context?.showFailure
+                        ? Appearance.barError
+                        : Appearance.barSubtext
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.Wrap
+                    font.pixelSize: Appearance.smallFontSize
                 }
             }
-
-            AppText {
-                Layout.fillWidth: true
-                text: I18n.tr("unlockHint")
-                color: Appearance.barSubtext
-                opacity: 0.72
-                horizontalAlignment: Text.AlignHCenter
-                font {
-                    family: Appearance.fontFamily
-                    pixelSize: Appearance.smallFontSize
-                }
-            }
-
-            Item { Layout.fillHeight: true }
         }
 
         ColumnLayout {
-            Layout.preferredWidth: root.sideWidth
+            visible: root.showCards
+            Layout.preferredWidth: root.width * 0.29
+            Layout.fillWidth: true
             Layout.fillHeight: true
             spacing: root.cardSpacing
 
@@ -523,102 +333,10 @@ Item {
                 topRightRadius: Appearance.px(30)
             }
 
-            LockCard {
+            LockResourceCard {
                 Layout.fillWidth: true
-                Layout.preferredHeight: root.height * 0.38
+                Layout.preferredHeight: root.height * 0.42
                 bottomRightRadius: Appearance.px(30)
-
-                ColumnLayout {
-                    anchors {
-                        fill: parent
-                        margins: Appearance.px(16)
-                    }
-                    spacing: Appearance.px(15)
-
-                    AppText {
-                        Layout.fillWidth: true
-                        text: I18n.tr("systemResources")
-                        color: Appearance.barLayer0Text
-                        elide: Text.ElideRight
-                        font {
-                            family: Appearance.fontFamily
-                            pixelSize: Appearance.largeFontSize
-                            weight: Font.DemiBold
-                        }
-                    }
-
-                    ResourceGauge {
-                        Layout.fillWidth: true
-                        icon: "󰻠"
-                        label: I18n.tr("cpuUsage")
-                        value: ResourceService.cpuUsage
-                        valueText: Math.round(
-                            ResourceService.cpuUsage * 100) + "%"
-                    }
-
-                    ResourceGauge {
-                        Layout.fillWidth: true
-                        icon: "󰍛"
-                        label: I18n.tr("memoryUsage")
-                        value: ResourceService.memoryUsage
-                        valueText: Math.round(
-                            ResourceService.memoryUsage * 100) + "%"
-                    }
-
-                    ResourceGauge {
-                        Layout.fillWidth: true
-                        icon: "󰔏"
-                        label: I18n.tr("cpuTemperature")
-                        value: ResourceService.temperatureAvailable
-                            ? Math.min(1,
-                                ResourceService.cpuTemperature / 100)
-                            : 0
-                        valueText:
-                            ResourceService.temperatureAvailable
-                                ? Math.round(
-                                    ResourceService.cpuTemperature)
-                                    + "°C"
-                                : "--°C"
-                    }
-
-                    ResourceGauge {
-                        readonly property var filesystem:
-                            ResourceService.selectedFilesystem
-
-                        Layout.fillWidth: true
-                        icon: "󰋊"
-                        label: I18n.tr("disk")
-                            + (filesystem?.target
-                                ? " · " + filesystem.target : "")
-                        value: filesystem?.usage ?? 0
-                        valueText: filesystem
-                            ? Math.round(filesystem.usage * 100) + "%"
-                            : "--%"
-                    }
-
-                    Item { Layout.fillHeight: true }
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: Appearance.spacingSmall
-
-                        NetworkRate {
-                            Layout.fillWidth: true
-                            icon: "󰁅"
-                            label: I18n.tr("download")
-                            value: ResourceService.formatRate(
-                                ResourceService.downloadBytesPerSecond)
-                        }
-
-                        NetworkRate {
-                            Layout.fillWidth: true
-                            icon: "󰁝"
-                            label: I18n.tr("upload")
-                            value: ResourceService.formatRate(
-                                ResourceService.uploadBytesPerSecond)
-                        }
-                    }
-                }
             }
         }
     }
@@ -645,199 +363,22 @@ Item {
         id: failureShake
 
         NumberAnimation {
-            target: authCard
+            target: authOffset
             property: "x"
             to: -Appearance.px(8)
             duration: 55
         }
         NumberAnimation {
-            target: authCard
+            target: authOffset
             property: "x"
             to: Appearance.px(8)
             duration: 80
         }
         NumberAnimation {
-            target: authCard
+            target: authOffset
             property: "x"
             to: 0
             duration: 55
-        }
-    }
-
-    component LockCard: Rectangle {
-        color: Appearance.barLayer2
-        radius: Appearance.normalRadius
-        border.width: 1
-        border.color: Appearance.barOutline
-        clip: true
-    }
-
-    component DetailLine: RowLayout {
-        required property string icon
-        required property string label
-        required property string value
-
-        spacing: Appearance.spacingSmall
-
-        AppText {
-            text: icon
-            color: Appearance.barPrimary
-            font {
-                family: Appearance.iconFontFamily
-                weight: Font.Normal
-                pixelSize: Appearance.px(15)
-            }
-        }
-
-        AppText {
-            Layout.fillWidth: true
-            text: label
-            color: Appearance.barSubtext
-            elide: Text.ElideRight
-            font {
-                family: Appearance.fontFamily
-                pixelSize: Appearance.smallFontSize
-            }
-        }
-
-        AppText {
-            text: value
-            color: Appearance.barLayer0Text
-            font {
-                family: Appearance.fontFamily
-                pixelSize: Appearance.smallFontSize
-                weight: Font.DemiBold
-            }
-        }
-    }
-
-    component ResourceGauge: ColumnLayout {
-        id: gauge
-
-        required property string icon
-        required property string label
-        required property real value
-        required property string valueText
-
-        spacing: Appearance.px(5)
-
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: Appearance.px(7)
-
-            AppText {
-                text: gauge.icon
-                color: Appearance.barPrimary
-                font {
-                    family: Appearance.iconFontFamily
-                    weight: Font.Normal
-                    pixelSize: Appearance.px(15)
-                }
-            }
-
-            AppText {
-                Layout.fillWidth: true
-                text: gauge.label
-                color: Appearance.barSubtext
-                elide: Text.ElideRight
-                font {
-                    family: Appearance.fontFamily
-                    pixelSize: Appearance.smallFontSize
-                }
-            }
-
-            AppText {
-                text: gauge.valueText
-                color: Appearance.barLayer0Text
-                font {
-                    family: Appearance.fontFamily
-                    pixelSize: Appearance.smallFontSize
-                    weight: Font.DemiBold
-                }
-            }
-        }
-
-        Rectangle {
-            Layout.fillWidth: true
-            implicitHeight: Appearance.px(6)
-            radius: Appearance.fullRadius
-            color: Appearance.barLayer3
-
-            Rectangle {
-                width: parent.width * Math.max(
-                    0, Math.min(1, gauge.value))
-                height: parent.height
-                radius: parent.radius
-                color: Appearance.barPrimary
-
-                Behavior on width {
-                    NumberAnimation {
-                        duration: Appearance.spatialDuration
-                        easing.type: Easing.OutCubic
-                    }
-                }
-            }
-        }
-    }
-
-    component NetworkRate: Rectangle {
-        id: networkRate
-
-        required property string icon
-        required property string label
-        required property string value
-
-        implicitHeight: Appearance.px(40)
-        radius: Appearance.controlRadius
-        color: Appearance.barLayer3
-        border.width: 1
-        border.color: Appearance.barLayer0Border
-
-        RowLayout {
-            anchors {
-                fill: parent
-                leftMargin: Appearance.px(9)
-                rightMargin: Appearance.px(9)
-            }
-            spacing: Appearance.px(7)
-
-            AppText {
-                text: networkRate.icon
-                color: Appearance.barPrimary
-                font {
-                    family: Appearance.iconFontFamily
-                    weight: Font.Normal
-                    pixelSize: Appearance.px(16)
-                }
-            }
-
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: 0
-
-                AppText {
-                    Layout.fillWidth: true
-                    text: networkRate.label
-                    color: Appearance.barSubtext
-                    elide: Text.ElideRight
-                    font {
-                        family: Appearance.fontFamily
-                        pixelSize: Appearance.px(9)
-                    }
-                }
-
-                AppText {
-                    Layout.fillWidth: true
-                    text: networkRate.value
-                    color: Appearance.barLayer0Text
-                    elide: Text.ElideRight
-                    font {
-                        family: Appearance.monospaceFontFamily
-                        pixelSize: Appearance.smallFontSize
-                        weight: Font.DemiBold
-                    }
-                }
-            }
         }
     }
 }

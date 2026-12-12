@@ -306,7 +306,7 @@ Item {
         id: resourcePanelComponent
 
         ResourcePanel {
-            active: root.shown
+            active: root.shown || root.revealProgress > 0
             onCloseRequested: root.close()
         }
     }
@@ -331,7 +331,8 @@ Item {
         id: weatherPanelComponent
 
         WeatherPanel {
-            active: root.shown && !root.geometryAnimationRunning
+            active: root.shown && root.revealProgress >= 1 && !root.geometryAnimationRunning
+                && !LockService.locked && root.Window.window?.visible === true
             finalContentWidth: Math.max(1, root.popupWidth - 16)
             onCloseRequested: root.close()
         }
@@ -476,7 +477,8 @@ Item {
             x: root.contentPosition(8)
             y: root.contentPosition(8)
             width: root.vertical ? root.popupWidth - 16 : parent.width - 16
-            height: root.vertical && !root.systemPage ? parent.height - 16 : root.popupHeight - 16
+            height: root.vertical && !root.systemPage && root.page !== "resources"
+                ? parent.height - 16 : root.popupHeight - 16
         }
 
         ColumnLayout {
@@ -555,7 +557,7 @@ Item {
                 left: panelBounds.left
             }
             // Lay out the wider panels at their final size while the popup reveals them.
-            width: root.page === "weather" || root.systemPage
+            width: root.page === "weather" || root.page === "resources" || root.systemPage
                 ? Math.max(0, root.popupWidth - 16)
                 : Math.max(0, panelBounds.width)
         }

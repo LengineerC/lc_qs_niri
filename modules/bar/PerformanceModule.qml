@@ -95,6 +95,7 @@ MouseArea {
                 spacing: Appearance.px(3)
 
                 ProgressDisc {
+                    animated: visible
                     icon: BarResourceMetrics.iconFor(parent.modelData)
                     value: BarResourceMetrics.progressFor(
                         parent.modelData, ResourceService)

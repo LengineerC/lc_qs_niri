@@ -109,11 +109,29 @@ Scope {
         minimumWidth: Appearance.px(720)
         minimumHeight: Appearance.px(560)
 
-        ResourcePanel {
+        Loader {
+            id: monitorLoader
+
             anchors.fill: parent
             active: systemMonitorWindow.visible
-            useBarPalette: ShellSettings.barFrostedGlass
-            onCloseRequested: systemMonitorWindow.closeWindow()
+                && systemMonitorWindow.visibility !== Window.Minimized
+
+            // Retain the user's list preferences without keeping the charts and delegates alive.
+            property string savedScope: "all"
+            property string savedSort: "cpu"
+            property bool savedDescending: true
+
+            sourceComponent: ResourcePanel {
+                active: monitorLoader.active
+                useBarPalette: ShellSettings.barFrostedGlass
+                processScope: monitorLoader.savedScope
+                sortKey: monitorLoader.savedSort
+                sortDescending: monitorLoader.savedDescending
+                onProcessScopeChanged: monitorLoader.savedScope = processScope
+                onSortKeyChanged: monitorLoader.savedSort = sortKey
+                onSortDescendingChanged: monitorLoader.savedDescending = sortDescending
+                onCloseRequested: systemMonitorWindow.closeWindow()
+            }
         }
 
         Shortcut {

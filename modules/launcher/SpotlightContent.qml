@@ -380,6 +380,7 @@ Item {
             break;
         case "clipboard":
             if (!clipboardRestore.running) {
+                clipboardRestore.session = requestSerial;
                 clipboardRestore.closeOnSuccess = !keepOpen;
                 clipboardRestore.exec(["python3", ClipboardService.scriptPath, "copy",
                     ClipboardService.historyDirectory, entry.value]);
@@ -396,6 +397,7 @@ Item {
             // A revealed folder uses the same file-manager path as other results.
         case "file":
             if (!fileOperation.running) {
+                fileOperation.session = requestSerial;
                 fileOperation.closeOnSuccess = !reveal;
                 fileOperation.exec(["python3", helperPath, reveal ? "reveal" : "open", entry.value]);
             }
@@ -531,7 +533,8 @@ Item {
             else
                 setRail(true, current >= 0 ? current : offset > 0 ? 0 : Catalog.rail.length - 1);
         } else if (key === Qt.Key_Escape) {
-            handleEscape();
+            if (!event.isAutoRepeat)
+                handleEscape();
         } else if (key === Qt.Key_Up || key === Qt.Key_Down) {
             moveSelection((key === Qt.Key_Up ? -1 : 1) * (gridActive ? gridColumns : 1));
         } else if (gridActive && !control && (key === Qt.Key_Left || key === Qt.Key_Right)
@@ -666,9 +669,12 @@ Item {
 
     Process {
         id: fileOperation
+        property int session: -1
         property bool closeOnSuccess: true
         stdout: StdioCollector { id: fileOutput }
         onExited: code => {
+            if (!root.active || session !== root.requestSerial)
+                return;
             let result = { error: "unavailable" };
             try {
                 if (code === 0)
@@ -683,8 +689,11 @@ Item {
 
     Process {
         id: clipboardRestore
+        property int session: -1
         property bool closeOnSuccess: true
         onExited: code => {
+            if (!root.active || session !== root.requestSerial)
+                return;
             if (code !== 0)
                 root.feedback = I18n.tr("spotlightUnavailable");
             else if (closeOnSuccess)

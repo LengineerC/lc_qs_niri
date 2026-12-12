@@ -13,24 +13,28 @@ function resourceKeys(showCpuUsage, showMemoryUsage, showCpuTemperature) {
     return keys;
 }
 
-function percentageText(value) {
+function percentage(value) {
     const clamped = Math.max(0, Math.min(1, Number(value) || 0));
-    return Math.round(clamped * 100) + "%";
+    return Math.round(clamped * 100);
+}
+
+function percentageText(value) {
+    return percentage(value) + "%";
 }
 
 function temperatureText(value, available) {
     return available ? Math.round(Number(value) || 0) + "°C" : "--°C";
 }
 
-// The temperature indicator fills at 100°C.
+// Only animate the disc when the displayed percentage or degree changes.
 function progressFor(key, service) {
     if (key === "cpu")
-        return Math.max(0, Math.min(1, Number(service?.cpuUsage) || 0));
+        return percentage(service?.cpuUsage) / 100;
     if (key === "memory")
-        return Math.max(0, Math.min(1, Number(service?.memoryUsage) || 0));
+        return percentage(service?.memoryUsage) / 100;
     if (key === "temperature")
         return service?.temperatureAvailable
-            ? Math.max(0, Math.min(1, Number(service?.cpuTemperature) / 100 || 0))
+            ? Math.max(0, Math.min(100, Math.round(Number(service.cpuTemperature) || 0))) / 100
             : 0;
     return 0;
 }

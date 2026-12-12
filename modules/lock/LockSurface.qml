@@ -106,63 +106,75 @@ WlSessionLockSurface {
         }
     }
 
-    Rectangle {
+    Item {
         id: morphContainer
 
-        anchors.centerIn: parent
-        width: root.compactSize
-            + (root.targetWidth - root.compactSize)
-                * root.morphProgress
-        height: root.compactSize
-            + (root.targetHeight - root.compactSize)
-                * root.morphProgress
-        radius: root.compactRadius
+        readonly property real pixelRatio: Window.window?.devicePixelRatio ?? Screen.devicePixelRatio
+        readonly property real cornerRadius: root.compactRadius
             + (root.panelRadius - root.compactRadius)
                 * root.morphProgress
+
+        function alignToPixel(value) {
+            return Math.round(value * pixelRatio) / pixelRatio;
+        }
+
+        width: alignToPixel(root.compactSize
+            + (root.targetWidth - root.compactSize) * root.morphProgress)
+        height: alignToPixel(root.compactSize
+            + (root.targetHeight - root.compactSize) * root.morphProgress)
+        x: alignToPixel((parent.width - width) / 2)
+        y: alignToPixel((parent.height - height) / 2)
         rotation: root.containerRotation
         scale: root.containerScale
-        clip: true
-        color: ShellSettings.barFrostedGlass
-            ? Appearance.withAlpha(
-                Appearance.barGlassBaseColor, 0.72)
-            : Appearance.withAlpha(Appearance.barLayer0, 0.96)
-        border.width: 1
-        border.color: Appearance.barLayer0Border
 
-        layer.enabled: true
-        layer.effect: MultiEffect {
-            shadowEnabled: true
-            shadowColor: Appearance.barShadow
-            shadowBlur: 0.72
-            shadowVerticalOffset: Appearance.px(8)
-        }
+        Rectangle {
+            anchors.fill: parent
+            radius: morphContainer.cornerRadius
+            color: ShellSettings.barFrostedGlass
+                ? Appearance.withAlpha(Appearance.barGlassBaseColor, 0.72)
+                : Appearance.withAlpha(Appearance.barLayer0, 0.96)
+            border.width: 1
+            border.color: Appearance.barLayer0Border
 
-        AppText {
-            id: lockIcon
-
-            anchors.centerIn: parent
-            text: "󰌾"
-            rotation: 0
-            opacity: 1
-            color: Appearance.barLayer0Text
-            font {
-                family: Appearance.iconFontFamily
-                weight: Font.Normal
-                pixelSize: root.compactSize * 0.48
+            layer.enabled: true
+            layer.effect: MultiEffect {
+                shadowEnabled: true
+                shadowColor: Appearance.barShadow
+                shadowBlur: 0.72
+                shadowVerticalOffset: Appearance.px(8)
             }
         }
 
-        LockContent {
-            id: lockContent
+        // Keep the foreground in the window's scene graph at its native resolution.
+        Item {
+            anchors.fill: parent
+            clip: true
 
-            anchors {
-                fill: parent
-                margins: Appearance.px(18)
+            AppText {
+                id: lockIcon
+
+                anchors.centerIn: parent
+                text: "󰌾"
+                color: Appearance.barLayer0Text
+                font {
+                    family: Appearance.iconFontFamily
+                    weight: Font.Normal
+                    pixelSize: root.compactSize * 0.48
+                }
             }
-            context: root.context
-            opacity: root.contentOpacity
-            scale: root.contentScale
-            visible: opacity > 0
+
+            LockContent {
+                id: lockContent
+
+                anchors {
+                    fill: parent
+                    margins: morphContainer.alignToPixel(Appearance.px(18))
+                }
+                context: root.context
+                opacity: root.contentOpacity
+                scale: root.contentScale
+                visible: opacity > 0
+            }
         }
     }
 

@@ -5,28 +5,19 @@ import QtQuick.Layouts
 import qs.common
 import qs.services
 
-Rectangle {
+LockCard {
     id: root
 
-    // LockContent 可以独立调整这些参数，不影响侧边栏卡片。
-    property real fontScale: 1.0
-    property real contentPadding: Appearance.px(10)
-    property real sectionSpacing: Appearance.px(5)
-    property real rowSpacing: Appearance.px(2)
-    // 同时缩放 Logo、背景容器和左侧布局占位。
-    property real iconScale: 1.0
+    headerIcon: "󰆍"
+    headerTitle: FastfetchService.title || "fastfetch"
 
-    readonly property real adaptiveScale: Math.max(0.82,
-        Math.min(1, height / Appearance.px(225)))
-    readonly property real bodyHeight: Math.max(Appearance.px(56),
-        height - contentPadding * 2 - Appearance.px(30)
-            - sectionSpacing)
-    readonly property real logoExtent: Math.max(Appearance.px(56),
-        Math.min(
-            Appearance.px(92) * Math.max(0.5, iconScale),
-            width * 0.46,
-            bodyHeight * 0.92
-        ))
+    readonly property real textScale: Math.min(2,
+        Math.max(1.3, height / Appearance.px(150)))
+    readonly property int logoGap: Math.max(Appearance.px(16),
+        Math.min(Appearance.px(36), Math.round(width * 0.07)))
+    readonly property int logoExtent: Math.floor(Math.min(Appearance.px(134),
+        width * 0.29, height * 0.42,
+        Math.max(Appearance.px(40), width - 2 * padding - logoGap - fontSize(120))))
     readonly property string unknownValue: "—"
     readonly property var informationRows: [
         {
@@ -75,201 +66,113 @@ Rectangle {
         ]
 
     function fontSize(baseSize) {
-        return Math.max(Appearance.px(8), Math.round(
-            Appearance.px(baseSize) * fontScale * adaptiveScale));
+        return Math.round(Appearance.px(baseSize) * textScale);
     }
 
-    function iconSize(baseSize) {
-        return Math.max(Appearance.px(24), Math.round(
-            Appearance.px(baseSize) * iconScale * adaptiveScale
-        ));
-    }
+    RowLayout {
+        anchors.fill: parent
+        anchors.leftMargin: Math.max(0, Math.round((root.width - Appearance.px(380)) * 0.16))
+        spacing: root.logoGap
 
-    Layout.fillWidth: true
-    Layout.fillHeight: true
-    radius: Appearance.normalRadius
-    color: Appearance.barLayer2
-    border.width: 1
-    border.color: Appearance.barOutline
-    clip: true
-
-    ColumnLayout {
-        anchors {
-            fill: parent
-            margins: root.contentPadding
-        }
-        spacing: root.sectionSpacing
-
-        RowLayout {
-            Layout.fillWidth: true
-            Layout.preferredHeight: Appearance.px(30)
-            spacing: Appearance.spacingSmall
-
-            Rectangle {
-                Layout.preferredWidth: Appearance.px(30)
-                Layout.preferredHeight: width
-                radius: Appearance.fieldRadius
-                color: Appearance.barPrimaryContainer
-
-                AppText {
-                    anchors.centerIn: parent
-                    text: ">"
-                    color: Appearance.barPrimaryContainerText
-                    font {
-                        family: Appearance.monospaceFontFamily
-                        pixelSize: root.fontSize(14)
-                        weight: Font.Bold
-                    }
-                }
-            }
-
-            AppText {
-                Layout.fillWidth: true
-                text: "fastfetch"
-                color: Appearance.barLayer0Text
-                elide: Text.ElideRight
-                font {
-                    family: Appearance.monospaceFontFamily
-                    pixelSize: root.fontSize(14)
-                    weight: Font.DemiBold
-                }
-            }
-
-            Rectangle {
-                Layout.preferredWidth: Appearance.px(7)
-                Layout.preferredHeight: width
-                radius: Appearance.fullRadius
-                color: FastfetchService.errorMessage
-                    ? Appearance.barError
-                    : FastfetchService.loading
-                        ? Appearance.barTertiary : Appearance.barPrimary
-            }
-        }
-
-        RowLayout {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            spacing: Appearance.px(15)
+        ColumnLayout {
+            Layout.alignment: Qt.AlignVCenter
+            spacing: Appearance.px(14)
 
             Item {
-                // 占位宽度与 Logo 一起缩放，右侧内容因此同步移动。
                 Layout.preferredWidth: root.logoExtent
-                Layout.fillHeight: true
+                Layout.preferredHeight: root.logoExtent
 
                 Rectangle {
                     anchors.centerIn: parent
-                    width: root.logoExtent
+                    width: parent.width * 0.91
                     height: width
-                    radius: width * 0.3
-                    color: Appearance.barLayer3
-                    border.width: 1
-                    border.color: Appearance.withAlpha(
-                        Appearance.barPrimary, 0.14)
-
-                    AppText {
-                        anchors.centerIn: parent
-                        anchors.verticalCenterOffset: Appearance.px(1)
-                        text: FastfetchService.systemIcon
-                        color: Appearance.barPrimary
-                        font {
-                            family: Appearance.iconFontFamily
-                            weight: Font.Normal
-                            pixelSize: Math.min(
-                                parent.width * 0.68,
-                                root.iconSize(58))
-                        }
-                    }
-                }
-            }
-
-            ColumnLayout {
-                Layout.fillWidth: true
-                Layout.alignment: Qt.AlignVCenter
-                spacing: root.rowSpacing + 5
-
-                AppText {
-                    Layout.fillWidth: true
-                    text: FastfetchService.title
-                    color: Appearance.barPrimary
-                    elide: Text.ElideRight
-                    font {
-                        family: Appearance.monospaceFontFamily
-                        pixelSize: root.fontSize(12)
-                        weight: Font.DemiBold
-                    }
+                    radius: width * 0.34
+                    rotation: 30
+                    color: Appearance.withAlpha(Appearance.barPrimary, 0.22)
                 }
 
                 Rectangle {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 1
-                    color: Appearance.barOutline
+                    anchors.centerIn: parent
+                    width: parent.width * 0.91
+                    height: width
+                    radius: width * 0.34
+                    rotation: -12
+                    color: Appearance.barPrimaryContainer
                 }
+
+                AppText {
+                    anchors.centerIn: parent
+                    text: FastfetchService.systemIcon
+                    color: Appearance.barPrimaryContainerText
+                    font.family: Appearance.iconFontFamily
+                    font.pixelSize: Math.floor(root.logoExtent * 0.60)
+                    font.weight: Font.Normal
+                }
+            }
+
+            Row {
+                Layout.alignment: Qt.AlignHCenter
+                visible: root.logoExtent >= Appearance.px(70)
+                spacing: Appearance.px(4)
 
                 Repeater {
-                    model: root.informationRows
+                    model: root.paletteColors
 
-                    delegate: RowLayout {
-                        id: informationRow
-
-                        required property var modelData
-
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: Math.max(
-                            Appearance.px(16), root.fontSize(11) + 2)
-                        spacing: Appearance.spacingTiny
-
-                        AppText {
-                            Layout.preferredWidth: Appearance.px(16)
-                            text: informationRow.modelData.icon
-                            color: Appearance.barPrimary
-                            horizontalAlignment: Text.AlignHCenter
-                            font {
-                                family: Appearance.iconFontFamily
-                                weight: Font.Normal
-                                pixelSize: root.fontSize(13)
-                            }
-                        }
-
-                        AppText {
-                            Layout.preferredWidth: Appearance.px(40)
-                            text: informationRow.modelData.label + ":"
-                            color: Appearance.barLayer1Text
-                            font {
-                                family: Appearance.monospaceFontFamily
-                                pixelSize: root.fontSize(10)
-                                weight: Font.DemiBold
-                            }
-                        }
-
-                        AppText {
-                            Layout.fillWidth: true
-                            text: informationRow.modelData.value
-                            color: Appearance.barLayer0Text
-                            elide: Text.ElideRight
-                            font {
-                                family: Appearance.monospaceFontFamily
-                                pixelSize: root.fontSize(10)
-                            }
-                        }
+                    delegate: Rectangle {
+                        required property color modelData
+                        width: Math.floor((root.logoExtent - 5 * Appearance.px(4)) / 6)
+                        height: width
+                        radius: width / 2
+                        color: modelData
                     }
                 }
+            }
+        }
 
-                RowLayout {
+        ColumnLayout {
+            Layout.fillWidth: true
+            Layout.alignment: Qt.AlignVCenter
+            spacing: Math.max(0, Math.min(Appearance.px(12),
+                Math.floor((root.height - Appearance.px(72) - 6 * root.fontSize(13)) / 5)))
+
+            Repeater {
+                model: root.informationRows
+
+                delegate: RowLayout {
+                    id: informationRow
+                    required property var modelData
+
                     Layout.fillWidth: true
-                    Layout.topMargin: Appearance.px(1)
-                    spacing: Appearance.spacingTiny
+                    spacing: Appearance.px(root.compact ? 4 : 7)
 
-                    Repeater {
-                        model: root.paletteColors
+                    AppText {
+                        Layout.preferredWidth: root.fontSize(12)
+                        text: informationRow.modelData.icon
+                        color: Appearance.barPrimary
+                        horizontalAlignment: Text.AlignHCenter
+                        font.family: Appearance.iconFontFamily
+                        font.pixelSize: root.fontSize(10)
+                        font.weight: Font.Normal
+                    }
 
-                        delegate: Rectangle {
-                            required property color modelData
+                    AppText {
+                        Layout.preferredWidth: root.fontSize(root.width >= Appearance.px(380) ? 30 : 25)
+                        text: informationRow.modelData.label
+                        color: Appearance.barLayer1Text
+                        font.pixelSize: root.fontSize(8)
+                        font.weight: Font.DemiBold
+                    }
 
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: Appearance.px(9)
-                            radius: Appearance.px(4)
-                            color: modelData
-                        }
+                    AppText {
+                        Layout.fillWidth: true
+                        text: informationRow.modelData.value
+                        color: Appearance.barLayer0Text
+                        elide: Text.ElideRight
+                        fontSizeMode: Text.HorizontalFit
+                        minimumPixelSize: root.fontSize(8)
+                        font.family: Appearance.monospaceFontFamily
+                        font.pixelSize: root.fontSize(10)
+                        font.weight: Font.DemiBold
                     }
                 }
             }

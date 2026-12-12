@@ -2,105 +2,133 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Effects
 import Quickshell.Widgets
 import qs.common
 import qs.modules.bar
 import qs.services
 
-ClippingRectangle {
+LockCard {
     id: root
 
+    headerIcon: "󰝚"
+    headerTitle: I18n.tr("media")
+
+    readonly property bool spacious: height >= Appearance.px(246)
+    readonly property int coverSize: Appearance.px(compact ? 32 : spacious ? 82 : 51)
     readonly property var player: MediaService.activePlayer
     readonly property bool hasMedia: MediaService.available
     readonly property string artSource:
         MediaService.artSource(player)
 
-    color: Appearance.barLayer2
-    radius: Appearance.normalRadius
-    border.width: 1
-    border.color: Appearance.barOutline
-
-    Image {
-        id: cover
-
-        anchors.fill: parent
-        source: root.artSource
-        fillMode: Image.PreserveAspectCrop
-        asynchronous: true
-        smooth: true
-        visible: root.artSource !== ""
-        opacity: status === Image.Ready ? 0.28 : 0
-
-        layer.enabled: true
-        layer.effect: MultiEffect {
-            blurEnabled: true
-            blur: 0.5
-            blurMax: 32
-        }
-
-        Behavior on opacity {
-            NumberAnimation { duration: Appearance.spatialDuration }
-        }
-    }
-
-    Rectangle {
-        anchors.fill: parent
-        color: ShellSettings.barFrostedGlass
-            ? Appearance.withAlpha(
-                Appearance.barGlassBaseColor, 0.48)
-            : Appearance.withAlpha(Appearance.barLayer2, 0.5)
-    }
-
     ColumnLayout {
-        anchors {
-            fill: parent
-            margins: Appearance.panelPadding
-        }
-        spacing: Appearance.px(15)
+        anchors.fill: parent
+        spacing: Appearance.px(root.compact ? 4 : 6)
 
-        AppText {
+        Item {
             Layout.fillWidth: true
-            text: I18n.tr("media")
-            color: Appearance.barSubtext
-            elide: Text.ElideRight
-            font {
-                family: Appearance.fontFamily
-                pixelSize: Appearance.smallFontSize
+            Layout.fillHeight: true
+            visible: !root.hasMedia
+
+            ColumnLayout {
+                anchors.centerIn: parent
+                spacing: Appearance.px(root.compact ? 6 : 12)
+
+                RowLayout {
+                    Layout.alignment: Qt.AlignHCenter
+                    spacing: Appearance.px(10)
+
+                    Loader { sourceComponent: soundBars }
+                    Rectangle {
+                        implicitWidth: Appearance.px(root.compact ? 38 : root.spacious ? 78 : 60)
+                        implicitHeight: implicitWidth
+                        radius: width / 2
+                        color: Appearance.withAlpha(Appearance.barPrimary, 0.12)
+
+                        Rectangle {
+                            anchors.centerIn: parent
+                            width: parent.width * 0.77
+                            height: width
+                            radius: width / 2
+                            color: Appearance.barPrimaryContainer
+
+                            AppText {
+                                anchors.centerIn: parent
+                                text: "󰝚"
+                                color: Appearance.barPrimaryContainerText
+                                font.family: Appearance.iconFontFamily
+                                font.pixelSize: Math.round(parent.width * 0.53)
+                                font.weight: Font.Normal
+                            }
+                        }
+                    }
+                    Loader { sourceComponent: soundBars; rotation: 180 }
+                }
+
+                AppText {
+                    Layout.alignment: Qt.AlignHCenter
+                    text: I18n.tr("noMediaPlaying")
+                    color: Appearance.barLayer1Text
+                    font.pixelSize: Appearance.px(root.compact ? 13 : 16)
+                    font.weight: Font.Medium
+                }
             }
         }
 
-        Item { Layout.fillHeight: true }
-
-        AppText {
+        RowLayout {
             Layout.fillWidth: true
-            text: root.hasMedia
-                ? MediaService.cleanTitle(
-                    root.player?.trackTitle)
-                    || I18n.tr("unknownTitle")
-                : I18n.tr("noMedia")
-            color: Appearance.barLayer0Text
-            horizontalAlignment: Text.AlignHCenter
-            elide: Text.ElideRight
-            font {
-                family: Appearance.fontFamily
-                pixelSize: Appearance.largeFontSize
-                weight: Font.DemiBold
+            Layout.fillHeight: true
+            visible: root.hasMedia
+            spacing: Appearance.px(root.compact ? 10 : 16)
+
+            ClippingRectangle {
+                Layout.preferredWidth: root.coverSize
+                Layout.preferredHeight: root.coverSize
+                radius: root.coverSize * 0.24
+                color: Appearance.barPrimaryContainer
+
+                AppText {
+                    anchors.centerIn: parent
+                    visible: cover.status !== Image.Ready
+                    text: "󰝚"
+                    color: Appearance.barPrimaryContainerText
+                    font.family: Appearance.iconFontFamily
+                    font.pixelSize: Math.round(root.coverSize * 0.46)
+                    font.weight: Font.Normal
+                }
+
+                Image {
+                    id: cover
+
+                    anchors.fill: parent
+                    visible: status === Image.Ready
+                    source: root.artSource
+                    sourceSize: Qt.size(Appearance.px(144), Appearance.px(144))
+                    fillMode: Image.PreserveAspectCrop
+                    asynchronous: true
+                }
             }
-        }
 
-        AppText {
-            Layout.fillWidth: true
-            text: root.hasMedia
-                ? String(root.player?.trackArtist
-                    || I18n.tr("unknownArtist"))
-                : I18n.tr("noMediaPlaying")
-            color: Appearance.barSubtext
-            horizontalAlignment: Text.AlignHCenter
-            elide: Text.ElideRight
-            font {
-                family: Appearance.fontFamily
-                pixelSize: Appearance.smallFontSize
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: Appearance.px(2)
+
+                AppText {
+                    Layout.fillWidth: true
+                    text: MediaService.cleanTitle(root.player?.trackTitle)
+                        || I18n.tr("unknownTitle")
+                    color: Appearance.barLayer0Text
+                    elide: Text.ElideRight
+                    font.pixelSize: Appearance.px(root.compact ? 14 : root.spacious ? 21 : 17)
+                    font.weight: Font.DemiBold
+                }
+
+                AppText {
+                    Layout.fillWidth: true
+                    text: root.player?.trackArtist || I18n.tr("unknownArtist")
+                    color: Appearance.barLayer1Text
+                    elide: Text.ElideRight
+                    font.pixelSize: Appearance.px(root.compact ? 12 : 15)
+                }
             }
         }
 
@@ -127,7 +155,7 @@ ClippingRectangle {
 
                 useBarPalette: true
                 Layout.fillWidth: true
-                implicitHeight: Appearance.px(18)
+                implicitHeight: Appearance.px(root.compact ? 14 : 18)
                 value: MediaService.ratioFor(root.player)
                 playing: root.player?.isPlaying ?? false
                 seekable: root.hasMedia
@@ -154,29 +182,49 @@ ClippingRectangle {
 
         RowLayout {
             Layout.alignment: Qt.AlignHCenter
-            spacing: Appearance.px(10)
+            visible: root.hasMedia
+            spacing: Appearance.px(root.compact ? 8 : 14)
 
             MediaButton {
                 icon: "󰒮"
-                enabled: root.hasMedia
+                enabled: root.player?.canGoPrevious ?? false
                 onClicked: MediaService.previous(root.player)
             }
 
             MediaButton {
                 primary: true
                 icon: MediaService.isPlaying ? "󰏤" : "󰐊"
-                enabled: root.hasMedia
+                enabled: root.player?.canTogglePlaying ?? false
                 onClicked: MediaService.togglePlaying(root.player)
             }
 
             MediaButton {
                 icon: "󰒭"
-                enabled: root.hasMedia
+                enabled: root.player?.canGoNext ?? false
                 onClicked: MediaService.next(root.player)
             }
         }
 
-        Item { Layout.fillHeight: true }
+    }
+
+    Component {
+        id: soundBars
+        RowLayout {
+            spacing: Appearance.px(3)
+
+            Repeater {
+                model: [6, 13, 9, 22, 34, 17, 26, 12]
+                delegate: Rectangle {
+                    required property int index
+                    required property int modelData
+                    implicitHeight: Appearance.px(modelData * (root.compact ? 0.6 : 1))
+                    implicitWidth: Appearance.px(root.compact ? 3 : 4)
+                    radius: width / 2
+                    color: Appearance.barPrimary
+                    opacity: 0.12 + index * 0.065
+                }
+            }
+        }
     }
 
     component MediaButton: Rectangle {
@@ -186,13 +234,12 @@ ClippingRectangle {
         property bool primary: false
         signal clicked
 
-        implicitWidth: primary
-            ? Appearance.px(48) : Appearance.px(40)
-        implicitHeight: Appearance.controlHeight
-        radius: Appearance.fullRadius
+        implicitWidth: primary ? Math.round(implicitHeight * 1.62) : implicitHeight
+        implicitHeight: Appearance.px(root.compact ? 26 : root.spacious ? 46 : 36)
+        radius: primary && MediaService.isPlaying ? height * 0.34 : height / 2
         color: primary
-            ? Appearance.barPrimaryContainer
-            : Appearance.barLayer3
+            ? Appearance.barPrimary
+            : buttonArea.containsMouse ? Appearance.barLayer1Hover : Appearance.barLayer2
         opacity: enabled ? 1 : 0.45
         scale: buttonArea.pressed ? 0.94 : 1
 
@@ -200,12 +247,12 @@ ClippingRectangle {
             anchors.centerIn: parent
             text: mediaButton.icon
             color: mediaButton.primary
-                ? Appearance.barPrimaryContainerText
+                ? Appearance.barOnPrimary
                 : Appearance.barLayer0Text
             font {
                 family: Appearance.iconFontFamily
                 weight: Font.Normal
-                pixelSize: Appearance.px(17)
+                pixelSize: Appearance.px(root.compact ? 17 : root.spacious ? 24 : 20)
             }
         }
 
@@ -213,6 +260,7 @@ ClippingRectangle {
             id: buttonArea
             anchors.fill: parent
             enabled: mediaButton.enabled
+            hoverEnabled: true
             cursorShape: enabled
                 ? Qt.PointingHandCursor : Qt.ArrowCursor
             onClicked: mediaButton.clicked()
