@@ -48,13 +48,12 @@ Item {
     onScrollingChanged: restartScroll()
     Component.onCompleted: restartScroll()
 
-    AppText {
+    BarLabel {
         id: label
         x: root.vertical ? (root.width - width) / 2 : -root.offset
         y: root.vertical ? -root.offset : (root.height - height) / 2
         text: root.vertical ? Array.from(root.text).join("\n") : root.text
         horizontalAlignment: root.vertical ? Text.AlignHCenter : Text.AlignLeft
-        textFormat: Text.PlainText
         lineHeightMode: root.vertical ? Text.FixedHeight : Text.ProportionalHeight
         lineHeight: root.vertical ? Appearance.px(16) : 1
         font.pixelSize: root.vertical ? Appearance.px(11) : Appearance.smallFontSize

@@ -73,7 +73,7 @@ Item {
         prepareEntry();
     }
 
-    Rectangle {
+    Item {
         id: toastSurface
 
         anchors {
@@ -82,35 +82,38 @@ Item {
             top: parent.top
             margins: Appearance.spacingSmall
         }
-        implicitHeight: toastContent.implicitHeight + Appearance.px(22)
-        radius: Appearance.normalRadius
-        color: ShellSettings.barFrostedGlass
-            ? Appearance.withAlpha(
-                Appearance.barGlassBaseColor, 0.62)
-            : Appearance.layer1
-        border.width: 1
-        border.color: root.notificationEntry.urgency === 2
-            ? Appearance.barError : Appearance.barOutline
+        readonly property int contentInset: Appearance.px(11)
+        implicitHeight: Math.ceil(toastContent.implicitHeight) + 2 * contentInset
 
-        // MultiEffect allocates an offscreen texture. Render the shadow only
-        // after movement has settled so a burst cannot allocate and blur many
-        // short-lived textures on every animation frame.
-        layer.enabled: ShellSettings.shadowEnabled
-            && !ShellSettings.barFrostedGlass
-            && root.showing && !root.transitionRunning
-        layer.effect: MultiEffect {
-            shadowEnabled: true
-            shadowBlur: 1
-            blurMax: Math.max(1, Math.round(
-                Math.min(ShellSettings.shadowBlurRadius, 10)
-                    * Appearance.scale))
-            shadowColor: Appearance.withAlpha(
-                Appearance.barShadow,
-                ShellSettings.shadowOpacity * 0.55
-            )
-            shadowVerticalOffset: Math.round(
-                ShellSettings.shadowOffsetY * 0.5
-                    * Appearance.scale)
+        // Keep text and icons out of the shadow texture, especially on fractional scales.
+        Rectangle {
+            anchors.fill: parent
+            radius: Appearance.normalRadius
+            color: ShellSettings.barFrostedGlass
+                ? Appearance.withAlpha(
+                    Appearance.barGlassBaseColor, 0.62)
+                : Appearance.layer1
+            border.width: 1
+            border.color: root.notificationEntry.urgency === 2
+                ? Appearance.barError : Appearance.barOutline
+
+            layer.enabled: ShellSettings.shadowEnabled
+                && !ShellSettings.barFrostedGlass
+                && root.showing && !root.transitionRunning
+            layer.effect: MultiEffect {
+                shadowEnabled: true
+                shadowBlur: 1
+                blurMax: Math.max(1, Math.round(
+                    Math.min(ShellSettings.shadowBlurRadius, 10)
+                        * Appearance.scale))
+                shadowColor: Appearance.withAlpha(
+                    Appearance.barShadow,
+                    ShellSettings.shadowOpacity * 0.55
+                )
+                shadowVerticalOffset: Math.round(
+                    ShellSettings.shadowOffsetY * 0.5
+                        * Appearance.scale)
+            }
         }
 
         MouseArea {
@@ -126,7 +129,7 @@ Item {
             id: toastContent
             anchors {
                 fill: parent
-                margins: Appearance.px(11)
+                margins: toastSurface.contentInset
             }
             spacing: Appearance.px(11)
 

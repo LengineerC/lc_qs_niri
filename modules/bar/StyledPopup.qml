@@ -21,7 +21,7 @@ Item {
     readonly property bool geometryAnimationRunning:
         popupWidthAnimation.running || popupHeightAnimation.running
     readonly property bool systemPage: page === "system"
-    readonly property bool fixedPanelSize: systemPage || page === "resources"
+    readonly property bool fixedPanelSize: systemPage || page === "resources" || page === "launcher"
         || page === "notifications" || page === "clipboard" || page === "battery"
         || page === "media" || page === "power" || page === "tray"
     readonly property real pixelRatio: Window.window?.devicePixelRatio ?? Screen.devicePixelRatio
@@ -86,7 +86,7 @@ Item {
     }
     readonly property int popupWidth: {
         const preferred = Appearance.px(popupBaseWidth);
-        if (page !== "weather" || !parent)
+        if ((page !== "weather" && page !== "launcher") || !parent)
             return preferred;
         return Math.max(1, Math.min(preferred,
             parent.width - (vertical ? Appearance.barHeight : 0)));
@@ -96,8 +96,7 @@ Item {
             const availableHeight =
                 (parent?.height ?? Appearance.px(720))
                     - Appearance.barHeight - Appearance.px(8);
-            return Math.min(Appearance.px(600),
-                Math.max(Appearance.px(390), availableHeight));
+            return Math.max(1, Math.min(Appearance.px(600), availableHeight));
         }
         if (page === "resources") {
             return Math.min(Appearance.px(760),
@@ -469,7 +468,8 @@ Item {
             : root.edge === "bottom" ? 5 * (1 - root.revealProgress) : 0)
         opacity: root.revealProgress
         transform: Matrix4x4 {
-            matrix: root.systemPage || (root.page === "media" && root.revealProgress >= 1
+            matrix: root.systemPage || ((root.page === "media" || root.page === "launcher")
+                    && root.revealProgress >= 1
                     && !root.geometryAnimationRunning)
                 ? Qt.matrix4x4() : root.deformMatrix
         }

@@ -23,9 +23,9 @@ Rectangle {
     property bool submitting: false
     readonly property int entryCount: rows.count
     implicitHeight: heading.height + reveal.height
-    radius: Appearance.cardRadius
-    color: SettingsPalette.layer1
-    border.color: expanded ? SettingsPalette.outline : SettingsPalette.layer0Border
+    radius: Appearance.panelRadius
+    color: SettingsPalette.card
+    border.color: SettingsPalette.cardEdge
     clip: true
 
     function reload() {
@@ -93,14 +93,14 @@ Rectangle {
         selectedTextColor: SettingsPalette.primaryContainerText
         background: Rectangle {
             radius: Appearance.fieldRadius
-            color: SettingsPalette.layer2
-            border.color: parent.activeFocus ? SettingsPalette.primary : SettingsPalette.outline
+            color: SettingsPalette.card
+            border.color: parent.activeFocus ? SettingsPalette.primary : SettingsPalette.cardEdge
         }
     }
     Item {
         id: heading
         width: parent.width
-        height: Appearance.px(90)
+        height: Appearance.px(80)
         Rectangle {
             anchors.fill: parent
             color: headerMouse.containsMouse ? SettingsPalette.layer1Hover : "transparent"
@@ -113,7 +113,7 @@ Rectangle {
             Rectangle {
                 Layout.preferredWidth: Appearance.px(44)
                 Layout.preferredHeight: width
-                radius: Appearance.px(14)
+                radius: width / 2
                 color: root.expanded ? SettingsPalette.primaryContainer : SettingsPalette.layer2
                 AppText {
                     anchors.centerIn: parent
@@ -161,7 +161,7 @@ Rectangle {
             id: body
             width: parent.width
             spacing: Appearance.spacingSmall
-            Rectangle { Layout.fillWidth: true; Layout.leftMargin: 16; Layout.rightMargin: 16; height: 1; color: SettingsPalette.outline }
+            Rectangle { Layout.fillWidth: true; Layout.leftMargin: Appearance.spacingLarge; Layout.rightMargin: Appearance.spacingLarge; implicitHeight: 1; color: SettingsPalette.cardEdge }
             AppText {
                 Layout.fillWidth: true
                 Layout.margins: Appearance.px(16)
@@ -185,8 +185,8 @@ Rectangle {
                     Layout.rightMargin: Appearance.px(16)
                     implicitHeight: fields.implicitHeight + Appearance.px(24)
                     radius: Appearance.cardRadius
-                    color: SettingsPalette.layer0
-                    border.color: SettingsPalette.layer0Border
+                    color: SettingsPalette.layer1
+                    border.color: SettingsPalette.cardEdge
                     enabled: !root.submitting
                     ColumnLayout {
                         id: fields
@@ -195,7 +195,14 @@ Rectangle {
                         spacing: Appearance.px(8)
                         RowLayout {
                             Layout.fillWidth: true
-                            AppText { text: String(row.index + 1).padStart(2, "0"); color: SettingsPalette.subtext; font.pixelSize: Appearance.smallFontSize }
+                            AppText {
+                                Layout.preferredWidth: Appearance.px(44)
+                                horizontalAlignment: Text.AlignHCenter
+                                text: String(row.index + 1).padStart(2, "0")
+                                color: SettingsPalette.primary
+                                font.weight: Font.DemiBold
+                                font.pixelSize: Appearance.fontSize
+                            }
                             Field {
                                 Layout.fillWidth: true
                                 objectName: "orbitItemName" + row.index

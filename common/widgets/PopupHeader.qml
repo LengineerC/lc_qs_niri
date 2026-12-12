@@ -34,6 +34,7 @@ ColumnLayout {
         ? Appearance.barOutline : Appearance.outline
     property real dividerOpacity: 0.55
 
+    property color iconBackground: "transparent"
     property int iconSize: Appearance.px(21)
     property int iconSlotSize: iconSize
     property int titleFontSize: Appearance.largeFontSize
@@ -61,7 +62,9 @@ ColumnLayout {
         Layout.rightMargin: root.contentRightMargin
         spacing: root.contentSpacing
 
-        Item {
+        Rectangle {
+            radius: root.iconSlotSize / 2
+            color: root.iconBackground
             visible: root.icon.length > 0
                 || String(root.iconSource).length > 0
             Layout.preferredWidth: root.iconSlotSize

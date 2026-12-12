@@ -49,8 +49,7 @@ Rectangle {
 
             AppText {
                 Layout.fillWidth: true
-                text: I18n.locale.toString(
-                    root.now, ShellSettings.timeFormat)
+                text: Qt.formatDateTime(root.now, ShellSettings.timeFormat)
                 color: Appearance.barLayer0Text
                 font {
                     family: Appearance.fontFamily

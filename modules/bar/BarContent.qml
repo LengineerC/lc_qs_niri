@@ -223,10 +223,14 @@ Item {
         id: shadowSurface
 
         z: -2
+        readonly property real surfaceDepth: Math.max(
+            root.vertical ? popup.width : popup.height,
+            ShellSettings.barCornersEnabled ? Appearance.cornerSize : 0)
+        readonly property int shadowPadding: ShellSettings.shadowEnabled
+            ? Math.ceil((ShellSettings.shadowBlurRadius
+                + Math.abs(ShellSettings.shadowOffsetY) + 4) * Appearance.scale) : 0
         readonly property real normalExtent: Math.min(root.vertical ? root.width : root.height,
-            Appearance.barHeight + (root.vertical ? popup.width : popup.height)
-            + Math.max(Appearance.cornerSize, Math.ceil((ShellSettings.shadowBlurRadius
-                + Math.abs(ShellSettings.shadowOffsetY) + 4) * Appearance.scale)))
+            Appearance.barHeight + surfaceDepth + shadowPadding)
         x: root.edge === "right" ? root.width - normalExtent : 0
         y: root.edge === "bottom" ? root.height - normalExtent : 0
         width: root.vertical ? normalExtent : root.width
@@ -234,8 +238,7 @@ Item {
         // Apply opacity to the rendered Blob layer itself. The native Blob
         // material does not otherwise give us a separate tint-opacity stage.
         opacity: ShellSettings.barFrostedGlass ? Appearance.barGlassTintOpacity : 1
-        // The Bar and popup share one Blob layer, so the shadow follows their
-        // combined outline instead of being drawn between the two surfaces.
+        // Cast one shadow from the union of the bar, connectors and popup.
         layer.enabled: ShellSettings.shadowEnabled && root.effectsOpacity > 0.001
         layer.effect: MultiEffect {
             shadowEnabled: ShellSettings.shadowEnabled
@@ -288,20 +291,17 @@ Item {
         }
 
         Item {
+            visible: ShellSettings.barCornersEnabled
             x: root.surfaceX - shadowSurface.x
             y: root.surfaceY - shadowSurface.y
             width: root.surfaceWidth
             height: root.surfaceHeight
             rotation: root.surfaceRotation
             transformOrigin: Item.TopLeft
-            // In glass mode the connector corners must be captured by the same
-            // layer as the Bar. Parent opacity and the shadow are then applied
-            // once to the combined silhouette, avoiding a second blend over the
-            // shadow beneath the Bar edge.
+
             RoundCorner {
                 x: 0
                 y: root.connectorTop
-                visible: ShellSettings.screenCornersEnabled && ShellSettings.barFrostedGlass
                 implicitSize: Appearance.cornerSize
                 layerEnabled: false
                 color: Appearance.barSurfaceBaseColor
@@ -311,7 +311,6 @@ Item {
             RoundCorner {
                 x: parent.width - width
                 y: root.connectorTop
-                visible: ShellSettings.screenCornersEnabled && ShellSettings.barFrostedGlass
                 implicitSize: Appearance.cornerSize
                 layerEnabled: false
                 color: Appearance.barSurfaceBaseColor
@@ -367,8 +366,8 @@ Item {
                 sourceSize.height: Appearance.px(20)
                 smooth: true
                 visible: ShellSettings.showActiveWindowIcon && source !== ""
-                opacity: ShellSettings.monochromeAppIconsActive ? Appearance.monochromeAppIconOpacity : 1
-                layer.enabled: ShellSettings.monochromeAppIconsActive
+                opacity: ShellSettings.barFrostedGlass ? Appearance.monochromeAppIconOpacity : 1
+                layer.enabled: ShellSettings.barFrostedGlass
                 layer.effect: MultiEffect {
                     saturation: -1
                     brightness: 0.12
@@ -383,7 +382,7 @@ Item {
                 }
                 spacing: -Appearance.px(2)
 
-                AppText {
+                BarLabel {
                     width: parent.width
                     text: root.outputActiveWindow?.appId
                         || I18n.tr("desktop")
@@ -395,7 +394,7 @@ Item {
                     }
                 }
 
-                AppText {
+                BarLabel {
                     width: parent.width
                     text: root.outputActiveWindow?.title
                         || I18n.tr("noFocusedWindow")

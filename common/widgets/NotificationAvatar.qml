@@ -11,6 +11,7 @@ Item {
     required property var notificationEntry
     property real implicitSize: Appearance.px(44)
     property real iconPadding: Appearance.px(5)
+    readonly property real pixelRatio: Window.window?.devicePixelRatio ?? Screen.devicePixelRatio
     property bool profileImageReady: false
 
     readonly property bool hasProfileImage:
@@ -80,8 +81,8 @@ Item {
             cache: !root.hasProfileImage
             retainWhileLoading: false
             sourceSize {
-                width: width
-                height: height
+                width: Math.ceil(avatarImage.width * root.pixelRatio)
+                height: Math.ceil(avatarImage.height * root.pixelRatio)
             }
             source: root.hasProfileImage && !root.profileImageReady
                 ? "" : NotificationService.avatarSource(

@@ -20,7 +20,7 @@ Item {
         const heading = settingsColumn.children.find(child => child.objectName === section);
         if (!heading)
             return;
-        flickable.contentY = Math.max(0, Math.min(heading.y,
+        flickable.contentY = Math.max(0, Math.min(heading.y - flickable.fadeLength,
             settingsColumn.implicitHeight - flickable.height));
         highlightedSection = section;
         sectionHighlight.restart();
@@ -163,39 +163,11 @@ Item {
         }
     }
 
-    component SectionTitle: RowLayout {
-        required property string icon
-        required property string title
-
-        Layout.fillWidth: true
-        Layout.topMargin: Appearance.px(4)
-        spacing: Appearance.spacingSmall
-
-        AppText {
-            text: parent.icon
-            color: SettingsPalette.primary
-            font {
-                family: Appearance.iconFontFamily
-                weight: Font.Normal
-                pixelSize: Appearance.px(17)
-            }
-        }
-
-        PanelText {
-            text: parent.title
-            color: parent.objectName.length && parent.objectName === root.highlightedSection
-                ? SettingsPalette.primary : SettingsPalette.layer0Text
-            font {
-                pixelSize: Appearance.fontSize + Appearance.px(1)
-                weight: Font.DemiBold
-            }
-        }
-
+    component SectionTitle: SettingsSection {
+        highlighted: objectName.length > 0 && objectName === root.highlightedSection
     }
 
-    component SettingCard: SurfaceCard {
-
-        useBarPalette: SettingsPalette.glassMode
+    component SettingCard: SettingsCard {
         onBackgroundClicked: root.forceActiveFocus()
     }
 
@@ -434,15 +406,15 @@ Item {
         signal toggled
 
         Layout.fillWidth: true
-        implicitHeight: Appearance.px(68)
-        radius: Appearance.smallRadius
+        implicitHeight: Appearance.px(62)
+        radius: Appearance.panelRadius
         color: selected
             ? SettingsPalette.primaryContainer
             : metricChoiceArea.containsMouse
                 ? SettingsPalette.layer1Active : SettingsPalette.layer1
         border.width: 1
         border.color: selected
-            ? SettingsPalette.primary : SettingsPalette.outline
+            ? Appearance.withAlpha(SettingsPalette.primary, 0.32) : SettingsPalette.cardEdge
         scale: metricChoiceArea.pressed ? 0.98 : 1
 
         RowLayout {
@@ -451,11 +423,11 @@ Item {
                 leftMargin: Appearance.px(12)
                 rightMargin: Appearance.px(12)
             }
-            spacing: Appearance.spacingMedium
+            spacing: Appearance.spacingSmall
 
             Rectangle {
-                implicitWidth: Appearance.px(38)
-                implicitHeight: Appearance.px(38)
+                implicitWidth: Appearance.px(36)
+                implicitHeight: implicitWidth
                 radius: Appearance.fullRadius
                 color: metricChoice.selected
                     ? SettingsPalette.primary
@@ -465,7 +437,7 @@ Item {
                     anchors.centerIn: parent
                     text: metricChoice.icon
                     color: metricChoice.selected
-                        ? SettingsPalette.onPrimary
+                        ? SettingsPalette.primaryText
                         : SettingsPalette.primary
                     font {
                         family: Appearance.iconFontFamily
@@ -481,6 +453,8 @@ Item {
 
                 PanelText {
                     Layout.fillWidth: true
+                    fontSizeMode: Text.HorizontalFit
+                    minimumPixelSize: Appearance.smallFontSize
                     text: metricChoice.label
                     color: metricChoice.selected
                         ? SettingsPalette.primaryContainerText
@@ -554,6 +528,7 @@ Item {
             Layout.preferredWidth: Appearance.px(
                 I18n.language === "en_US" ? 150 : 118)
             text: row.label
+            wrapMode: Text.Wrap
             color: SettingsPalette.layer1Text
         }
 
@@ -565,19 +540,8 @@ Item {
             onMoved: row.moved(value)
         }
 
-        Rectangle {
-            Layout.preferredWidth: Appearance.px(72)
-            implicitHeight: Appearance.compactControlHeight
-            radius: Appearance.fieldRadius
-            color: SettingsPalette.layer1
-
-            PanelText {
-                anchors.centerIn: parent
-                text: Number(row.currentValue).toFixed(row.decimals)
-                    + row.suffix
-                color: SettingsPalette.subtext
-                font.pixelSize: Appearance.smallFontSize
-            }
+        SettingsValue {
+            text: Number(row.currentValue).toFixed(row.decimals) + row.suffix
         }
     }
 
@@ -696,36 +660,13 @@ Item {
             onCloseClicked: root.closeRequested()
         }
 
-        Flickable {
+        SettingsScrollArea {
             id: flickable
-            property ScrollWheelHandler scrollWheel: ScrollWheelHandler { flickable: flickable; }
-            anchors {
-                top: pageHeader.bottom
-                left: parent.left
-                right: parent.right
-                bottom: parent.bottom
-                topMargin: Appearance.px(5)
-                leftMargin: Appearance.px(18)
-                rightMargin: Appearance.px(10)
-                bottomMargin: Appearance.px(14)
-            }
-            contentWidth: width
-            contentHeight: settingsColumn.implicitHeight
-            clip: true
-            boundsBehavior: Flickable.StopAtBounds
-
-            Controls.ScrollBar.vertical: Controls.ScrollBar {
-                policy: Controls.ScrollBar.AsNeeded
-            }
-
-            MouseArea {
-                anchors.fill: parent
-                onClicked: forceActiveFocus()
-            }
+            pageHeading: pageHeader
 
             ColumnLayout {
                 id: settingsColumn
-                width: flickable.width - Appearance.px(10)
+                width: parent.width
                 spacing: Appearance.spacingSmall
 
                 SectionTitle {
@@ -735,133 +676,54 @@ Item {
                 }
 
                 SettingCard {
+                    surfaceColor: Appearance.mix(SettingsPalette.card, SettingsPalette.primaryContainer, 0.32)
+
                     RowLayout {
                         Layout.fillWidth: true
-                        spacing: Appearance.px(14)
+                        spacing: Appearance.spacingMedium
 
                         UserAvatar {
-
                             useBarPalette: SettingsPalette.glassMode
-                            implicitSize: Appearance.px(70)
+                            implicitSize: Appearance.px(60)
                         }
 
                         ColumnLayout {
                             Layout.fillWidth: true
-                            spacing: Appearance.px(3)
+                            spacing: Appearance.px(2)
 
                             PanelText {
                                 Layout.fillWidth: true
                                 text: UserService.displayName
                                 color: SettingsPalette.layer0Text
                                 elide: Text.ElideRight
-                                font {
-                                    pixelSize: Appearance.largeFontSize
-                                    weight: Font.DemiBold
-                                }
+                                font.pixelSize: Appearance.largeFontSize
+                                font.weight: Font.DemiBold
                             }
 
                             PanelText {
                                 Layout.fillWidth: true
-                                text: UserService.loginName
-                                    ? "@" + UserService.loginName
-                                    : I18n.tr("user")
-                                color: SettingsPalette.subtext
+                                text: UserService.loginName ? "@" + UserService.loginName : I18n.tr("user")
                                 elide: Text.ElideRight
                                 font.pixelSize: Appearance.smallFontSize
                             }
                         }
-                    }
 
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: Appearance.spacingSmall
-
-                        Rectangle {
-                            implicitWidth: chooseAvatarRow.implicitWidth
-                                + Appearance.px(20)
-                            implicitHeight: Appearance.controlHeight
-                            radius: Appearance.fieldRadius
-                            color: chooseAvatarArea.containsMouse
-                                ? SettingsPalette.layer1Active
-                                : SettingsPalette.layer1
-
-                            RowLayout {
-                                id: chooseAvatarRow
-                                anchors.centerIn: parent
-                                spacing: Appearance.spacingSmall
-
-                                AppText {
-                                    text: "󰈔"
-                                    color: SettingsPalette.primary
-                                    font {
-                                        family:
-                                            Appearance.iconFontFamily
-                                        weight: Font.Normal
-                                        pixelSize: Appearance.px(15)
-                                    }
-                                }
-
-                                PanelText {
-                                    text: I18n.tr("chooseAvatar")
-                                    font.pixelSize:
-                                        Appearance.smallFontSize
-                                }
-                            }
-
-                            MouseArea {
-                                id: chooseAvatarArea
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: avatarFileDialog.open()
-                            }
+                        ActionButton {
+                            useBarPalette: SettingsPalette.glassMode
+                            radius: height / 2
+                            primary: true
+                            icon: "󰈔"
+                            label: I18n.tr("chooseAvatar")
+                            onClicked: avatarFileDialog.open()
                         }
 
-                        Rectangle {
-                            implicitWidth: systemProfileRow.implicitWidth
-                                + Appearance.px(20)
-                            implicitHeight: Appearance.controlHeight
-                            radius: Appearance.fieldRadius
-                            color: systemProfileArea.containsMouse
-                                ? SettingsPalette.layer1Active
-                                : SettingsPalette.layer1
-
-                            RowLayout {
-                                id: systemProfileRow
-                                anchors.centerIn: parent
-                                spacing: Appearance.spacingSmall
-
-                                AppText {
-                                    text: "󰑐"
-                                    color: SettingsPalette.primary
-                                    font {
-                                        family:
-                                            Appearance.iconFontFamily
-                                        weight: Font.Normal
-                                        pixelSize: Appearance.px(15)
-                                    }
-                                }
-
-                                PanelText {
-                                    text:
-                                        I18n.tr("restoreSystemProfile")
-                                    font.pixelSize:
-                                        Appearance.smallFontSize
-                                }
-                            }
-
-                            MouseArea {
-                                id: systemProfileArea
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    ShellSettings.userAvatarPath = "";
-                                }
-                            }
+                        ActionButton {
+                            useBarPalette: SettingsPalette.glassMode
+                            radius: height / 2
+                            icon: "󰑐"
+                            label: I18n.tr("restoreSystemProfile")
+                            onClicked: ShellSettings.userAvatarPath = ""
                         }
-
-                        Item { Layout.fillWidth: true }
                     }
                 }
 
@@ -875,23 +737,9 @@ Item {
                         Layout.fillWidth: true
                         spacing: Appearance.spacingMedium
 
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            spacing: Appearance.px(1)
-
-                            PanelText {
-                                Layout.fillWidth: true
-                                text: I18n.tr("lockOnStartup")
-                                color: SettingsPalette.layer0Text
-                            }
-
-                            PanelText {
-                                Layout.fillWidth: true
-                                text: I18n.tr("lockOnStartupHint")
-                                color: SettingsPalette.subtext
-                                wrapMode: Text.WordWrap
-                                font.pixelSize: Appearance.smallFontSize
-                            }
+                        SettingsDescription {
+                            title: I18n.tr("lockOnStartup")
+                            hint: I18n.tr("lockOnStartupHint")
                         }
 
                         SettingSwitch {
@@ -1054,6 +902,8 @@ Item {
                         }
 
                         Rectangle {
+                            // Align with the field above the location status line.
+                            Layout.alignment: Qt.AlignTop
                             implicitWidth: weatherSearchRow.implicitWidth
                                 + Appearance.px(20)
                             implicitHeight: Appearance.controlHeight
@@ -1080,8 +930,7 @@ Item {
                                             !== "searching"
                                         text: "󰍉"
                                         rotation: 0
-                                        color: Appearance
-                                            .primaryContainerText
+                                        color: SettingsPalette.primaryContainerText
                                         font {
                                             family: Appearance
                                                 .iconFontFamily
@@ -1098,8 +947,7 @@ Item {
                                                 .locationSearchStatus
                                             === "searching"
                                         text: "󰔟"
-                                        color: Appearance
-                                            .primaryContainerText
+                                        color: SettingsPalette.primaryContainerText
                                         font {
                                             family: Appearance
                                                 .iconFontFamily
@@ -1386,48 +1234,13 @@ Item {
                             color: SettingsPalette.layer0Text
                         }
 
-                        Repeater {
-                            model: [
-                                { label: "简体中文", language: "zh_CN" },
-                                { label: "English", language: "en_US" }
+                        SettingsChoices {
+                            options: [
+                                { value: "zh_CN", label: "简体中文" },
+                                { value: "en_US", label: "English" }
                             ]
-
-                            delegate: Rectangle {
-                                required property var modelData
-                                implicitWidth: Appearance.px(94)
-                                implicitHeight: Appearance.compactControlHeight
-                                radius: Appearance.fieldRadius
-                                color: ShellSettings.language
-                                        === modelData.language
-                                    ? SettingsPalette.primaryContainer
-                                    : languageArea.containsMouse
-                                        ? SettingsPalette.layer1Active
-                                        : SettingsPalette.layer1
-                                border.width: ShellSettings.language
-                                        === modelData.language ? 1 : 0
-                                border.color: SettingsPalette.primary
-
-                                PanelText {
-                                    anchors.centerIn: parent
-                                    text: modelData.label
-                                    color: ShellSettings.language
-                                            === modelData.language
-                                        ? SettingsPalette.primaryContainerText
-                                        : SettingsPalette.layer1Text
-                                    font.pixelSize: Appearance.smallFontSize
-                                }
-
-                                MouseArea {
-                                    id: languageArea
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: {
-                                        ShellSettings.language =
-                                            parent.modelData.language;
-                                    }
-                                }
-                            }
+                            currentValue: ShellSettings.language
+                            onChosen: value => ShellSettings.language = value
                         }
                     }
                 }
@@ -1449,18 +1262,13 @@ Item {
                             color: SettingsPalette.layer0Text
                         }
 
-                        Repeater {
-                            model: SpotlightSearch.engines
-
-                            ActionButton {
-                                required property var modelData
-                                compact: true
-                                useBarPalette: SettingsPalette.glassMode
-                                icon: ""
-                                label: modelData.labelKey ? I18n.tr(modelData.labelKey) : modelData.label
-                                selected: ShellSettings.spotlightSearchEngine === modelData.id
-                                onClicked: ShellSettings.spotlightSearchEngine = modelData.id
-                            }
+                        SettingsChoices {
+                            options: SpotlightSearch.engines.map(engine => ({
+                                value: engine.id,
+                                label: engine.labelKey ? I18n.tr(engine.labelKey) : engine.label
+                            }))
+                            currentValue: ShellSettings.spotlightSearchEngine
+                            onChosen: value => ShellSettings.spotlightSearchEngine = value
                         }
                     }
                 }
@@ -1482,45 +1290,7 @@ Item {
                             color: SettingsPalette.layer0Text
                         }
 
-                        Repeater {
-                            model: [
-                                { label: "󰖔  " + I18n.tr("light"),
-                                    mode: "light" },
-                                { label: "󰖙  " + I18n.tr("dark"),
-                                    mode: "dark" }
-                            ]
-
-                            delegate: Rectangle {
-                                required property var modelData
-                                implicitWidth: Appearance.px(88)
-                                implicitHeight: Appearance.compactControlHeight
-                                radius: Appearance.fieldRadius
-                                color: Theme.mode === modelData.mode
-                                    ? SettingsPalette.primaryContainer
-                                    : modeArea.containsMouse
-                                        ? SettingsPalette.layer1Active
-                                        : SettingsPalette.layer1
-                                border.width: Theme.mode === modelData.mode ? 1 : 0
-                                border.color: SettingsPalette.primary
-
-                                PanelText {
-                                    anchors.centerIn: parent
-                                    text: modelData.label
-                                    color: Theme.mode === modelData.mode
-                                        ? SettingsPalette.primaryContainerText
-                                        : SettingsPalette.layer1Text
-                                    font.pixelSize: Appearance.smallFontSize
-                                }
-
-                                MouseArea {
-                                    id: modeArea
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: Theme.setMode(parent.modelData.mode)
-                                }
-                            }
-                        }
+                        SettingsModePicker {}
                     }
 
                     RowLayout {
@@ -1529,47 +1299,22 @@ Item {
                             text: I18n.tr("barPosition")
                             Layout.fillWidth: true
                         }
-                        RowLayout {
-                            spacing: Appearance.px(2)
-
-                            Repeater {
-                                id: barPositions
-
-                                model: ["top", "bottom", "left", "right"]
-                                delegate: ChoiceChip {
-                                    required property string modelData
-                                    required property int index
-                                    useBarPalette: SettingsPalette.glassMode
-                                    Layout.minimumWidth: Appearance.px(56)
-                                    Layout.preferredWidth: Appearance.px(76)
-                                    Layout.fillWidth: false
-                                    segmentIndex: index
-                                    segmentCount: barPositions.count
-                                    label: I18n.tr("bar" + modelData.charAt(0).toUpperCase() + modelData.slice(1))
-                                    selected: ShellSettings.barPosition === modelData
-                                    onChosen: ShellSettings.barPosition = modelData
-                                }
-                            }
+                        SettingsChoices {
+                            options: ["top", "bottom", "left", "right"].map(side => ({
+                                value: side,
+                                label: I18n.tr("bar" + side.charAt(0).toUpperCase() + side.slice(1))
+                            }))
+                            currentValue: ShellSettings.barPosition
+                            onChosen: value => ShellSettings.barPosition = value
                         }
                     }
  
                     RowLayout {
                         Layout.fillWidth: true
 
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            spacing: Appearance.px(1)
-
-                            PanelText {
-                                text: I18n.tr("barFrostedGlass")
-                                color: SettingsPalette.layer0Text
-                            }
-
-                            PanelText {
-                                text: I18n.tr("barFrostedGlassHint")
-                                color: SettingsPalette.subtext
-                                font.pixelSize: Appearance.smallFontSize
-                            }
+                        SettingsDescription {
+                            title: I18n.tr("barFrostedGlass")
+                            hint: I18n.tr("barFrostedGlassHint")
                         }
 
                         SettingSwitch {
@@ -1583,22 +1328,10 @@ Item {
 
                     RowLayout {
                         Layout.fillWidth: true
-                        opacity: ShellSettings.barFrostedGlass ? 1 : 0.42
 
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            spacing: Appearance.px(1)
-
-                            PanelText {
-                                text: I18n.tr("monochromeAppIcons")
-                                color: SettingsPalette.layer0Text
-                            }
-
-                            PanelText {
-                                text: I18n.tr("monochromeAppIconsHint")
-                                color: SettingsPalette.subtext
-                                font.pixelSize: Appearance.smallFontSize
-                            }
+                        SettingsDescription {
+                            title: I18n.tr("monochromeAppIcons")
+                            hint: I18n.tr("monochromeAppIconsHint")
                         }
 
                         SettingSwitch {
@@ -1614,20 +1347,9 @@ Item {
                     RowLayout {
                         Layout.fillWidth: true
 
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            spacing: Appearance.px(1)
-
-                            PanelText {
-                                text: I18n.tr("screenCornersEnabled")
-                                color: SettingsPalette.layer0Text
-                            }
-
-                            PanelText {
-                                text: I18n.tr("screenCornersEnabledHint")
-                                color: SettingsPalette.subtext
-                                font.pixelSize: Appearance.smallFontSize
-                            }
+                        SettingsDescription {
+                            title: I18n.tr("screenCornersEnabled")
+                            hint: I18n.tr("screenCornersEnabledHint")
                         }
 
                         SettingSwitch {
@@ -1641,29 +1363,34 @@ Item {
 
                     RowLayout {
                         Layout.fillWidth: true
+
+                        SettingsDescription {
+                            title: I18n.tr("barCornersEnabled")
+                            hint: I18n.tr("barCornersEnabledHint")
+                        }
+
+                        SettingSwitch {
+                            useBarPalette: SettingsPalette.glassMode
+                            checked: ShellSettings.barCornersEnabled
+                            onToggled: checked =>
+                                ShellSettings.barCornersEnabled = checked
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
                         spacing: Appearance.spacingMedium
-                        opacity: ShellSettings.screenCornersEnabled ? 1 : 0.42
 
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            spacing: Appearance.px(1)
-
-                            PanelText {
-                                text: I18n.tr("screenCornerColor")
-                                color: SettingsPalette.layer0Text
-                            }
-
-                            PanelText {
-                                text: I18n.tr("screenCornerColorHint")
-                                color: SettingsPalette.subtext
-                                font.pixelSize: Appearance.smallFontSize
-                            }
+                        SettingsDescription {
+                            title: I18n.tr("screenCornerColor")
+                            hint: I18n.tr("screenCornerColorHint")
                         }
 
                         Rectangle {
                             id: screenCornerColorButton
 
                             enabled: ShellSettings.screenCornersEnabled
+                            opacity: enabled ? 1 : 0.62
                             implicitWidth: Appearance.px(138)
                             implicitHeight: Appearance.controlHeight
                             radius: Appearance.controlRadius
@@ -1737,19 +1464,9 @@ Item {
                     RowLayout {
                         Layout.fillWidth: true
 
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            spacing: Appearance.px(1)
-
-                            PanelText {
-                                text: I18n.tr("showActiveWindowIcon")
-                                color: SettingsPalette.layer0Text
-                            }
-                            PanelText {
-                                text: I18n.tr("activeWindowHint")
-                                color: SettingsPalette.subtext
-                                font.pixelSize: Appearance.smallFontSize
-                            }
+                        SettingsDescription {
+                            title: I18n.tr("showActiveWindowIcon")
+                            hint: I18n.tr("activeWindowHint")
                         }
 
                         SettingSwitch {
@@ -1766,20 +1483,9 @@ Item {
                         Layout.fillWidth: true
                         spacing: Appearance.spacingSmall
 
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            spacing: Appearance.px(1)
-
-                            PanelText {
-                                text: I18n.tr("workspaceIndicatorStyle")
-                                color: SettingsPalette.layer0Text
-                            }
-
-                            PanelText {
-                                text: I18n.tr("workspaceIndicatorStyleHint")
-                                color: SettingsPalette.subtext
-                                font.pixelSize: Appearance.smallFontSize
-                            }
+                        SettingsDescription {
+                            title: I18n.tr("workspaceIndicatorStyle")
+                            hint: I18n.tr("workspaceIndicatorStyleHint")
                         }
 
                         RowLayout {
@@ -1814,19 +1520,9 @@ Item {
                     RowLayout {
                         Layout.fillWidth: true
 
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            spacing: Appearance.px(1)
-
-                            PanelText {
-                                text: I18n.tr("showEmptyWorkspaces")
-                                color: SettingsPalette.layer0Text
-                            }
-                            PanelText {
-                                text: I18n.tr("activeWorkspaceHint")
-                                color: SettingsPalette.subtext
-                                font.pixelSize: Appearance.smallFontSize
-                            }
+                        SettingsDescription {
+                            title: I18n.tr("showEmptyWorkspaces")
+                            hint: I18n.tr("activeWorkspaceHint")
                         }
 
                         SettingSwitch {
@@ -1968,6 +1664,7 @@ Item {
                         PanelText {
                             Layout.preferredWidth: Appearance.px(
                                 I18n.language === "en_US" ? 150 : 118)
+                            wrapMode: Text.Wrap
                             text: I18n.tr("font")
                         }
 
@@ -1987,6 +1684,7 @@ Item {
                         PanelText {
                             Layout.preferredWidth: Appearance.px(
                                 I18n.language === "en_US" ? 150 : 118)
+                            wrapMode: Text.Wrap
                             text: I18n.tr("monospaceFont")
                         }
 
@@ -2006,6 +1704,7 @@ Item {
                         PanelText {
                             Layout.preferredWidth: Appearance.px(
                                 I18n.language === "en_US" ? 150 : 118)
+                            wrapMode: Text.Wrap
                             text: I18n.tr("fontWeight")
                         }
 
@@ -2066,11 +1765,8 @@ Item {
                         radius: Appearance.controlRadius
                         enabled: root.barAppearanceValid
                             && root.barAppearanceDirty
-                        opacity: enabled ? 1 : 0.45
-                        color: confirmBarAppearanceArea.containsMouse
-                                && enabled
-                            ? SettingsPalette.primary
-                            : SettingsPalette.primaryContainer
+                        opacity: enabled ? 1 : 0.70
+                        color: enabled ? SettingsPalette.primary : SettingsPalette.layer1Active
 
                         RowLayout {
                             id: confirmBarAppearanceRow
@@ -2079,7 +1775,8 @@ Item {
 
                             AppText {
                                 text: "󰄬"
-                                color: SettingsPalette.primaryContainerText
+                                color: confirmBarAppearanceButton.enabled
+                                    ? SettingsPalette.primaryText : SettingsPalette.layer1Text
                                 font {
                                     family: Appearance.iconFontFamily
                                     weight: Font.Normal
@@ -2089,7 +1786,8 @@ Item {
 
                             PanelText {
                                 text: I18n.tr("confirm")
-                                color: SettingsPalette.primaryContainerText
+                                color: confirmBarAppearanceButton.enabled
+                                    ? SettingsPalette.primaryText : SettingsPalette.layer1Text
                                 font.pixelSize: Appearance.smallFontSize
                             }
                         }
@@ -2116,19 +1814,9 @@ Item {
                     RowLayout {
                         Layout.fillWidth: true
 
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            spacing: Appearance.px(1)
-
-                            PanelText {
-                                text: I18n.tr("barPopupShadow")
-                                color: SettingsPalette.layer0Text
-                            }
-                            PanelText {
-                                text: I18n.tr("shadowHint")
-                                color: SettingsPalette.subtext
-                                font.pixelSize: Appearance.smallFontSize
-                            }
+                        SettingsDescription {
+                            title: I18n.tr("barPopupShadow")
+                            hint: I18n.tr("shadowHint")
                         }
 
                         SettingSwitch {
@@ -2143,7 +1831,7 @@ Item {
 
                     SliderRow {
                         enabled: ShellSettings.shadowEnabled
-                        opacity: enabled ? 1 : 0.45
+                        opacity: enabled ? 1 : 0.70
                         label: I18n.tr("blurRadius")
                         currentValue: ShellSettings.shadowBlurRadius
                         from: 0
@@ -2158,7 +1846,7 @@ Item {
 
                     SliderRow {
                         enabled: ShellSettings.shadowEnabled
-                        opacity: enabled ? 1 : 0.45
+                        opacity: enabled ? 1 : 0.70
                         label: I18n.tr("opacity")
                         currentValue: ShellSettings.shadowOpacity
                         from: 0
@@ -2170,7 +1858,7 @@ Item {
 
                     SliderRow {
                         enabled: ShellSettings.shadowEnabled
-                        opacity: enabled ? 1 : 0.45
+                        opacity: enabled ? 1 : 0.70
                         label: I18n.tr("verticalOffset")
                         currentValue: ShellSettings.shadowOffsetY
                         from: -12
@@ -2234,6 +1922,7 @@ Item {
                         spacing: Appearance.spacingMedium
 
                         ColumnLayout {
+                            id: alignmentLabel
                             readonly property int targetWidth: Appearance.px(
                                 I18n.language === "en_US" ? 260 : 230)
 
@@ -2258,32 +1947,40 @@ Item {
                             }
                         }
 
-                        RowLayout {
+                        SettingsChoices {
                             Layout.fillWidth: true
-                            spacing: Appearance.spacingSmall
+                            options: [
+                                { value: "group", label: I18n.tr("centerWholeGroup") },
+                                { value: "clock", label: I18n.tr("centerOnClock") }
+                            ]
+                            currentValue: ShellSettings.barCenterAlignment
+                            onChosen: value => ShellSettings.barCenterAlignment = value
+                        }
+                    }
 
-                            Repeater {
-                                model: ["group", "clock"]
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: Appearance.spacingMedium
 
-                                delegate: ChoiceChip {
+                        PanelText {
+                            Layout.preferredWidth: alignmentLabel.targetWidth
+                            Layout.minimumWidth: Appearance.px(180)
+                            Layout.maximumWidth: alignmentLabel.targetWidth
+                            text: I18n.tr("hourCycle")
+                            color: SettingsPalette.layer0Text
+                        }
 
-                                    useBarPalette: SettingsPalette.glassMode
-                                    required property string modelData
-
-                                    // Keep translation lookup in the delegate
-                                    // binding so live language changes always
-                                    // update both choices.
-                                    label: modelData === "group"
-                                        ? I18n.tr("centerWholeGroup")
-                                        : I18n.tr("centerOnClock")
-                                    selected:
-                                        ShellSettings.barCenterAlignment
-                                            === modelData
-                                    onChosen: {
-                                        ShellSettings.barCenterAlignment =
-                                            modelData;
-                                    }
-                                }
+                        SettingsChoices {
+                            Layout.fillWidth: true
+                            options: [
+                                { value: "12", label: I18n.tr("twelveHour") },
+                                { value: "24", label: I18n.tr("twentyFourHour") }
+                            ]
+                            currentValue: ShellSettings.use12HourClock ? "12" : "24"
+                            onChosen: value => {
+                                // Commit any pending custom format before switching.
+                                root.forceActiveFocus();
+                                ShellSettings.setClockCycle(value === "12");
                             }
                         }
                     }

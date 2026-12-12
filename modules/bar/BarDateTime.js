@@ -7,7 +7,7 @@ function fieldFormats(format, date) {
     const fields = [];
     let prefix = "";
     const tokens = date ? /^(yyyy|yy|MMMM|MMM|MM|M|dddd|ddd|dd|d)/
-        : /^(HH|H|hh|h|mm|m|ss|s|zzz|z|AP|ap|A|a|tttt|ttt|tt|t)/;
+        : /^(HH|H|hh|h|mm|m|ss|s|zzz|z|[Aa][Pp]?|tttt|ttt|tt|t)/;
     for (let index = 0; index < text.length;) {
         if (text[index] === "'") {
             const start = index++;

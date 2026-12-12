@@ -23,21 +23,21 @@ Rectangle {
 
     Layout.fillWidth: true
     implicitHeight: Appearance.controlHeight
-    radius: Appearance.fieldRadius
+    radius: height / 2
     topLeftRadius: segmented ? startRadius : radius
     bottomLeftRadius: segmented ? startRadius : radius
     topRightRadius: segmented ? endRadius : radius
     bottomRightRadius: segmented ? endRadius : radius
     color: selected
-        ? palette.primaryContainer
+        ? controlPalette.primary
         : choiceMouse.containsMouse
-            ? palette.layer1Active : palette.layer1
-    border.width: segmented ? 0 : 1
-    border.color: selected ? palette.primary : palette.outline
+            ? controlPalette.layer1Active : controlPalette.layer1
+    border.width: segmented || selected ? 0 : 1
+    border.color: SettingsPalette.cardEdge
     scale: choiceMouse.pressed ? 0.97 : 1
 
     BarPalette {
-        id: palette
+        id: controlPalette
         enabled: root.useBarPalette
     }
 
@@ -49,7 +49,7 @@ Rectangle {
         }
         text: root.label
         color: root.selected
-            ? palette.primaryContainerText : palette.layer1Text
+            ? SettingsPalette.primaryText : controlPalette.layer1Text
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
         elide: Text.ElideRight

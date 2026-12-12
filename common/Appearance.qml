@@ -17,9 +17,9 @@ Singleton {
     readonly property real monochromeAppIconOpacity: 0.75
     readonly property color barSurfaceBaseColor:
         ShellSettings.barFrostedGlass
-            ? barGlassBaseColor : barBgColor
+            ? "#0a0a0a" : barBgColor
     property color barSurfaceColor: ShellSettings.barFrostedGlass
-        ? withAlpha(barGlassBaseColor, barGlassTintOpacity)
+        ? withAlpha(barSurfaceBaseColor, barGlassTintOpacity)
         : Theme.palette.m3background
     property color layer0: Theme.palette.m3background
     property color layer0Border: mix(Theme.palette.m3outlineVariant,
@@ -81,6 +81,9 @@ Singleton {
         ShellSettings.barFrostedGlass ? "#f5ffffff" : secondaryContainerText
     readonly property color barTertiary: ShellSettings.barFrostedGlass
         ? "#d9ffffff" : tertiary
+    // Status warnings on the strip stay neutral. Panels keep their error palette.
+    readonly property color barWarning: ShellSettings.barFrostedGlass
+        ? "#ffffff" : barError
     readonly property color barError: ShellSettings.barFrostedGlass
         ? "#ffff6b6b" : Theme.palette.m3error
     readonly property color barErrorContainer: ShellSettings.barFrostedGlass
@@ -161,7 +164,10 @@ Singleton {
     readonly property var exitCurve: [0.3, 0, 0.8, 0.15, 1, 1]
 
     Behavior on barBgColor { ColorAnimation { duration: root.spatialDuration } }
-    Behavior on barSurfaceColor { ColorAnimation { duration: root.spatialDuration } }
+    Behavior on barSurfaceColor {
+        enabled: !ShellSettings.barFrostedGlass
+        ColorAnimation { duration: root.spatialDuration }
+    }
     Behavior on layer0 { ColorAnimation { duration: root.spatialDuration } }
     Behavior on layer0Border { ColorAnimation { duration: root.spatialDuration } }
     Behavior on layer1 { ColorAnimation { duration: root.spatialDuration } }

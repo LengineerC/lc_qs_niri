@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.common
 import qs.common.widgets
+import "../../common/ClockFormat.js" as ClockFormat
 
 Item {
     id: root
@@ -267,11 +268,11 @@ Item {
 
         PopupHeader {
             useBarPalette: true
+            showDivider: false
             icon: "󰃭"
             title: I18n.tr("calendar")
             subtitle: I18n.locale.toString(
                 root.currentDate, "dddd, MMMM dd")
-            dividerSpacing: Appearance.px(8)
             onCloseClicked: root.closeRequested()
         }
 
@@ -286,8 +287,9 @@ Item {
                 spacing: Appearance.px(3)
 
                 PanelText {
-                    text: I18n.locale.toString(
-                        root.currentDate, "HH")
+                    text: ShellSettings.use12HourClock
+                        ? ClockFormat.twelveHour(root.currentDate, true)
+                        : I18n.locale.toString(root.currentDate, "HH")
                     color: Appearance.barLayer0Text
                     font {
                         pixelSize: Appearance.px(34)
@@ -331,6 +333,15 @@ Item {
                         pixelSize: Appearance.px(34)
                         weight: Font.Bold
                     }
+                }
+
+                AppText {
+                    visible: ShellSettings.use12HourClock
+                    Layout.leftMargin: Appearance.spacingTiny
+                    text: Qt.formatTime(root.currentDate, "AP")
+                    color: Appearance.barPrimary
+                    font.pixelSize: Appearance.px(18)
+                    font.weight: Font.Bold
                 }
             }
         }

@@ -25,8 +25,8 @@ MouseArea {
     signal activated
 
     implicitWidth: vertical ? Appearance.barHeight : Math.min(
-        mediaRow.implicitWidth + 2 * Appearance.px(9),
-        Appearance.px(compact ? 270 : 350))
+        Math.ceil(mediaRow.implicitWidth) + 2 * Appearance.px(9),
+        Appearance.px(compact ? 270 : 328))
     implicitHeight: vertical ? Appearance.px(44) + verticalTextLimit * Appearance.px(16) : Appearance.barHeight
     hoverEnabled: true
     cursorShape: Qt.PointingHandCursor

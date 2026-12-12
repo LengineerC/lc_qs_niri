@@ -5,6 +5,7 @@ import QtQuick.Layouts
 import qs.common
 import qs.common.widgets
 import qs.services
+import "../../common/ClockFormat.js" as ClockFormat
 
 Item {
     id: root
@@ -16,7 +17,8 @@ Item {
         && height >= Appearance.px(480)
     readonly property int cardSpacing: Appearance.px(12)
     readonly property int clockSize: Math.max(Appearance.px(28),
-        Math.min(Appearance.px(96), Math.floor(height * 0.16)))
+        Math.floor(Math.min(Appearance.px(96), height * 0.16,
+            (showCards ? width * 0.35 : width) / (ShellSettings.use12HourClock ? 3.7 : 3))))
 
     function forceAuthFocus() {
         passwordInput.forceActiveFocus();
@@ -72,8 +74,9 @@ Item {
                 spacing: Appearance.px(5)
 
                 AppText {
-                    text: I18n.locale.toString(
-                        root.now, "HH")
+                    text: ShellSettings.use12HourClock
+                        ? ClockFormat.twelveHour(root.now, true)
+                        : I18n.locale.toString(root.now, "HH")
                     color: Appearance.barLayer0Text
                     font {
                         family: Appearance.fontFamily
@@ -101,6 +104,15 @@ Item {
                         pixelSize: root.clockSize
                         weight: Font.Bold
                     }
+                }
+
+                AppText {
+                    visible: ShellSettings.use12HourClock
+                    Layout.leftMargin: Appearance.spacingTiny
+                    text: Qt.formatTime(root.now, "AP")
+                    color: Appearance.barPrimary
+                    font.pixelSize: Math.round(root.clockSize * 0.42)
+                    font.weight: Font.Bold
                 }
             }
 

@@ -11,15 +11,21 @@ QtObject {
     readonly property color window: glassMode
         ? Appearance.withAlpha(Appearance.barGlassBaseColor, 0.62)
         : Appearance.layer0
-    readonly property color windowSheen: glassMode
-        ? Appearance.withAlpha("#ffffff", 0.055) : "transparent"
+    readonly property color windowSheen: Appearance.withAlpha(primary, glassMode ? 0.055 : 0.045)
+    readonly property color page: glassMode
+        ? Appearance.withAlpha(Appearance.barGlassBaseColor, 0.35) : layer1
+    readonly property color card: glassMode ? layer1
+        : Theme.darkMode ? layer3 : Theme.palette.m3surfaceContainerLowest
+    readonly property color cardEdge: Appearance.withAlpha(outline, glassMode ? 0.10 : 0.20)
+    readonly property color accentWash: Appearance.withAlpha(primary, glassMode ? 0.12 : 0.09)
 
     readonly property color layer0Text: glassMode
         ? Appearance.barLayer0Text : Appearance.layer0Text
     readonly property color layer1Text: glassMode
         ? Appearance.barLayer1Text : Appearance.layer1Text
     readonly property color subtext: glassMode
-        ? Appearance.barSubtext : Appearance.subtext
+        ? Appearance.withAlpha(Appearance.barLayer0Text, 0.82)
+        : Appearance.mix(Appearance.layer1Text, Appearance.subtext, 0.36)
     readonly property color outline: glassMode
         ? Appearance.barOutline : Appearance.outline
     readonly property color layer0Border: glassMode
@@ -38,7 +44,7 @@ QtObject {
         ? Appearance.barLayer3 : Appearance.layer3
     readonly property color primary: glassMode
         ? Appearance.barPrimary : Appearance.primary
-    readonly property color onPrimary: glassMode
+    readonly property color primaryText: glassMode
         ? Appearance.barOnPrimary : Theme.palette.m3onPrimary
     readonly property color primaryContainer: glassMode
         ? Appearance.barPrimaryContainer : Appearance.primaryContainer
@@ -54,7 +60,7 @@ QtObject {
         ? Appearance.barError : Theme.palette.m3error
     readonly property color errorContainer: glassMode
         ? Appearance.barErrorContainer : Theme.palette.m3errorContainer
-    readonly property color onErrorContainer: glassMode
+    readonly property color errorContainerText: glassMode
         ? Appearance.barOnErrorContainer : Theme.palette.m3onErrorContainer
     readonly property color scrim: glassMode
         ? Appearance.barScrim : Theme.palette.m3scrim

@@ -1,6 +1,5 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Controls
 import QtQuick.Layouts
 import qs.common
 import qs.common.widgets
@@ -20,16 +19,10 @@ Item {
         title: "Orbit"
         onCloseClicked: root.closeRequested()
     }
-    ScrollView {
+    SettingsScrollArea {
         id: orbitScroll
-        property ScrollWheelHandler scrollWheel: ScrollWheelHandler { flickable: orbitScroll.contentItem; allowNonInteractive: true; }
-        anchors.top: header.bottom
-        anchors.bottom: parent.bottom
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.margins: Appearance.pagePadding
-        contentWidth: availableWidth
-        clip: true
+        pageHeading: header
+
         ColumnLayout {
             width: parent.width
             spacing: Appearance.spacingMedium

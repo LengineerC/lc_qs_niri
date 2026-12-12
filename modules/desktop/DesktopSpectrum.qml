@@ -12,9 +12,11 @@ Item {
     property url coverSource: ""
     property url previousCoverSource: ""
 
-    readonly property color primary: Theme.palette.m3primary
-    readonly property color secondary: Theme.palette.m3secondary
-    readonly property color tertiary: Theme.palette.m3tertiary
+    // Shared by the Canvas styles and the GPU waveform uniforms.
+    readonly property bool monochrome: ShellSettings.barFrostedGlass
+    readonly property color primary: monochrome ? "#ffffff" : Theme.palette.m3primary
+    readonly property color secondary: monochrome ? "#bcbcbc" : Theme.palette.m3secondary
+    readonly property color tertiary: monochrome ? "#808080" : Theme.palette.m3tertiary
     readonly property bool radialStyle: style === "circular" || style === "ring"
     readonly property int waveMode: ["line", "wave", "area", "waveSpectrum",
         "curve-outline", "curve-filled"].indexOf(style)
@@ -311,6 +313,7 @@ Item {
                 ctx.arc(x, y, cover, Math.PI, 2 * Math.PI);
                 ctx.closePath();
                 ctx.clip();
+                // Keep album artwork in its original colors, even with glass enabled.
                 if (root.coverSource.toString() !== "" && isImageLoaded(root.coverSource))
                     ctx.drawImage(root.coverSource, x - cover, y - cover, 2 * cover, 2 * cover);
                 else {

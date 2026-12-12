@@ -80,8 +80,8 @@ Item {
                 sourceSize.width: width
                 sourceSize.height: height
                 smooth: true
-                opacity: ShellSettings.monochromeAppIconsActive ? Appearance.monochromeAppIconOpacity : 1
-                layer.enabled: ShellSettings.monochromeAppIconsActive
+                opacity: ShellSettings.barFrostedGlass ? Appearance.monochromeAppIconOpacity : 1
+                layer.enabled: ShellSettings.barFrostedGlass
                 layer.effect: MultiEffect { saturation: -1; brightness: 0.12; contrast: 0.08 }
             }
 
@@ -89,7 +89,7 @@ Item {
                 visible: root.windowTextCapacity >= 2
                 anchors.horizontalCenter: parent.horizontalCenter
                 spacing: Appearance.px(2)
-                AppText {
+                BarLabel {
                     text: root.verticalText(root.activeWindow?.appId || I18n.tr("desktop"), root.windowTextCapacity)
                     color: Appearance.barSubtext
                     horizontalAlignment: Text.AlignHCenter
@@ -97,7 +97,7 @@ Item {
                     lineHeight: root.textLineHeight
                     font.pixelSize: Appearance.px(10)
                 }
-                AppText {
+                BarLabel {
                     text: root.verticalText(root.activeWindow?.title || I18n.tr("noFocusedWindow"), root.windowTextCapacity)
                     color: Appearance.barLayer0Text
                     horizontalAlignment: Text.AlignHCenter

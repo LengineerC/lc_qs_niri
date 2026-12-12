@@ -10,9 +10,9 @@ Rectangle {
 
     implicitHeight: Appearance.px(285)
     radius: Appearance.normalRadius
-    color: SettingsPalette.layer3
+    color: SettingsPalette.card
     border.width: 1
-    border.color: SettingsPalette.outline
+    border.color: SettingsPalette.cardEdge
 
     property var screens: []
     property bool dragging: false
@@ -114,6 +114,8 @@ Rectangle {
 
         AppText {
             text: I18n.tr("displayPosition")
+            font.pixelSize: Appearance.fontSize
+            font.weight: Font.DemiBold
             color: SettingsPalette.layer0Text
         }
         AppText {
@@ -123,8 +125,10 @@ Rectangle {
             font.pixelSize: Appearance.smallFontSize
             wrapMode: Text.WordWrap
         }
-        Item {
+        Rectangle {
             id: stage
+            color: SettingsPalette.layer1
+            radius: Appearance.cardRadius
             Layout.fillWidth: true
             Layout.fillHeight: true
             clip: true
@@ -146,8 +150,8 @@ Rectangle {
                     z: pointer.pressed ? 2 : 0
                     radius: Appearance.smallRadius
                     color: root.selectedName === modelData.name || pointer.pressed
-                        ? SettingsPalette.primaryContainer : SettingsPalette.layer1
-                    border.width: 2
+                        ? SettingsPalette.primaryContainer : SettingsPalette.accentWash
+                    border.width: root.selectedName === modelData.name ? 2 : 1
                     border.color: root.selectedName === modelData.name
                         ? SettingsPalette.primary : SettingsPalette.outline
                     clip: true
@@ -160,7 +164,8 @@ Rectangle {
                             text: tile.index + 1
                             horizontalAlignment: Text.AlignHCenter
                             font.pixelSize: Appearance.px(26)
-                            color: SettingsPalette.layer0Text
+                            font.weight: Font.DemiBold
+                            color: SettingsPalette.primary
                         }
                         AppText {
                             width: parent.width

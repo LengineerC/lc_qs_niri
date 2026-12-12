@@ -16,11 +16,12 @@ Item {
     property bool animated: true
     property int implicitSize: Appearance.px(24)
 
+    // Invert the disc for a warning so the vertical bar still has an alert cue.
+    readonly property bool inverted: warning && ShellSettings.barFrostedGlass
     readonly property color fillColor: Appearance.withAlpha(
-        warning ? Appearance.barError : Appearance.barPrimary, 1)
+        inverted ? Appearance.barOnPrimary : warning ? Appearance.barError : Appearance.barPrimary, 1)
     readonly property color iconColor: Appearance.withAlpha(
-        warning && !ShellSettings.barFrostedGlass
-            ? Appearance.barOnError : Appearance.barOnPrimary, 1)
+        warning ? Appearance.barOnError : Appearance.barOnPrimary, 1)
     readonly property color trackColor:
         Appearance.withAlpha(Appearance.mix(fillColor, iconColor, 0.30), 0.78)
 
@@ -79,6 +80,15 @@ Item {
                 context.fill();
             }
         }
+    }
+
+    Rectangle {
+        visible: root.inverted
+        anchors.fill: parent
+        radius: width / 2
+        color: "transparent"
+        border.color: root.iconColor
+        border.width: Appearance.px(1)
     }
 
     TextMetrics {

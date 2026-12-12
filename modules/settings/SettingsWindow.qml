@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import qs.common
@@ -24,8 +23,7 @@ ApplicationWindow {
         requestedSection = "";
         pageLoader.item.revealSection(section);
     }
-    readonly property color idleTabColor:
-        Appearance.withAlpha(SettingsPalette.layer1Hover, 0)
+    readonly property bool narrow: width < Appearance.px(I18n.language === "en_US" ? 880 : 820)
     visible: false
     title: "QuickShell " + I18n.tr("settings")
     color: SettingsPalette.glassMode
@@ -75,7 +73,7 @@ ApplicationWindow {
     Component {
         id: settingsPageComponent
 
-        SettingsContent {
+        SettingsPages.SettingsContent {
             anchors.fill: parent
             onCloseRequested: root.closeWindow()
         }
@@ -94,7 +92,7 @@ ApplicationWindow {
     Component {
         id: stylePageComponent
 
-        StyleContent {
+        SettingsPages.StyleContent {
             anchors.fill: parent
             onCloseRequested: root.closeWindow()
         }
@@ -103,7 +101,7 @@ ApplicationWindow {
     Component {
         id: displayPageComponent
 
-        DisplayContent {
+        SettingsPages.DisplayContent {
             anchors.fill: parent
             onCloseRequested: root.closeWindow()
         }
@@ -111,7 +109,7 @@ ApplicationWindow {
 
     Component {
         id: orbitPageComponent
-        OrbitSettings {
+        SettingsPages.OrbitSettings {
             anchors.fill: parent
             onCloseRequested: root.closeWindow()
         }
@@ -119,7 +117,7 @@ ApplicationWindow {
 
     Component {
         id: dockPageComponent
-        DockContent {
+        SettingsPages.DockContent {
             anchors.fill: parent
             onCloseRequested: root.closeWindow()
         }
@@ -227,525 +225,44 @@ ApplicationWindow {
 
         Rectangle {
             anchors.fill: parent
-            visible: SettingsPalette.glassMode
-            color: "transparent"
             gradient: Gradient {
-                GradientStop {
-                    position: 0
-                    color: SettingsPalette.windowSheen
-                }
-                GradientStop {
-                    position: 0.32
-                    color: Appearance.withAlpha("#ffffff", 0.018)
-                }
-                GradientStop {
-                    position: 1
-                    color: "transparent"
-                }
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0; color: SettingsPalette.windowSheen }
+                GradientStop { position: 0.65; color: Appearance.withAlpha(SettingsPalette.primary, 0) }
             }
         }
 
-        RowLayout {
+        SettingsPages.SettingsNavigation {
+            id: navigation
+            anchors.left: parent.left
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            compact: root.narrow
+            currentPage: root.currentPage
+            onPageRequested: page => root.currentPage = page
+        }
+
+        Rectangle {
             anchors {
-                fill: parent
+                left: navigation.right
+                top: parent.top
+                right: parent.right
+                bottom: parent.bottom
                 margins: Appearance.spacingMedium
+                leftMargin: 0
             }
-            spacing: Appearance.spacingMedium
+            radius: Appearance.featureRadius
+            color: SettingsPalette.page
+            border.color: SettingsPalette.cardEdge
+            clip: true
 
-            Rectangle {
-                Layout.fillHeight: true
-                Layout.preferredWidth: Appearance.px(
-                    I18n.language === "en_US" ? 210 : 190)
-                radius: Appearance.normalRadius
-                color: SettingsPalette.layer1
-
-                ColumnLayout {
-                    anchors {
-                        fill: parent
-                        margins: Appearance.panelPadding
-                    }
-                    spacing: Appearance.spacingMedium
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.bottomMargin: Appearance.px(12)
-                        spacing: Appearance.spacingMedium
-
-                        Rectangle {
-                            implicitWidth: Appearance.px(42)
-                            implicitHeight: Appearance.largeControlHeight
-                            radius: Appearance.cardRadius
-                            color: SettingsPalette.primaryContainer
-
-                            AppText {
-                                anchors.centerIn: parent
-                                text: "󰣇"
-                                color: SettingsPalette.primaryContainerText
-                                font {
-                                    family: Appearance.iconFontFamily
-                                    weight: Font.Normal
-                                    pixelSize: Appearance.px(24)
-                                }
-                            }
-                        }
-
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            spacing: 0
-
-                            AppText {
-                                text: "QuickShell"
-                                color: SettingsPalette.layer0Text
-                                font {
-                                    family: Appearance.fontFamily
-                                    pixelSize: Appearance.largeFontSize
-                                    weight: Font.DemiBold
-                                }
-                            }
-
-                            AppText {
-                                text: I18n.tr("settings")
-                                color: SettingsPalette.subtext
-                                font {
-                                    family: Appearance.fontFamily
-                                    pixelSize: Appearance.smallFontSize
-                                }
-                            }
-                        }
-                    }
-
-                    Rectangle {
-                        id: quickSettingsTab
-
-                        Layout.fillWidth: true
-                        implicitHeight: Appearance.largeControlHeight
-                        radius: Appearance.cardRadius
-                        color: root.currentPage === 0
-                            ? SettingsPalette.secondaryContainer
-                            : quickSettingsMouse.containsMouse
-                                ? SettingsPalette.layer1Hover
-                                : root.idleTabColor
-
-                        Behavior on color {
-                            enabled: !Theme.paletteTransitionRunning
-                            ColorAnimation { duration: Appearance.fastDuration }
-                        }
-
-                        RowLayout {
-                            anchors {
-                                fill: parent
-                                leftMargin: Appearance.px(12)
-                                rightMargin: Appearance.px(12)
-                            }
-                            spacing: Appearance.spacingMedium
-
-                            AppText {
-                                text: "󰒓"
-                                color: root.currentPage === 0
-                                    ? SettingsPalette.secondaryContainerText
-                                    : SettingsPalette.layer1Text
-                                font {
-                                    family: Appearance.iconFontFamily
-                                    weight: Font.Normal
-                                    pixelSize: Appearance.px(18)
-                                }
-                            }
-
-                            AppText {
-                                Layout.fillWidth: true
-                                text: I18n.tr("quickSettings")
-                                color: root.currentPage === 0
-                                    ? SettingsPalette.secondaryContainerText
-                                    : SettingsPalette.layer1Text
-                                font {
-                                    family: Appearance.fontFamily
-                                    pixelSize: Appearance.fontSize
-                                    weight: Font.DemiBold
-                                }
-                            }
-                        }
-
-                        MouseArea {
-                            id: quickSettingsMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.currentPage = 0
-                        }
-                    }
-
-                    Rectangle {
-                        id: networkTab
-
-                        Layout.fillWidth: true
-                        implicitHeight: Appearance.largeControlHeight
-                        radius: Appearance.cardRadius
-                        color: root.currentPage === 1
-                            ? SettingsPalette.secondaryContainer
-                            : networkMouse.containsMouse
-                                ? SettingsPalette.layer1Hover
-                                : root.idleTabColor
-
-                        Behavior on color {
-                            enabled: !Theme.paletteTransitionRunning
-                            ColorAnimation { duration: Appearance.fastDuration }
-                        }
-
-                        RowLayout {
-                            anchors {
-                                fill: parent
-                                leftMargin: Appearance.px(12)
-                                rightMargin: Appearance.px(12)
-                            }
-                            spacing: Appearance.spacingMedium
-
-                            AppText {
-                                text: "󰛳"
-                                color: root.currentPage === 1
-                                    ? SettingsPalette.secondaryContainerText
-                                    : SettingsPalette.layer1Text
-                                font {
-                                    family: Appearance.iconFontFamily
-                                    weight: Font.Normal
-                                    pixelSize: Appearance.px(18)
-                                }
-                            }
-
-                            AppText {
-                                Layout.fillWidth: true
-                                text: I18n.tr("networkDevices")
-                                color: root.currentPage === 1
-                                    ? SettingsPalette.secondaryContainerText
-                                    : SettingsPalette.layer1Text
-                                font {
-                                    family: Appearance.fontFamily
-                                    pixelSize: Appearance.fontSize
-                                    weight: Font.DemiBold
-                                }
-                            }
-                        }
-
-                        MouseArea {
-                            id: networkMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.currentPage = 1
-                        }
-                    }
-
-                    AbstractButton {
-                        id: powerTab
-
-                        Layout.fillWidth: true
-                        implicitHeight: Appearance.largeControlHeight
-                        text: I18n.tr("powerManagement")
-                        hoverEnabled: true
-                        leftPadding: Appearance.px(12)
-                        rightPadding: Appearance.px(12)
-                        onClicked: root.currentPage = 6
-
-                        readonly property bool selected: root.currentPage === 6
-                        readonly property color foreground: selected
-                            ? SettingsPalette.secondaryContainerText : SettingsPalette.layer1Text
-
-                        HoverHandler { cursorShape: Qt.PointingHandCursor }
-
-                        background: Rectangle {
-                            radius: Appearance.cardRadius
-                            color: powerTab.selected ? SettingsPalette.secondaryContainer
-                                : powerTab.hovered ? SettingsPalette.layer1Hover : root.idleTabColor
-
-                            Behavior on color {
-                                enabled: !Theme.paletteTransitionRunning
-                                ColorAnimation { duration: Appearance.fastDuration }
-                            }
-                        }
-
-                        contentItem: RowLayout {
-                            spacing: Appearance.spacingMedium
-
-                            AppText {
-                                text: "󰚥"
-                                color: powerTab.foreground
-                                font.family: Appearance.iconFontFamily
-                                font.weight: Font.Normal
-                                font.pixelSize: Appearance.px(18)
-                            }
-
-                            AppText {
-                                Layout.fillWidth: true
-                                text: powerTab.text
-                                color: powerTab.foreground
-                                font.family: Appearance.fontFamily
-                                font.pixelSize: Appearance.fontSize
-                                font.weight: Font.DemiBold
-                            }
-                        }
-                    }
-
-                    Rectangle {
-                        id: displaysTab
-
-                        Layout.fillWidth: true
-                        implicitHeight: Appearance.largeControlHeight
-                        radius: Appearance.cardRadius
-                        color: root.currentPage === 3
-                            ? SettingsPalette.secondaryContainer
-                            : displaysMouse.containsMouse
-                                ? SettingsPalette.layer1Hover
-                                : root.idleTabColor
-
-                        Behavior on color {
-                            enabled: !Theme.paletteTransitionRunning
-                            ColorAnimation { duration: Appearance.fastDuration }
-                        }
-
-                        RowLayout {
-                            anchors {
-                                fill: parent
-                                leftMargin: Appearance.px(12)
-                                rightMargin: Appearance.px(12)
-                            }
-                            spacing: Appearance.spacingMedium
-
-                            AppText {
-                                text: "󰍹"
-                                color: root.currentPage === 3
-                                    ? SettingsPalette.secondaryContainerText
-                                    : SettingsPalette.layer1Text
-                                font {
-                                    family: Appearance.iconFontFamily
-                                    weight: Font.Normal
-                                    pixelSize: Appearance.px(18)
-                                }
-                            }
-
-                            AppText {
-                                Layout.fillWidth: true
-                                text: I18n.tr("displays")
-                                color: root.currentPage === 3
-                                    ? SettingsPalette.secondaryContainerText
-                                    : SettingsPalette.layer1Text
-                                font {
-                                    family: Appearance.fontFamily
-                                    pixelSize: Appearance.fontSize
-                                    weight: Font.DemiBold
-                                }
-                            }
-                        }
-
-                        MouseArea {
-                            id: displaysMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.currentPage = 3
-                        }
-                    }
-
-                    Rectangle {
-                        id: styleTab
-
-                        Layout.fillWidth: true
-                        implicitHeight: Appearance.largeControlHeight
-                        radius: Appearance.cardRadius
-                        color: root.currentPage === 2
-                            ? SettingsPalette.secondaryContainer
-                            : styleMouse.containsMouse
-                                ? SettingsPalette.layer1Hover
-                                : root.idleTabColor
-
-                        Behavior on color {
-                            enabled: !Theme.paletteTransitionRunning
-                            ColorAnimation { duration: Appearance.fastDuration }
-                        }
-
-                        RowLayout {
-                            anchors {
-                                fill: parent
-                                leftMargin: Appearance.px(12)
-                                rightMargin: Appearance.px(12)
-                            }
-                            spacing: Appearance.spacingMedium
-
-                            AppText {
-                                text: "󰏘"
-                                color: root.currentPage === 2
-                                    ? SettingsPalette.secondaryContainerText
-                                    : SettingsPalette.layer1Text
-                                font {
-                                    family: Appearance.iconFontFamily
-                                    weight: Font.Normal
-                                    pixelSize: Appearance.px(18)
-                                }
-                            }
-
-                            AppText {
-                                Layout.fillWidth: true
-                                text: I18n.tr("style")
-                                color: root.currentPage === 2
-                                    ? SettingsPalette.secondaryContainerText
-                                    : SettingsPalette.layer1Text
-                                font {
-                                    family: Appearance.fontFamily
-                                    pixelSize: Appearance.fontSize
-                                    weight: Font.DemiBold
-                                }
-                            }
-                        }
-
-                        MouseArea {
-                            id: styleMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.currentPage = 2
-                        }
-                    }
-
-                    Rectangle {
-                        id: dockTab
-
-                        Layout.fillWidth: true
-                        implicitHeight: Appearance.largeControlHeight
-                        radius: Appearance.cardRadius
-                        color: root.currentPage === 5
-                            ? SettingsPalette.secondaryContainer
-                            : dockMouse.containsMouse
-                                ? SettingsPalette.layer1Hover
-                                : root.idleTabColor
-
-                        Behavior on color {
-                            enabled: !Theme.paletteTransitionRunning
-                            ColorAnimation { duration: Appearance.fastDuration }
-                        }
-
-                        RowLayout {
-                            anchors {
-                                fill: parent
-                                leftMargin: Appearance.px(12)
-                                rightMargin: Appearance.px(12)
-                            }
-                            spacing: Appearance.spacingMedium
-
-                            AppText {
-                                text: "󰨇"
-                                color: root.currentPage === 5
-                                    ? SettingsPalette.secondaryContainerText
-                                    : SettingsPalette.layer1Text
-                                font {
-                                    family: Appearance.iconFontFamily
-                                    weight: Font.Normal
-                                    pixelSize: Appearance.px(18)
-                                }
-                            }
-
-                            AppText {
-                                Layout.fillWidth: true
-                                text: I18n.tr("dock")
-                                color: root.currentPage === 5
-                                    ? SettingsPalette.secondaryContainerText
-                                    : SettingsPalette.layer1Text
-                                font {
-                                    family: Appearance.fontFamily
-                                    pixelSize: Appearance.fontSize
-                                    weight: Font.DemiBold
-                                }
-                            }
-                        }
-
-                        MouseArea {
-                            id: dockMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.currentPage = 5
-                        }
-                    }
-
-                    Rectangle {
-                        id: orbitTab
-
-                        Layout.fillWidth: true
-                        implicitHeight: Appearance.largeControlHeight
-                        radius: Appearance.cardRadius
-                        color: root.currentPage === 4
-                            ? SettingsPalette.secondaryContainer
-                            : orbitMouse.containsMouse
-                                ? SettingsPalette.layer1Hover
-                                : root.idleTabColor
-
-                        Behavior on color {
-                            enabled: !Theme.paletteTransitionRunning
-                            ColorAnimation { duration: Appearance.fastDuration }
-                        }
-
-                        RowLayout {
-                            anchors {
-                                fill: parent
-                                leftMargin: Appearance.px(12)
-                                rightMargin: Appearance.px(12)
-                            }
-                            spacing: Appearance.spacingMedium
-
-                            AppText {
-                                text: "󰘳"
-                                color: root.currentPage === 4
-                                    ? SettingsPalette.secondaryContainerText
-                                    : SettingsPalette.layer1Text
-                                font {
-                                    family: Appearance.iconFontFamily
-                                    weight: Font.Normal
-                                    pixelSize: Appearance.px(18)
-                                }
-                            }
-
-                            AppText {
-                                Layout.fillWidth: true
-                                text: "Orbit"
-                                color: root.currentPage === 4
-                                    ? SettingsPalette.secondaryContainerText
-                                    : SettingsPalette.layer1Text
-                                font {
-                                    family: Appearance.fontFamily
-                                    pixelSize: Appearance.fontSize
-                                    weight: Font.DemiBold
-                                }
-                            }
-                        }
-
-                        MouseArea {
-                            id: orbitMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.currentPage = 4
-                        }
-                    }
-
-                    Item {
-                        Layout.fillHeight: true
-                    }
-
-                }
-            }
-
-            Rectangle {
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                radius: Appearance.normalRadius
-                color: SettingsPalette.layer2
-                clip: true
-
-                Loader {
-                    id: pageLoader
-                    anchors.fill: parent
-                    active: root.visible
-                    asynchronous: false
-                    sourceComponent: root.currentPageComponent
-                    onLoaded: Qt.callLater(root.revealRequestedSection)
-                }
+            Loader {
+                id: pageLoader
+                anchors.fill: parent
+                active: root.visible
+                asynchronous: false
+                sourceComponent: root.currentPageComponent
+                onLoaded: Qt.callLater(root.revealRequestedSection)
             }
         }
     }

@@ -20,36 +20,7 @@ Item {
         }
     }
 
-    component SectionTitle: RowLayout {
-        required property string icon
-        required property string title
-
-        Layout.fillWidth: true
-        Layout.topMargin: Appearance.px(4)
-        spacing: Appearance.spacingSmall
-
-        AppText {
-            text: parent.icon
-            color: SettingsPalette.primary
-            font {
-                family: Appearance.iconFontFamily
-                weight: Font.Normal
-                pixelSize: Appearance.px(17)
-            }
-        }
-
-        PanelText {
-            text: parent.title
-            color: SettingsPalette.layer0Text
-            font {
-                pixelSize: Appearance.fontSize + Appearance.px(1)
-                weight: Font.DemiBold
-            }
-        }
-    }
-
-    component SettingCard: SurfaceCard {
-        useBarPalette: SettingsPalette.glassMode
+    component SettingCard: SettingsCard {
         onBackgroundClicked: root.forceActiveFocus()
     }
 
@@ -63,22 +34,9 @@ Item {
 
         Layout.fillWidth: true
 
-        ColumnLayout {
-            Layout.fillWidth: true
-            spacing: Appearance.px(1)
-
-            PanelText {
-                text: switchRow.title
-                color: SettingsPalette.layer0Text
-            }
-
-            PanelText {
-                Layout.fillWidth: true
-                text: switchRow.hint
-                color: SettingsPalette.subtext
-                font.pixelSize: Appearance.smallFontSize
-                wrapMode: Text.Wrap
-            }
+        SettingsDescription {
+            title: switchRow.title
+            hint: switchRow.hint
         }
 
         SettingSwitch {
@@ -113,37 +71,17 @@ Item {
             onCloseClicked: root.closeRequested()
         }
 
-        Flickable {
+        SettingsScrollArea {
             id: flickable
-
-            property ScrollWheelHandler scrollWheel: ScrollWheelHandler { flickable: flickable; }
-
-            anchors {
-                top: pageHeader.bottom
-                left: parent.left
-                right: parent.right
-                bottom: parent.bottom
-                topMargin: Appearance.px(5)
-                leftMargin: Appearance.px(18)
-                rightMargin: Appearance.px(10)
-                bottomMargin: Appearance.px(14)
-            }
-            contentWidth: width
-            contentHeight: dockColumn.implicitHeight
-            clip: true
-            boundsBehavior: Flickable.StopAtBounds
-
-            Controls.ScrollBar.vertical: Controls.ScrollBar {
-                policy: Controls.ScrollBar.AsNeeded
-            }
+            pageHeading: pageHeader
 
             ColumnLayout {
                 id: dockColumn
 
-                width: flickable.width - Appearance.px(10)
+                width: parent.width
                 spacing: Appearance.spacingSmall
 
-                SectionTitle {
+                SettingsSection {
                     icon: "󰨇"
                     title: I18n.tr("dock")
                 }
@@ -174,23 +112,13 @@ Item {
                             color: SettingsPalette.layer0Text
                         }
 
-                        Repeater {
-                            model: ["bottom", "top", "left", "right"]
-
-                            delegate: ChoiceChip {
-                                required property string modelData
-
-                                useBarPalette: SettingsPalette.glassMode
-                                Layout.minimumWidth: Appearance.px(52)
-                                Layout.preferredWidth: Appearance.px(72)
-                                Layout.fillWidth: false
-                                label: I18n.tr("dock" + modelData.charAt(0)
-                                    .toUpperCase() + modelData.slice(1))
-                                selected: ShellSettings.dockPosition
-                                    === modelData
-                                onChosen: ShellSettings.dockPosition =
-                                    modelData
-                            }
+                        SettingsChoices {
+                            options: ["bottom", "top", "left", "right"].map(side => ({
+                                value: side,
+                                label: I18n.tr("dock" + side.charAt(0).toUpperCase() + side.slice(1))
+                            }))
+                            currentValue: ShellSettings.dockPosition
+                            onChosen: value => ShellSettings.dockPosition = value
                         }
                     }
 
@@ -217,23 +145,13 @@ Item {
                                 Math.round(value)
                         }
 
-                        Rectangle {
-                            Layout.preferredWidth: Appearance.px(58)
-                            implicitHeight: Appearance.compactControlHeight
-                            radius: Appearance.fieldRadius
-                            color: SettingsPalette.layer1
-
-                            PanelText {
-                                anchors.centerIn: parent
-                                text: ShellSettings.dockAnimationDuration + " ms"
-                                color: SettingsPalette.subtext
-                                font.pixelSize: Appearance.smallFontSize
-                            }
+                        SettingsValue {
+                            text: ShellSettings.dockAnimationDuration + " ms"
                         }
                     }
                 }
 
-                SectionTitle {
+                SettingsSection {
                     icon: "󰒓"
                     title: I18n.tr("dockIconSize")
                 }
@@ -260,18 +178,8 @@ Item {
                                 Math.round(value)
                         }
 
-                        Rectangle {
-                            Layout.preferredWidth: Appearance.px(58)
-                            implicitHeight: Appearance.compactControlHeight
-                            radius: Appearance.fieldRadius
-                            color: SettingsPalette.layer1
-
-                            PanelText {
-                                anchors.centerIn: parent
-                                text: ShellSettings.dockIconSize + " px"
-                                color: SettingsPalette.subtext
-                                font.pixelSize: Appearance.smallFontSize
-                            }
+                        SettingsValue {
+                            text: ShellSettings.dockIconSize + " px"
                         }
                     }
 
@@ -296,12 +204,8 @@ Item {
                             onMoved: ShellSettings.dockMagnification = value
                         }
 
-                        PanelText {
-                            Layout.preferredWidth: Appearance.px(58)
-                            text: Number(ShellSettings.dockMagnification)
-                                .toFixed(2) + "×"
-                            color: SettingsPalette.subtext
-                            font.pixelSize: Appearance.smallFontSize
+                        SettingsValue {
+                            text: Number(ShellSettings.dockMagnification).toFixed(2) + "×"
                         }
                     }
 
@@ -314,7 +218,7 @@ Item {
                     }
                 }
 
-                SectionTitle {
+                SettingsSection {
                     icon: "󰐃"
                     title: I18n.tr("dockRunningApps")
                 }
@@ -330,7 +234,7 @@ Item {
 
                 }
 
-                SectionTitle {
+                SettingsSection {
                     icon: "󰤮"
                     title: I18n.tr("dockPin")
                 }
@@ -340,6 +244,7 @@ Item {
                         model: DockService.pinnedItems
 
                         delegate: RowLayout {
+                            id: pinnedRow
                             required property var modelData
 
                             Layout.fillWidth: true
@@ -347,7 +252,7 @@ Item {
 
                             PanelText {
                                 Layout.fillWidth: true
-                                text: modelData.entry.name || modelData.entry.id
+                                text: pinnedRow.modelData.entry.name || pinnedRow.modelData.entry.id
                                 elide: Text.ElideRight
                             }
 
@@ -356,7 +261,7 @@ Item {
                                 compact: true
                                 icon: "󰅖"
                                 label: ""
-                                onClicked: DockService.togglePinned(modelData)
+                                onClicked: DockService.togglePinned(pinnedRow.modelData)
                             }
                         }
                     }

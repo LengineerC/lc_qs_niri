@@ -110,6 +110,8 @@ Item {
         }
 
         delegate: Controls.ItemDelegate {
+            id: option
+            required property int index
             required property var modelData
 
             width: control.width
@@ -117,7 +119,7 @@ Item {
             highlighted: control.highlightedIndex === index
             contentItem: AppText {
                 text: control.textRole
-                    ? modelData[control.textRole] : modelData
+                    ? option.modelData[control.textRole] : option.modelData
                 color: SettingsPalette.layer0Text
                 verticalAlignment: Text.AlignVCenter
                 elide: Text.ElideRight
@@ -125,7 +127,7 @@ Item {
             }
             background: Rectangle {
                 radius: Appearance.fieldRadius
-                color: parent.highlighted
+                color: option.highlighted
                     ? SettingsPalette.layer1Active : "transparent"
             }
         }
@@ -219,7 +221,7 @@ Item {
             implicitHeight: sessionHint.implicitHeight
                 + Appearance.px(20)
             radius: Appearance.smallRadius
-            color: SettingsPalette.primaryContainer
+            color: SettingsPalette.accentWash
 
             RowLayout {
                 anchors {
@@ -230,7 +232,7 @@ Item {
 
                 AppText {
                     text: "󰋼"
-                    color: SettingsPalette.primaryContainerText
+                    color: SettingsPalette.layer1Text
                     font {
                         family: Appearance.iconFontFamily
                         weight: Font.Normal
@@ -242,7 +244,7 @@ Item {
                     id: sessionHint
                     Layout.fillWidth: true
                     text: I18n.tr("displaySessionHint")
-                    color: SettingsPalette.primaryContainerText
+                    color: SettingsPalette.layer1Text
                     wrapMode: Text.WordWrap
                     font.pixelSize: Appearance.smallFontSize
                 }
@@ -264,7 +266,7 @@ Item {
                     margins: Appearance.spacingMedium
                 }
                 text: OutputService.errorMessage
-                color: SettingsPalette.onErrorContainer
+                color: SettingsPalette.errorContainerText
                 wrapMode: Text.WordWrap
             }
         }
@@ -286,7 +288,7 @@ Item {
                 ColumnLayout {
                     id: outputColumn
 
-                    width: parent.width
+                    width: displayScroll.width - (displayScroll.contentHeight > displayScroll.height ? Appearance.px(10) : 0)
                     spacing: Appearance.spacingMedium
 
                     DisplayArrangement {
@@ -347,11 +349,9 @@ Item {
                             implicitHeight: cardContent.implicitHeight
                                 + Appearance.px(24)
                             radius: Appearance.normalRadius
-                            color: SettingsPalette.layer3
+                            color: SettingsPalette.card
                             border.width: 1
-                            border.color: draftEnabled
-                                ? SettingsPalette.outline
-                                : SettingsPalette.layer0Border
+                            border.color: SettingsPalette.cardEdge
 
                             ColumnLayout {
                                 id: cardContent
@@ -466,7 +466,7 @@ Item {
                                     Layout.fillWidth: true
                                     spacing: Appearance.px(2)
                                     enabled: outputCard.draftEnabled
-                                    opacity: enabled ? 1 : 0.45
+                                    opacity: enabled ? 1 : 0.70
 
                                     RowLayout {
                                         Layout.fillWidth: true
@@ -546,7 +546,7 @@ Item {
                                     Layout.fillWidth: true
                                     spacing: Appearance.spacingMedium
                                     enabled: outputCard.draftEnabled
-                                    opacity: enabled ? 1 : 0.45
+                                    opacity: enabled ? 1 : 0.70
 
                                     ColumnLayout {
                                         Layout.fillWidth: true
@@ -631,13 +631,12 @@ Item {
                                     Layout.fillWidth: true
                                     spacing: Appearance.spacingMedium
                                     enabled: outputCard.draftEnabled
-                                    opacity: enabled ? 1 : 0.45
+                                    opacity: enabled ? 1 : 0.70
 
                                     ColumnLayout {
                                         visible: outputCard.output?.vrrSupported ?? false
-                                        Layout.preferredWidth:
-                                            Appearance.px(120)
-                                        spacing: Appearance.spacingSmall
+                                        Layout.preferredWidth: Appearance.px(160)
+                                        spacing: Appearance.spacingTiny
 
                                         PanelText {
                                             text: I18n.tr(
@@ -647,13 +646,15 @@ Item {
                                                 Appearance.smallFontSize
                                         }
 
-                                        SettingSwitch {
-
-                                            useBarPalette: SettingsPalette.glassMode
-                                            checked:
-                                                outputCard.draftVrr
-                                            onToggled: checked =>
-                                                    outputCard.edit("vrr", checked)
+                                        Item {
+                                            Layout.fillWidth: true
+                                            implicitHeight: Appearance.controlHeight
+                                            SettingSwitch {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                useBarPalette: SettingsPalette.glassMode
+                                                checked: outputCard.draftVrr
+                                                onToggled: checked => outputCard.edit("vrr", checked)
+                                            }
                                         }
                                     }
 

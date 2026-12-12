@@ -89,7 +89,7 @@ ClippingRectangle {
                 id: clockLabel
                 width: Math.min(implicitWidth, parent.width * 0.62,
                     periodBadge.x - Appearance.px(8))
-                text: I18n.locale.toString(root.now, ShellSettings.timeFormat)
+                text: Qt.formatDateTime(root.now, ShellSettings.timeFormat)
                 color: root.sceneText
                 fontSizeMode: Text.HorizontalFit
                 minimumPixelSize: Appearance.px(14)

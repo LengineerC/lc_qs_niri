@@ -38,7 +38,7 @@ MouseArea {
             Layout.alignment: Qt.AlignHCenter
             text: BatteryService.powerIcon()
             color: BatteryService.low
-                ? Appearance.barError
+                ? Appearance.barWarning
                 : BatteryService.pluggedIn
                     ? Appearance.barPrimary : Appearance.barLayer0Text
             font {
@@ -53,10 +53,11 @@ MouseArea {
             visible: BatteryService.hasBattery
             text: BatteryService.percent + "%"
             color: BatteryService.low
-                ? Appearance.barError : Appearance.barLayer0Text
+                ? Appearance.barWarning : Appearance.barLayer0Text
             font {
                 family: Appearance.fontFamily
                 pixelSize: Appearance.smallFontSize + 1
+                weight: BatteryService.low && ShellSettings.barFrostedGlass ? Font.Bold : Appearance.fontWeight
             }
         }
 

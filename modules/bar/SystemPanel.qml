@@ -15,6 +15,7 @@ Item {
     property bool embedded: false
     property bool useBarPalette: !embedded
         || ShellSettings.barFrostedGlass
+    readonly property color secondaryText: embedded ? SettingsPalette.subtext : panelPalette.subtext
     property bool active: visible
     property string outputName: ""
     property string expandedSection: embedded ? "wifi" : ""
@@ -182,8 +183,9 @@ Item {
         radius: Appearance.normalRadius
         color: bodyArea.containsMouse
             ? panelPalette.layer1Hover
-            : card.active ? Appearance.mix(panelPalette.layer3, panelPalette.primaryContainer, 0.24)
-            : panelPalette.layer2
+            : card.active ? Appearance.mix(root.embedded ? SettingsPalette.card : panelPalette.layer3,
+                panelPalette.primaryContainer, root.embedded ? 0.45 : 0.24)
+            : root.embedded ? SettingsPalette.card : panelPalette.layer2
         border.width: card.expanded ? 1 : 0
         border.color: panelPalette.primary
 
@@ -207,7 +209,7 @@ Item {
                 anchors.centerIn: parent
                 text: card.icon
                 color: card.active
-                    ? panelPalette.primaryContainerText : panelPalette.subtext
+                    ? panelPalette.primaryContainerText : root.secondaryText
                 font {
                     family: Appearance.iconFontFamily
                     weight: Font.Normal
@@ -259,7 +261,7 @@ Item {
                 width: parent.width
                 text: card.subtitle
                 elide: Text.ElideRight
-                color: panelPalette.subtext
+                color: root.secondaryText
                 font.pixelSize: Appearance.smallFontSize
             }
         }
@@ -275,7 +277,7 @@ Item {
             }
             text: "󰅀"
             rotation: card.expanded ? 90 : 0
-            color: panelPalette.subtext
+            color: root.secondaryText
             font {
                 family: Appearance.iconFontFamily
                 weight: Font.Normal
@@ -304,12 +306,26 @@ Item {
         }
     }
 
+    SettingsPageHeader {
+        id: settingsHeader
+        visible: root.embedded
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.margins: Appearance.pagePadding
+        useBarPalette: root.useBarPalette
+        icon: "󰛳"
+        title: I18n.tr("networkDevices")
+        onCloseClicked: root.closeRequested()
+    }
+
     FadingViewport {
         id: scrollViewport
+        y: root.embedded ? settingsHeader.y + settingsHeader.height + Appearance.spacingMedium : 0
 
         // Match the viewport to whole device pixels before sampling its layer.
         width: Math.floor(root.width * root.pixelRatio) / root.pixelRatio
-        height: Math.floor(root.height * root.pixelRatio) / root.pixelRatio
+        height: Math.max(0, Math.floor((root.height - y) * root.pixelRatio) / root.pixelRatio)
         radius: Appearance.normalRadius
         fadeFlickable: scroll
         layer.smooth: true
@@ -331,22 +347,15 @@ Item {
 
         ColumnLayout {
             id: panelColumn
-            x: Appearance.px(root.embedded ? 18 : 16)
-            y: Appearance.px(root.embedded ? 18 : 12)
-            width: scroll.width - Appearance.px(root.embedded ? 36 : 32)
+            x: Appearance.pagePadding
+            y: root.embedded ? 0 : Appearance.px(12)
+            width: scroll.width - 2 * x
             spacing: Appearance.spacingMedium
-
-            SettingsPageHeader {
-                useBarPalette: root.useBarPalette
-                visible: root.embedded
-                icon: "󰒓"
-                title: I18n.tr("networkDevices")
-                onCloseClicked: root.closeRequested()
-            }
 
             PopupHeader {
                 useBarPalette: root.useBarPalette
                 visible: !root.embedded
+                showDivider: false
                 icon: "󰒓"
                 title: I18n.tr("networkDevices")
             }
@@ -362,7 +371,7 @@ Item {
                     valueText: Math.round(value * 100) + "%"
                     iconText: SystemService.volumeIcon()
                     iconColor: SystemService.muted
-                        ? panelPalette.subtext : panelPalette.layer1Text
+                        ? root.secondaryText : panelPalette.layer1Text
                     onMoved: SystemService.setVolume(value)
                     onIconActivated: SystemService.toggleMute()
                 }
@@ -374,7 +383,7 @@ Item {
                     valueText: Math.round(value * 100) + "%"
                     iconText: SystemService.microphoneIcon()
                     iconColor: SystemService.microphoneMuted
-                        ? panelPalette.subtext : panelPalette.layer1Text
+                        ? root.secondaryText : panelPalette.layer1Text
                     onMoved: SystemService.setMicrophoneVolume(value)
                     onIconActivated:
                         SystemService.toggleMicrophoneMute()
@@ -386,7 +395,7 @@ Item {
                 implicitHeight: brightnessContent.implicitHeight
                     + Appearance.px(15)
                 radius: Appearance.normalRadius
-                color: panelPalette.layer2
+                color: root.embedded ? SettingsPalette.card : panelPalette.layer2
 
                 ColumnLayout {
                     id: brightnessContent
@@ -423,7 +432,7 @@ Item {
                                 visible: text.length > 0
                                 color: root.brightnessState.error
                                     ? panelPalette.error
-                                    : panelPalette.subtext
+                                    : root.secondaryText
                                 elide: Text.ElideRight
                                 font.pixelSize: Appearance.smallFontSize
                             }
@@ -443,7 +452,7 @@ Item {
                             ? Math.round(value) + "%" : "—"
                         iconText: "󰃠"
                         iconColor: root.brightnessState.available
-                            ? panelPalette.layer1Text : panelPalette.subtext
+                            ? panelPalette.layer1Text : root.secondaryText
                         onMoved: BrightnessService.setBrightness(
                             root.outputName, value)
                     }
@@ -453,6 +462,7 @@ Item {
             GridLayout {
                 Layout.fillWidth: true
                 columns: 2
+                uniformCellWidths: true
                 columnSpacing: Appearance.px(9)
                 rowSpacing: Appearance.px(9)
 
@@ -560,7 +570,7 @@ Item {
                 Layout.fillWidth: true
                 implicitHeight: wifiColumn.implicitHeight + Appearance.px(20)
                 radius: Appearance.normalRadius
-                color: panelPalette.layer1
+                color: root.embedded ? SettingsPalette.card : panelPalette.layer1
 
                 ColumnLayout {
                     id: wifiColumn
@@ -643,7 +653,7 @@ Item {
                                             + modelData.strength + "%"
                                         color: wifiRow.failed ? panelPalette.error
                                             : wifiRow.busy || wifiRow.selected ? panelPalette.primary
-                                            : panelPalette.subtext
+                                            : root.secondaryText
                                         font.pixelSize: Appearance.smallFontSize
                                     }
                                 }
@@ -667,7 +677,7 @@ Item {
                                         color: SystemService.wifiDetailsSsid
                                                 === modelData.ssid
                                             ? panelPalette.primaryContainerText
-                                            : panelPalette.subtext
+                                            : root.secondaryText
                                         font {
                                             family: Appearance.iconFontFamily
                                             weight: Font.Normal
@@ -768,7 +778,7 @@ Item {
                                             : I18n.tr("networkDetails")
                                         color: SystemService.wifiDetails.active
                                             ? panelPalette.primary
-                                            : panelPalette.subtext
+                                            : root.secondaryText
                                         font.pixelSize:
                                             Appearance.smallFontSize
                                     }
@@ -777,7 +787,7 @@ Item {
                                 PanelText {
                                     visible: SystemService.wifiDetailsLoading
                                     text: I18n.tr("loading") + "…"
-                                    color: panelPalette.subtext
+                                    color: root.secondaryText
                                     font.pixelSize: Appearance.smallFontSize
                                 }
 
@@ -792,7 +802,7 @@ Item {
                                     AppText {
                                         anchors.centerIn: parent
                                         text: "󰅖"
-                                        color: panelPalette.subtext
+                                        color: root.secondaryText
                                         font {
                                             family: Appearance.iconFontFamily
                                             weight: Font.Normal
@@ -821,7 +831,7 @@ Item {
                             SystemWidgets.SystemDetailGrid {
                                 Layout.fillWidth: true
                                 rows: root.wifiDetailRows(SystemService.wifiDetails)
-                                labelColor: panelPalette.subtext
+                                labelColor: root.secondaryText
                                 valueColor: panelPalette.layer0Text
                             }
                         }
@@ -877,7 +887,7 @@ Item {
                                     PanelText {
                                         Layout.fillWidth: true
                                         text: SystemService.passwordRequestedSsid
-                                        color: panelPalette.subtext
+                                        color: root.secondaryText
                                         elide: Text.ElideRight
                                         font.pixelSize:
                                             Appearance.smallFontSize
@@ -895,7 +905,7 @@ Item {
                                     AppText {
                                         anchors.centerIn: parent
                                         text: "󰅖"
-                                        color: panelPalette.subtext
+                                        color: root.secondaryText
                                         font {
                                             family: Appearance.iconFontFamily
                                             weight: Font.Normal
@@ -943,7 +953,7 @@ Item {
                                         placeholderText:
                                             I18n.tr("wifiPasswordHint")
                                         placeholderTextColor:
-                                            panelPalette.subtext
+                                            root.secondaryText
                                         selectionColor:
                                             panelPalette.primaryContainer
                                         selectedTextColor:
@@ -984,7 +994,7 @@ Item {
                                             anchors.centerIn: parent
                                             text: root.wifiPasswordVisible
                                                 ? "󰈈" : "󰈉"
-                                            color: panelPalette.subtext
+                                            color: root.secondaryText
                                             font {
                                                 family:
                                                     Appearance.iconFontFamily
@@ -1037,7 +1047,7 @@ Item {
                                             : I18n.tr("connect")
                                         color: parent.canConnect
                                             ? panelPalette.primaryContainerText
-                                            : panelPalette.subtext
+                                            : root.secondaryText
                                         font.weight: Font.DemiBold
                                     }
 
@@ -1071,7 +1081,7 @@ Item {
                 Layout.fillWidth: true
                 implicitHeight: bluetoothColumn.implicitHeight + Appearance.px(20)
                 radius: Appearance.normalRadius
-                color: panelPalette.layer1
+                color: root.embedded ? SettingsPalette.card : panelPalette.layer1
 
                 ColumnLayout {
                     id: bluetoothColumn
@@ -1179,7 +1189,7 @@ Item {
                                     busy: bluetoothDeviceRow.busy
                                     icon: "󰂯"
                                     color: bluetoothDeviceRow.busy || modelData.connected
-                                        ? panelPalette.primary : panelPalette.subtext
+                                        ? panelPalette.primary : root.secondaryText
                                 }
                                 ColumnLayout {
                                     Layout.fillWidth: true
@@ -1199,7 +1209,7 @@ Item {
                                             : I18n.tr(modelData.connected ? "connected"
                                                 : modelData.paired ? "paired" : "availableToConnect")
                                         color: bluetoothDeviceRow.failure ? panelPalette.error
-                                            : bluetoothDeviceRow.busy ? panelPalette.primary : panelPalette.subtext
+                                            : bluetoothDeviceRow.busy ? panelPalette.primary : root.secondaryText
                                         font.pixelSize: Appearance.smallFontSize
                                     }
                                 }
@@ -1210,11 +1220,11 @@ Item {
                                         text: "󰁹"
                                         font.family: Appearance.iconFontFamily
                                         font.pixelSize: Appearance.px(18)
-                                        color: panelPalette.subtext
+                                        color: root.secondaryText
                                     }
                                     PanelText {
                                         text: bluetoothDeviceRow.batteryPercent + "%"
-                                        color: panelPalette.subtext
+                                        color: root.secondaryText
                                     }
                                 }
                                 PanelText {
@@ -1237,7 +1247,7 @@ Item {
                                         anchors.centerIn: parent
                                         text: "󰋼"
                                         color: bluetoothDeviceRow.detailsOpen
-                                            ? panelPalette.primaryContainerText : panelPalette.subtext
+                                            ? panelPalette.primaryContainerText : root.secondaryText
                                         font {
                                             family: Appearance.iconFontFamily
                                             weight: Font.Normal
@@ -1333,14 +1343,14 @@ Item {
                                             + I18n.tr(SystemService.bluetoothAction(bluetoothDetailsCard.device)
                                                 || (bluetoothDetailsCard.device?.connected
                                                     ? "connected" : "bluetoothNotConnected"))
-                                        color: panelPalette.subtext
+                                        color: root.secondaryText
                                         font.pixelSize: Appearance.smallFontSize
                                         elide: Text.ElideRight
                                     }
                                 }
 
                                 CloseButton {
-                                    iconColor: panelPalette.subtext
+                                    iconColor: root.secondaryText
                                     hoverColor: panelPalette.layer1Active
                                     onClicked: root.bluetoothDetailsDevice = null
                                 }
@@ -1356,7 +1366,7 @@ Item {
                             SystemWidgets.SystemDetailGrid {
                                 Layout.fillWidth: true
                                 rows: root.bluetoothDetailRows(bluetoothDetailsCard.device)
-                                labelColor: panelPalette.subtext
+                                labelColor: root.secondaryText
                                 valueColor: panelPalette.layer0Text
                             }
 
@@ -1384,7 +1394,7 @@ Item {
                 implicitHeight: outputColumn.implicitHeight
                     + Appearance.px(20)
                 radius: Appearance.smallRadius
-                color: panelPalette.layer1
+                color: root.embedded ? SettingsPalette.card : panelPalette.layer1
 
                 ColumnLayout {
                     id: outputColumn
@@ -1408,7 +1418,7 @@ Item {
                         visible: SystemService.outputDevices.length === 0
                         Layout.fillWidth: true
                         text: I18n.tr("noAudioDevices")
-                        color: panelPalette.subtext
+                        color: root.secondaryText
                     }
 
                     Repeater {
@@ -1439,7 +1449,7 @@ Item {
                                     text: "󰕾"
                                     color: parent.parent.selected
                                         ? panelPalette.primary
-                                        : panelPalette.subtext
+                                        : root.secondaryText
                                     font {
                                         family: Appearance.iconFontFamily
                                         weight: Font.Normal
@@ -1498,7 +1508,7 @@ Item {
                 implicitHeight: inputColumn.implicitHeight
                     + Appearance.px(20)
                 radius: Appearance.smallRadius
-                color: panelPalette.layer1
+                color: root.embedded ? SettingsPalette.card : panelPalette.layer1
 
                 ColumnLayout {
                     id: inputColumn
@@ -1522,7 +1532,7 @@ Item {
                         visible: SystemService.inputDevices.length === 0
                         Layout.fillWidth: true
                         text: I18n.tr("noAudioDevices")
-                        color: panelPalette.subtext
+                        color: root.secondaryText
                     }
 
                     Repeater {
@@ -1553,7 +1563,7 @@ Item {
                                     text: "󰍬"
                                     color: parent.parent.selected
                                         ? panelPalette.primary
-                                        : panelPalette.subtext
+                                        : root.secondaryText
                                     font {
                                         family: Appearance.iconFontFamily
                                         weight: Font.Normal

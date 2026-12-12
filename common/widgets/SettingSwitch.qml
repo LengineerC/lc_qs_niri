@@ -15,16 +15,17 @@ Item {
     opacity: enabled ? 1 : 0.4
 
     BarPalette {
-        id: palette
+        id: controlPalette
         enabled: root.useBarPalette
     }
 
     Rectangle {
         anchors.fill: parent
         radius: Appearance.fullRadius
-        color: root.checked ? palette.primary : palette.layer1Active
+        color: root.checked ? controlPalette.primary : controlPalette.layer1Active
+        Behavior on color { ColorAnimation { duration: Appearance.fastDuration } }
         border.width: root.checked ? 0 : 1
-        border.color: palette.subtext
+        border.color: controlPalette.outline
 
         Rectangle {
             width: root.checked ? Appearance.px(19) : Appearance.px(15)
@@ -34,9 +35,7 @@ Item {
             x: root.checked
                 ? parent.width - width - Appearance.px(3)
                 : Appearance.px(5)
-            color: root.checked ? 
-                SettingsPalette.glassMode ? palette.onPrimary : palette.layer1Active 
-                : palette.subtext
+            color: root.checked ? SettingsPalette.primaryText : controlPalette.layer1Text
 
             Behavior on x {
                 NumberAnimation {

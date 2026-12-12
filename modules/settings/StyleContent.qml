@@ -21,13 +21,6 @@ Item {
         }
     }
 
-    component ModeButton: ChoiceChip {
-
-        useBarPalette: SettingsPalette.glassMode
-        signal clicked
-        onChosen: clicked()
-    }
-
     readonly property var schemes: [
         {
             value: "scheme-content",
@@ -184,377 +177,320 @@ Item {
             }
         }
 
-        Flickable {
+        SettingsScrollArea {
             id: styleFlickable
-            property ScrollWheelHandler scrollWheel: ScrollWheelHandler { flickable: styleFlickable; }
-
-            anchors {
-                top: stylePageHeader.bottom
-                left: parent.left
-                right: parent.right
-                bottom: parent.bottom
-                topMargin: Appearance.px(5)
-                leftMargin: Appearance.px(18)
-                rightMargin: Appearance.px(10)
-                bottomMargin: Appearance.px(14)
-            }
-            contentWidth: width
-            contentHeight: styleColumn.implicitHeight
-            clip: true
-            boundsBehavior: Flickable.StopAtBounds
-
-            Controls.ScrollBar.vertical: Controls.ScrollBar {
-                policy: Controls.ScrollBar.AsNeeded
-            }
+            pageHeading: stylePageHeader
 
             ColumnLayout {
                 id: styleColumn
 
-                width: styleFlickable.width - Appearance.px(10)
+                width: parent.width
                 spacing: Appearance.spacingMedium
 
-        Rectangle {
-            Layout.fillWidth: true
-            implicitHeight: Appearance.px(205)
-            radius: Appearance.normalRadius
-            color: SettingsPalette.layer1
-            border.width: 1
-            border.color: SettingsPalette.outline
-            clip: true
+                SettingsWallpaperFrame {
+                    Layout.fillWidth: true
+                    implicitHeight: Appearance.px(196)
+                    radius: Appearance.featureRadius
+                    color: SettingsPalette.primaryContainer
+                    border.width: 1
+                    border.color: SettingsPalette.cardEdge
 
-            Image {
-                anchors.fill: parent
-                source: WallpaperService.fileUrl(WallpaperService.currentPath)
-                sourceSize.width: Math.max(1, Math.ceil(width * (Window.window?.devicePixelRatio ?? 1)))
-                fillMode: WallpaperService.imageFillMode
-                asynchronous: true
-                cache: false
-                smooth: true
-                mipmap: true
-            }
-
-            Rectangle {
-                anchors {
-                    left: parent.left
-                    right: parent.right
-                    bottom: parent.bottom
-                }
-                height: Appearance.px(48)
-                color: Appearance.withAlpha(SettingsPalette.scrim, 0.62)
-
-                RowLayout {
-                    anchors {
-                        fill: parent
-                        leftMargin: Appearance.px(12)
-                        rightMargin: Appearance.px(12)
-                    }
-                    spacing: Appearance.spacingSmall
-
-                    PanelText {
-                        Layout.fillWidth: true
-                        text: WallpaperService.currentPath || I18n.tr("noWallpaperSelected")
-                        color: "white"
-                        elide: Text.ElideMiddle
-                        font.pixelSize: Appearance.smallFontSize
+                    AppText {
+                        anchors.centerIn: parent
+                        anchors.verticalCenterOffset: -Appearance.px(16)
+                        text: "󰸉"
+                        visible: wallpaperPreview.status !== Image.Ready
+                        color: SettingsPalette.primaryContainerText
+                        opacity: 0.55
+                        font.family: Appearance.iconFontFamily
+                        font.pixelSize: Appearance.px(54)
                     }
 
-                    ActionButton {
+                    Image {
+                        id: wallpaperPreview
+                        anchors.fill: parent
+                        source: WallpaperService.fileUrl(WallpaperService.currentPath)
+                        sourceSize.width: Math.max(1, Math.ceil(width * (Window.window?.devicePixelRatio ?? 1)))
+                        fillMode: WallpaperService.imageFillMode
+                        asynchronous: true
+                        cache: false
+                        smooth: true
+                        mipmap: true
+                    }
 
-                        useBarPalette: SettingsPalette.glassMode
-                        icon: "󰈔"
-                        label: I18n.tr("chooseFile")
-                        onClicked: wallpaperFileDialog.open()
+                    Rectangle {
+                        anchors {
+                            left: parent.left
+                            right: parent.right
+                            bottom: parent.bottom
+                        }
+                        height: Appearance.px(82)
+                        gradient: Gradient {
+                            GradientStop { position: 0; color: "transparent" }
+                            GradientStop { position: 1; color: "#cc000000" }
+                        }
+
+                        RowLayout {
+                            anchors {
+                                fill: parent
+                                topMargin: Appearance.px(26)
+                                leftMargin: Appearance.px(12)
+                                rightMargin: Appearance.px(12)
+                            }
+                            spacing: Appearance.spacingSmall
+
+                            PanelText {
+                                Layout.fillWidth: true
+                                text: WallpaperService.currentPath || I18n.tr("noWallpaperSelected")
+                                color: "white"
+                                elide: Text.ElideMiddle
+                                font.pixelSize: Appearance.smallFontSize
+                            }
+
+                            ActionButton {
+                                useBarPalette: SettingsPalette.glassMode
+                                icon: "󰈔"
+                                label: I18n.tr("chooseFile")
+                                onClicked: wallpaperFileDialog.open()
+                            }
+                        }
                     }
                 }
-            }
-        }
-
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: Appearance.spacingSmall
-
-            ActionButton {
-
-                useBarPalette: SettingsPalette.glassMode
-                icon: "󰒮"
-                label: I18n.tr("previous")
-                enabled: WallpaperService.wallpapers.length > 0
-                opacity: enabled ? 1 : 0.4
-                onClicked: WallpaperService.previous()
-            }
-
-            ActionButton {
-
-                useBarPalette: SettingsPalette.glassMode
-                icon: "󰒝"
-                label: I18n.tr("random")
-                enabled: WallpaperService.wallpapers.length > 0
-                opacity: enabled ? 1 : 0.4
-                onClicked: WallpaperService.random()
-            }
-
-            ActionButton {
-
-                useBarPalette: SettingsPalette.glassMode
-                icon: "󰒭"
-                label: I18n.tr("next")
-                enabled: WallpaperService.wallpapers.length > 0
-                opacity: enabled ? 1 : 0.4
-                onClicked: WallpaperService.next()
-            }
-
-            Item {
-                Layout.fillWidth: true
-            }
-
-            ActionButton {
-
-                useBarPalette: SettingsPalette.glassMode
-                icon: "󰉋"
-                label: I18n.tr("wallpaperDirectory")
-                onClicked: wallpaperFolderDialog.open()
-            }
-        }
-
-        ColumnLayout {
-            Layout.fillWidth: true
-            spacing: Appearance.spacingSmall
-
-            PanelText {
-                text: I18n.tr("wallpaperDisplayMode")
-                color: SettingsPalette.layer0Text
-                font.weight: Font.DemiBold
-            }
-
-            RowLayout {
-                Layout.alignment: Qt.AlignHCenter
-                spacing: Appearance.spacingSmall
-
-                Repeater {
-                    model: root.wallpaperModes
-
-                    delegate: ModeButton {
-                        required property var modelData
-
-                        label: I18n.tr(modelData.key)
-                        selected: ShellSettings.wallpaperFillMode === modelData.value
-                        onClicked: ShellSettings.wallpaperFillMode = modelData.value
-                    }
-                }
-            }
-        }
-
-        ColumnLayout {
-            Layout.fillWidth: true
-            spacing: Appearance.spacingSmall
-
-            PanelText {
-                text: I18n.tr("wallpaperTransition")
-                color: SettingsPalette.layer0Text
-                font.weight: Font.DemiBold
-            }
-
-            Flow {
-                Layout.fillWidth: true
-                spacing: Appearance.spacingSmall
-
-                Repeater {
-                    model: root.wallpaperTransitions
-
-                    delegate: ModeButton {
-                        required property var modelData
-
-                        label: I18n.tr(modelData.key)
-                        selected: ShellSettings.wallpaperTransition === modelData.value
-                        onClicked: ShellSettings.wallpaperTransition = modelData.value
-                    }
-                }
-            }
-        }
-
-        Rectangle {
-            Layout.fillWidth: true
-            implicitHeight: themeOptions.implicitHeight + Appearance.px(20)
-            radius: Appearance.smallRadius
-            color: SettingsPalette.layer3
-            border.width: 1
-            border.color: SettingsPalette.outline
-
-            ColumnLayout {
-                id: themeOptions
-                anchors {
-                    left: parent.left
-                    right: parent.right
-                    top: parent.top
-                    margins: Appearance.spacingMedium
-                }
-                spacing: Appearance.spacingSmall
 
                 RowLayout {
                     Layout.fillWidth: true
+                    spacing: Appearance.spacingSmall
 
-                    ColumnLayout {
+                    ActionButton {
+                        useBarPalette: SettingsPalette.glassMode
+                        icon: "󰒮"
+                        label: I18n.tr("previous")
+                        enabled: WallpaperService.wallpapers.length > 0
+                        opacity: enabled ? 1 : 0.4
+                        onClicked: WallpaperService.previous()
+                    }
+
+                    ActionButton {
+                        useBarPalette: SettingsPalette.glassMode
+                        icon: "󰒝"
+                        label: I18n.tr("random")
+                        enabled: WallpaperService.wallpapers.length > 0
+                        opacity: enabled ? 1 : 0.4
+                        onClicked: WallpaperService.random()
+                    }
+
+                    ActionButton {
+                        useBarPalette: SettingsPalette.glassMode
+                        icon: "󰒭"
+                        label: I18n.tr("next")
+                        enabled: WallpaperService.wallpapers.length > 0
+                        opacity: enabled ? 1 : 0.4
+                        onClicked: WallpaperService.next()
+                    }
+
+                    Item {
                         Layout.fillWidth: true
-                        spacing: 0
+                    }
+
+                    ActionButton {
+                        useBarPalette: SettingsPalette.glassMode
+                        icon: "󰉋"
+                        label: I18n.tr("wallpaperDirectory")
+                        onClicked: wallpaperFolderDialog.open()
+                    }
+                }
+
+                SettingsCard {
+                    PanelText {
+                        text: I18n.tr("wallpaperDisplayMode")
+                        color: SettingsPalette.layer0Text
+                        font.weight: Font.DemiBold
+                    }
+
+                    GridLayout {
+                        Layout.fillWidth: true
+                        columns: I18n.language === "en_US" || styleColumn.width < Appearance.px(640) ? 4 : 7
+                        uniformCellWidths: true
+                        columnSpacing: Appearance.px(5)
+                        rowSpacing: Appearance.px(5)
+
+                        Repeater {
+                            model: root.wallpaperModes
+
+                            delegate: ChoiceChip {
+                                useBarPalette: SettingsPalette.glassMode
+                                required property var modelData
+
+                                label: I18n.tr(modelData.key)
+                                selected: ShellSettings.wallpaperFillMode === modelData.value
+                                onChosen: ShellSettings.wallpaperFillMode = modelData.value
+                            }
+                        }
+                    }
+                }
+
+                SettingsCard {
+                    PanelText {
+                        text: I18n.tr("wallpaperTransition")
+                        color: SettingsPalette.layer0Text
+                        font.weight: Font.DemiBold
+                    }
+
+                    GridLayout {
+                        Layout.fillWidth: true
+                        columns: 3
+                        uniformCellWidths: true
+                        columnSpacing: Appearance.px(5)
+                        rowSpacing: Appearance.px(5)
+
+                        Repeater {
+                            model: root.wallpaperTransitions
+
+                            delegate: ChoiceChip {
+                                useBarPalette: SettingsPalette.glassMode
+                                required property var modelData
+
+                                label: I18n.tr(modelData.key)
+                                selected: ShellSettings.wallpaperTransition === modelData.value
+                                onChosen: ShellSettings.wallpaperTransition = modelData.value
+                            }
+                        }
+                    }
+                }
+
+                SettingsCard {
+                    RowLayout {
+                        Layout.fillWidth: true
+
+                        SettingsDescription {
+                            title: I18n.tr("wallpaperAutoTheme")
+                            hint: I18n.tr("wallpaperAutoThemeHint")
+                        }
+
+                        SettingSwitch {
+                            useBarPalette: SettingsPalette.glassMode
+                            checked: ShellSettings.wallpaperAutoTheme
+                            onToggled: checked => ShellSettings.wallpaperAutoTheme = checked
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: Appearance.spacingSmall
 
                         PanelText {
-                            text: I18n.tr("wallpaperAutoTheme")
+                            Layout.fillWidth: true
+                            text: I18n.tr("colorMode")
                             color: SettingsPalette.layer0Text
                         }
 
-                        PanelText {
-                            text: I18n.tr("wallpaperAutoThemeHint")
-                            color: SettingsPalette.subtext
-                            font.pixelSize: Appearance.smallFontSize
-                        }
+                        SettingsModePicker {}
                     }
 
-                    SettingSwitch {
+                    PanelText {
+                        text: I18n.tr("matugenScheme")
+                        color: SettingsPalette.layer0Text
+                        font.weight: Font.DemiBold
+                    }
 
-                        useBarPalette: SettingsPalette.glassMode
-                        checked: ShellSettings.wallpaperAutoTheme
-                        onToggled: checked => ShellSettings.wallpaperAutoTheme = checked
+                    GridLayout {
+                        Layout.fillWidth: true
+                        columns: 3
+                        uniformCellWidths: true
+                        columnSpacing: Appearance.px(6)
+                        rowSpacing: Appearance.px(6)
+
+                        Repeater {
+                            model: root.schemes
+
+                            delegate: ActionButton {
+                                useBarPalette: SettingsPalette.glassMode
+                                required property var modelData
+                                Layout.fillWidth: true
+                                icon: "󰏘"
+                                label: I18n.tr(modelData.key)
+                                selected: Theme.scheme === modelData.value
+                                onClicked: Theme.setScheme(modelData.value)
+                            }
+                        }
                     }
                 }
 
                 RowLayout {
                     Layout.fillWidth: true
-                    spacing: Appearance.spacingSmall
 
                     PanelText {
                         Layout.fillWidth: true
-                        text: I18n.tr("colorMode")
+                        text: I18n.tr("wallpapers") + "  " + WallpaperService.wallpapers.length
                         color: SettingsPalette.layer0Text
+                        font.weight: Font.DemiBold
                     }
 
-                    ActionButton {
-
-                        useBarPalette: SettingsPalette.glassMode
-                        icon: "󰖔"
-                        label: I18n.tr("light")
-                        selected: Theme.mode === "light"
-                        onClicked: Theme.setMode("light")
-                    }
-
-                    ActionButton {
-
-                        useBarPalette: SettingsPalette.glassMode
-                        icon: "󰖙"
-                        label: I18n.tr("dark")
-                        selected: Theme.mode === "dark"
-                        onClicked: Theme.setMode("dark")
+                    PanelText {
+                        Layout.maximumWidth: styleColumn.width * 0.65
+                        text: WallpaperService.directory
+                        color: SettingsPalette.subtext
+                        elide: Text.ElideMiddle
+                        font.pixelSize: Appearance.smallFontSize
                     }
                 }
 
-                PanelText {
-                    text: I18n.tr("matugenScheme")
-                    color: SettingsPalette.layer0Text
-                    font.weight: Font.DemiBold
-                }
+                GridView {
+                    id: wallpaperGrid
+                    property ScrollWheelHandler scrollWheel: ScrollWheelHandler { flickable: wallpaperGrid; }
 
-                GridLayout {
+                    readonly property int columnCount:
+                        width >= Appearance.px(660) ? 3 : 2
+
                     Layout.fillWidth: true
-                    columns: 3
-                    columnSpacing: Appearance.px(6)
-                    rowSpacing: Appearance.px(6)
+                    visible: count > 0
+                    Layout.preferredHeight: Math.min(Appearance.px(680),
+                        Math.ceil(count / columnCount) * cellHeight)
+                    clip: true
+                    cellWidth: Math.floor(width / columnCount)
+                    cellHeight: Math.max(
+                        Appearance.px(160),
+                        Math.round(cellWidth * 0.62))
+                    model: WallpaperService.wallpapers
 
-                    Repeater {
-                        model: root.schemes
+                    delegate: Item {
+                        id: wallpaperTile
+                        required property var modelData
+                        width: wallpaperGrid.cellWidth
+                        height: wallpaperGrid.cellHeight
 
-                        delegate: ActionButton {
+                        SettingsWallpaperFrame {
+                            anchors {
+                                fill: parent
+                                margins: Appearance.spacingTiny
+                            }
+                            radius: Appearance.smallRadius
+                            color: SettingsPalette.layer1
+                            border.width: wallpaperTile.modelData === WallpaperService.currentPath ? 3 : 1
+                            border.color: wallpaperTile.modelData === WallpaperService.currentPath ? SettingsPalette.primary : SettingsPalette.outline
 
-                            useBarPalette: SettingsPalette.glassMode
-                            required property var modelData
-                            Layout.fillWidth: true
-                            icon: "󰏘"
-                            label: I18n.tr(modelData.key)
-                            selected: Theme.scheme === modelData.value
-                            onClicked: Theme.setScheme(modelData.value)
+                            Image {
+                                anchors.fill: parent
+                                source: WallpaperService.previewUrl(wallpaperTile.modelData)
+                                fillMode: Image.PreserveAspectCrop
+                                asynchronous: true
+                                sourceSize.width: Math.ceil(width)
+                                sourceSize.height: Math.ceil(height)
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: WallpaperService.apply(wallpaperTile.modelData)
+                            }
                         }
                     }
-                }
-            }
-        }
 
-        RowLayout {
-            Layout.fillWidth: true
-
-            PanelText {
-                Layout.fillWidth: true
-                text: I18n.tr("wallpapers") + "  " + WallpaperService.wallpapers.length
-                color: SettingsPalette.layer0Text
-                font.weight: Font.DemiBold
-            }
-
-            PanelText {
-                text: WallpaperService.directory
-                color: SettingsPalette.subtext
-                elide: Text.ElideMiddle
-                font.pixelSize: Appearance.smallFontSize
-            }
-        }
-
-        GridView {
-            id: wallpaperGrid
-            property ScrollWheelHandler scrollWheel: ScrollWheelHandler { flickable: wallpaperGrid; }
-
-            readonly property int columnCount:
-                width >= Appearance.px(660) ? 3 : 2
-
-            Layout.fillWidth: true
-            Layout.minimumHeight: Appearance.px(500)
-            Layout.preferredHeight: Math.min(
-                Appearance.px(680),
-                Math.max(
-                    Appearance.px(500),
-                    Math.ceil(WallpaperService.wallpapers.length
-                        / Math.max(1, columnCount))
-                        * cellHeight))
-            clip: true
-            cellWidth: Math.floor(width / columnCount)
-            cellHeight: Math.max(
-                Appearance.px(160),
-                Math.round(cellWidth * 0.62))
-            model: WallpaperService.wallpapers
-
-            delegate: Item {
-                required property var modelData
-                width: wallpaperGrid.cellWidth
-                height: wallpaperGrid.cellHeight
-
-                Rectangle {
-                    anchors {
-                        fill: parent
-                        margins: Appearance.spacingTiny
-                    }
-                    radius: Appearance.smallRadius
-                    color: SettingsPalette.layer1
-                    border.width: modelData === WallpaperService.currentPath ? 3 : 1
-                    border.color: modelData === WallpaperService.currentPath ? SettingsPalette.primary : SettingsPalette.outline
-                    clip: true
-
-                    Image {
-                        anchors.fill: parent
-                        source: WallpaperService.previewUrl(modelData)
-                        fillMode: Image.PreserveAspectCrop
-                        asynchronous: true
-                        sourceSize.width: Math.ceil(width)
-                        sourceSize.height: Math.ceil(height)
-                    }
-
-                    MouseArea {
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: WallpaperService.apply(modelData)
+                    Controls.ScrollBar.vertical: Controls.ScrollBar {
+                        policy: Controls.ScrollBar.AsNeeded
                     }
                 }
-            }
-
-            Controls.ScrollBar.vertical: Controls.ScrollBar {
-                policy: Controls.ScrollBar.AsNeeded
-            }
-        }
             }
         }
     }

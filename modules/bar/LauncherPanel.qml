@@ -2,10 +2,8 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls as Controls
-import QtQuick.Effects
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Widgets
 import qs.common
 import qs.common.widgets
 
@@ -48,7 +46,9 @@ Item {
     }
 
     implicitWidth: Appearance.px(500)
-    implicitHeight: Appearance.px(560)
+    implicitHeight: Appearance.px(600)
+    readonly property color detailColor: Appearance.mix(Appearance.barLayer1Text, Appearance.barSubtext, 0.35)
+    readonly property bool compact: height < Appearance.px(360)
 
     function searchableText(entry) {
         return [
@@ -101,18 +101,33 @@ Item {
     function moveSelection(offset) {
         if (applicationList.count === 0)
             return;
+        applicationList.scrollWheel.scrollAnimation.stop();
+        applicationList.cancelFlick();
         const current = Math.max(0, applicationList.currentIndex);
         applicationList.currentIndex = Math.max(0,
             Math.min(applicationList.count - 1, current + offset));
         applicationList.positionViewAtIndex(
             applicationList.currentIndex, ListView.Contain);
+        // Keep the selected row's text above the viewport fades.
+        const item = applicationList.currentItem;
+        if (!item || viewport.scrollExtent <= 0)
+            return;
+        const margin = viewport.fadeLength;
+        const top = item.y - margin;
+        const bottom = item.y + item.height + margin - applicationList.height;
+        const offsetY = Math.min(top, Math.max(bottom, applicationList.contentY));
+        applicationList.contentY = Math.max(applicationList.originY,
+            Math.min(applicationList.originY + viewport.scrollExtent, offsetY));
     }
 
     onActiveChanged: {
         if (active) {
             applicationList.currentIndex =
                 filteredApplications.length > 0 ? 0 : -1;
-            Qt.callLater(() => searchInput.forceActiveFocus());
+            Qt.callLater(() => {
+                if (root.active)
+                    searchInput.forceActiveFocus();
+            });
         } else {
             searchInput.clear();
             applicationList.currentIndex = -1;
@@ -121,6 +136,7 @@ Item {
 
     component PanelText: AppText {
         color: Appearance.barLayer1Text
+        textFormat: Text.PlainText
         font {
             family: Appearance.fontFamily
             pixelSize: Appearance.fontSize
@@ -130,19 +146,36 @@ Item {
     ColumnLayout {
         anchors {
             fill: parent
-            margins: Appearance.panelPadding
+            margins: Appearance.spacingSmall
         }
-        spacing: Appearance.spacingMedium
+        spacing: Appearance.px(10)
+
+        PopupHeader {
+            visible: !root.compact
+            useBarPalette: true
+            showDivider: false
+            contentLeftMargin: Appearance.spacingTiny
+            contentRightMargin: Appearance.spacingTiny
+            icon: "✦"
+            iconSize: Appearance.px(20)
+            iconSlotSize: Appearance.px(32)
+            iconBackground: Appearance.barPrimaryContainer
+            iconColor: Appearance.barPrimaryContainerText
+            title: I18n.tr("applications")
+            titleFontSize: Appearance.largeFontSize + Appearance.px(1)
+            titleFontWeight: Font.Bold
+
+            CountBadge { count: root.filteredApplications.length }
+        }
 
         LauncherSearchSurface {
             Layout.fillWidth: true
-            implicitHeight: Appearance.px(45)
             highlighted: searchInput.activeFocus
 
             RowLayout {
                 anchors {
                     fill: parent
-                    leftMargin: Appearance.px(12)
+                    leftMargin: Appearance.px(15)
                     rightMargin: Appearance.px(8)
                 }
                 spacing: Appearance.spacingSmall
@@ -154,7 +187,7 @@ Item {
                     font {
                         family: Appearance.iconFontFamily
                         weight: Font.Normal
-                        pixelSize: Appearance.px(17)
+                        pixelSize: Appearance.px(19)
                     }
                 }
 
@@ -162,10 +195,13 @@ Item {
                     id: searchInput
 
                     Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    Layout.minimumWidth: 0
                     padding: 0
+                    verticalAlignment: TextInput.AlignVCenter
                     placeholderText: I18n.tr("searchApplications")
                     color: Appearance.barLayer0Text
-                    placeholderTextColor: Appearance.barSubtext
+                    placeholderTextColor: root.detailColor
                     selectionColor: Appearance.barPrimaryContainer
                     selectedTextColor: Appearance.barPrimaryContainerText
                     selectByMouse: true
@@ -176,6 +212,7 @@ Item {
                     }
 
                     onTextChanged: {
+                        applicationList.scrollWheel.scrollAnimation.stop();
                         applicationList.currentIndex =
                             root.filteredApplications.length > 0 ? 0 : -1;
                         applicationList.positionViewAtBeginning();
@@ -199,59 +236,26 @@ Item {
                     }
                 }
 
-                Rectangle {
+                CloseButton {
                     visible: searchInput.text.length > 0
-                    implicitWidth: Appearance.px(25)
-                    implicitHeight: Appearance.px(25)
-                    radius: Appearance.fullRadius
-                    color: clearArea.containsMouse
-                        ? Appearance.barLayer1Active : "transparent"
-
-                    AppText {
-                        anchors.centerIn: parent
-                        text: "󰅖"
-                        color: Appearance.barSubtext
-                        font {
-                            family: Appearance.iconFontFamily
-                            weight: Font.Normal
-                            pixelSize: Appearance.px(13)
-                        }
-                    }
-
-                    MouseArea {
-                        id: clearArea
-
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: searchInput.clear()
+                    iconColor: root.detailColor
+                    hoverColor: Appearance.barLayer1Active
+                    onClicked: {
+                        searchInput.clear();
+                        searchInput.forceActiveFocus();
                     }
                 }
             }
         }
 
-        RowLayout {
-            Layout.fillWidth: true
-            Layout.leftMargin: Appearance.px(3)
-            Layout.rightMargin: Appearance.px(3)
-
-            PanelText {
-                Layout.fillWidth: true
-                text: I18n.tr("applications")
-                color: Appearance.barLayer0Text
-                font.weight: Font.DemiBold
-            }
-
-            PanelText {
-                text: I18n.tr("launcherAppCount").arg(root.filteredApplications.length)
-                color: Appearance.barSubtext
-                font.pixelSize: Appearance.smallFontSize
-            }
-        }
-
-        Item {
+        FadingViewport {
+            id: viewport
             Layout.fillWidth: true
             Layout.fillHeight: true
+            Layout.minimumHeight: 0
+            radius: Appearance.panelRadius
+            fadeFlickable: applicationList
+            layer.enabled: scrollExtent > 0 && GraphicsInfo.api !== GraphicsInfo.Software
 
             ListView {
                 id: applicationList
@@ -260,7 +264,7 @@ Item {
                 anchors.fill: parent
                 visible: count > 0
                 clip: true
-                spacing: Appearance.spacingTiny
+                spacing: Appearance.px(3)
                 model: root.filteredApplications
                 currentIndex: count > 0 ? 0 : -1
                 boundsBehavior: Flickable.StopAtBounds
@@ -276,14 +280,28 @@ Item {
                     required property var modelData
                     required property int index
 
+                    readonly property bool selected: ListView.isCurrentItem
+                    readonly property color ink: selected
+                        ? Appearance.barPrimaryContainerText : Appearance.barLayer0Text
+                    readonly property real endRadius: Appearance.panelRadius
+
                     width: ListView.view.width
-                    height: Appearance.px(64)
-                    radius: Appearance.cardRadius
-                    color: applicationEntry.ListView.isCurrentItem
-                        ? Appearance.barPrimaryContainer
-                        : entryArea.containsMouse
-                            ? Appearance.barLayer1Hover
-                            : Appearance.withAlpha(Appearance.barLayer1Hover, 0)
+                    height: Math.max(Appearance.px(59), labels.implicitHeight + Appearance.spacingMedium)
+                    radius: selected ? endRadius : Appearance.detailRadius
+                    topLeftRadius: index === 0 ? endRadius : radius
+                    topRightRadius: topLeftRadius
+                    bottomLeftRadius: index === applicationList.count - 1 ? endRadius : radius
+                    bottomRightRadius: bottomLeftRadius
+                    color: selected ? Appearance.barPrimaryContainer : Appearance.barLayer1
+
+                    Behavior on radius {
+                        NumberAnimation { duration: Appearance.fastDuration; easing.type: Easing.OutCubic }
+                    }
+
+                    Behavior on color {
+                        enabled: !Theme.paletteTransitionRunning
+                        ColorAnimation { duration: Appearance.fastDuration }
+                    }
 
                     MouseArea {
                         id: entryArea
@@ -291,9 +309,12 @@ Item {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onEntered:
-                            applicationList.currentIndex =
-                                applicationEntry.index
+                        // Re-filtering under a stationary mouse must not replace
+                        // the first result or undo arrow-key selection.
+                        onPositionChanged: {
+                            if (!applicationList.moving)
+                                applicationList.currentIndex = applicationEntry.index;
+                        }
                         onClicked:
                             root.launch(applicationEntry.modelData)
                     }
@@ -301,39 +322,31 @@ Item {
                     RowLayout {
                         anchors {
                             fill: parent
-                            leftMargin: Appearance.px(9)
-                            rightMargin: Appearance.px(10)
+                            leftMargin: Appearance.px(12)
+                            rightMargin: Appearance.px(14)
                         }
                         spacing: Appearance.px(11)
 
                         LauncherIcon {
-                            iconSize: Appearance.px(42)
+                            iconSize: Appearance.px(38)
                             iconName: applicationEntry.modelData.icon
                             hovered: entryArea.containsMouse
                             pressed: entryArea.pressed
                         }
 
                         ColumnLayout {
+                            id: labels
                             Layout.fillWidth: true
                             Layout.minimumWidth: 0
-                            spacing: 0
+                            spacing: Appearance.px(1)
 
                             PanelText {
                                 Layout.fillWidth: true
                                 text: applicationEntry.modelData.name
-                                color: applicationEntry.ListView.isCurrentItem
-                                        || entryArea.containsMouse
-                                    ? Appearance.barPrimaryContainerText
-                                    : Appearance.barLayer0Text
+                                color: applicationEntry.ink
                                 elide: Text.ElideRight
                                 font.weight: Font.DemiBold
-
-                                Behavior on color {
-                                    enabled: !Theme.paletteTransitionRunning
-                                    ColorAnimation {
-                                        duration: Appearance.fastDuration
-                                    }
-                                }
+                                font.pixelSize: Appearance.fontSize + Appearance.px(1)
                             }
 
                             PanelText {
@@ -341,47 +354,31 @@ Item {
                                 text: applicationEntry.modelData.comment
                                     || applicationEntry.modelData.genericName
                                     || applicationEntry.modelData.id
-                                color: applicationEntry.ListView.isCurrentItem
-                                        || entryArea.containsMouse
-                                    ? Appearance.withAlpha(
-                                        Appearance.barPrimaryContainerText,
-                                        0.72)
-                                    : Appearance.barSubtext
+                                color: applicationEntry.selected
+                                    ? Appearance.withAlpha(applicationEntry.ink, 0.82) : root.detailColor
                                 elide: Text.ElideRight
                                 font.pixelSize: Appearance.smallFontSize
-
-                                Behavior on color {
-                                    enabled: !Theme.paletteTransitionRunning
-                                    ColorAnimation {
-                                        duration: Appearance.fastDuration
-                                    }
-                                }
                             }
                         }
 
-                        // AppText {
-                        //     text: "↵"
-                        //     color: applicationEntry.ListView.isCurrentItem
-                        //         ? Appearance.barPrimary : Appearance.barSubtext
-                        //     opacity: applicationEntry.ListView.isCurrentItem
-                        //         || entryArea.containsMouse ? 1 : 0
-                        //     font {
-                        //         family: Appearance.fontFamily
-                        //         weight: Font.Normal
-                        //         pixelSize: Appearance.px(18)
-                        //     }
+                        Rectangle {
+                            implicitWidth: Appearance.px(28)
+                            implicitHeight: implicitWidth
+                            radius: height / 2
+                            color: Appearance.withAlpha(applicationEntry.ink, entryArea.pressed ? 0.20 : 0.10)
+                            opacity: applicationEntry.selected ? 1 : 0
 
-                        //     Behavior on opacity {
-                        //         NumberAnimation {
-                        //             duration: Appearance.fastDuration
-                        //         }
-                        //     }
-                        // }
-                    }
+                            AppText {
+                                anchors.centerIn: parent
+                                text: "󰌑"
+                                color: applicationEntry.ink
+                                font.family: Appearance.iconFontFamily
+                                font.pixelSize: Appearance.px(15)
+                            }
 
-                    Behavior on color {
-                        ColorAnimation {
-                            duration: Appearance.fastDuration
+                            Behavior on opacity {
+                                NumberAnimation { duration: Appearance.fastDuration }
+                            }
                         }
                     }
                 }
@@ -390,53 +387,75 @@ Item {
             ColumnLayout {
                 anchors.centerIn: parent
                 visible: applicationList.count === 0
-                spacing: Appearance.spacingSmall
+                spacing: Appearance.spacingMedium
 
-                AppText {
+                Rectangle {
                     Layout.alignment: Qt.AlignHCenter
-                    text: "󰍉"
-                    color: Appearance.barPrimary
-                    font {
-                        family: Appearance.iconFontFamily
-                        weight: Font.Normal
-                        pixelSize: Appearance.px(34)
+                    implicitWidth: Appearance.px(60)
+                    implicitHeight: implicitWidth
+                    radius: Appearance.featureRadius
+                    color: Appearance.barPrimaryContainer
+                    AppText {
+                        anchors.centerIn: parent
+                        text: "󰍉"
+                        color: Appearance.barPrimaryContainerText
+                        font.family: Appearance.iconFontFamily
+                        font.pixelSize: Appearance.px(28)
                     }
                 }
 
                 PanelText {
                     Layout.alignment: Qt.AlignHCenter
                     text: I18n.tr("noApplicationsFound")
-                    color: Appearance.barSubtext
+                    font.weight: Font.DemiBold
                 }
             }
-        }
-        Rectangle {
-            Layout.fillWidth: true
-            implicitHeight: 1
-            color: Appearance.withAlpha(Appearance.barOutline, 0.45)
         }
 
         RowLayout {
             Layout.fillWidth: true
-            spacing: Appearance.spacingSmall
+            Layout.leftMargin: Appearance.spacingTiny
+            Layout.rightMargin: Appearance.spacingTiny
+            visible: !root.compact && root.width >= Appearance.px(350)
+            spacing: Appearance.spacingLarge
 
-            PanelText {
-                Layout.fillWidth: true
-                text: I18n.tr("launcherNavigateHint")
-                color: Appearance.barSubtext
-                font.pixelSize: Appearance.smallFontSize
-            }
-            PanelText {
-                text: I18n.tr("launcherOpenHint")
-                color: Appearance.barSubtext
-                font.pixelSize: Appearance.smallFontSize
-            }
-            PanelText {
-                text: I18n.tr("launcherCloseHint")
-                color: Appearance.barSubtext
-                font.pixelSize: Appearance.smallFontSize
+            Repeater {
+                model: [
+                    { key: "↑ ↓", label: I18n.tr("launcherSelect") },
+                    { key: "Enter", label: I18n.tr("launcherOpen") },
+                    { key: "Esc", label: I18n.tr("close") }
+                ]
+
+                delegate: RowLayout {
+                    id: shortcut
+                    required property var modelData
+                    required property int index
+                    spacing: Appearance.px(6)
+                    Layout.fillWidth: index === 0
+                    opacity: applicationList.count > 0 || index === 2 ? 1 : 0.48
+
+                    Rectangle {
+                        implicitWidth: keyText.implicitWidth + Appearance.spacingMedium
+                        implicitHeight: Appearance.px(22)
+                        radius: Appearance.px(7)
+                        color: Appearance.barLayer2
+                        PanelText {
+                            id: keyText
+                            anchors.centerIn: parent
+                            text: shortcut.modelData.key
+                            font.pixelSize: Appearance.smallFontSize
+                            font.weight: Font.DemiBold
+                        }
+                    }
+
+                    PanelText {
+                        Layout.fillWidth: shortcut.index === 0
+                        text: shortcut.modelData.label
+                        color: root.detailColor
+                        font.pixelSize: Appearance.smallFontSize
+                    }
+                }
             }
         }
-
     }
 }

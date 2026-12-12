@@ -10,7 +10,8 @@ Controls.Slider {
     property bool useBarPalette: false
     property string valueText: ""
     property string iconText: ""
-    property color iconColor: palette.layer1Text
+    property color iconColor: controlPalette.layer1Text
+    readonly property color fillText: useBarPalette ? Appearance.barOnPrimary : Theme.palette.m3onPrimary
     signal iconActivated
 
     implicitHeight: Appearance.largeControlHeight
@@ -20,7 +21,7 @@ Controls.Slider {
     bottomPadding: 0
 
     BarPalette {
-        id: palette
+        id: controlPalette
         enabled: root.useBarPalette
     }
 
@@ -44,7 +45,7 @@ Controls.Slider {
             radius: Math.min(Appearance.fieldRadius, width / 2)
             topRightRadius: Math.min(Appearance.detailRadius, width / 2)
             bottomRightRadius: topRightRadius
-            color: root.enabled ? palette.primary : palette.layer1Active
+            color: root.enabled ? controlPalette.primary : controlPalette.layer1Active
         }
 
         Rectangle {
@@ -55,21 +56,20 @@ Controls.Slider {
             radius: Math.min(Appearance.fieldRadius, width / 2)
             topLeftRadius: Math.min(Appearance.detailRadius, width / 2)
             bottomLeftRadius: topLeftRadius
-            color: palette.layer1Active
+            color: controlPalette.layer1Active
             border.width: 1
-            border.color: Appearance.withAlpha(palette.outline, 0.5)
+            border.color: Appearance.withAlpha(controlPalette.outline, 0.5)
         }
 
         AppText {
-            anchors {
-                left: parent.left
-                leftMargin: Appearance.controlRadius
-                verticalCenter: parent.verticalCenter
-            }
+            readonly property bool fitsFill: sliderTrack.handleCenter - sliderTrack.handleGap
+                >= width + Appearance.controlRadius + Appearance.spacingTiny
+
+            anchors.verticalCenter: parent.verticalCenter
+            x: fitsFill ? Appearance.controlRadius
+                : sliderTrack.handleCenter + sliderTrack.handleGap + Appearance.spacingSmall
             text: root.valueText
-            color: root.enabled && root.visualPosition >= 0.1
-                ? SettingsPalette.glassMode ? palette.onPrimary : palette.layer1Active 
-                : palette.layer1Text
+            color: root.enabled && fitsFill ? root.fillText : controlPalette.layer1Text
             font {
                 family: Appearance.fontFamily
                 pixelSize: Appearance.smallFontSize
@@ -77,20 +77,20 @@ Controls.Slider {
         }
 
         Item {
-            anchors {
-                right: parent.right
-                rightMargin: Appearance.px(5)
-                verticalCenter: parent.verticalCenter
-            }
+            id: iconSlot
+            readonly property bool fitsTrack: sliderTrack.handleCenter + sliderTrack.handleGap
+                <= parent.width - width - Appearance.spacingTiny
+
+            anchors.verticalCenter: parent.verticalCenter
+            x: fitsTrack ? parent.width - width - Appearance.px(5)
+                : sliderTrack.handleCenter - sliderTrack.handleGap - width
             width: Appearance.iconButtonSize
             height: parent.height
 
             AppText {
                 anchors.centerIn: parent
                 text: root.iconText
-                color: root.enabled && root.visualPosition >= 0.95
-                    ? SettingsPalette.glassMode ? palette.onPrimary : palette.layer1Active 
-                    : root.iconColor
+                color: root.enabled && !iconSlot.fitsTrack ? root.fillText : root.iconColor
                 font {
                     family: Appearance.iconFontFamily
                     weight: Font.Normal
@@ -116,8 +116,8 @@ Controls.Slider {
             width: Appearance.px(3)
             height: width
             radius: width / 2
-            color: root.enabled && root.visualPosition >= 0.99
-                ? palette.onPrimary : palette.subtext
+            visible: sliderTrack.handleCenter + sliderTrack.handleGap < parent.width - Appearance.px(6)
+            color: controlPalette.subtext
         }
     }
 
@@ -130,6 +130,6 @@ Controls.Slider {
         implicitWidth: Appearance.px(3)
         implicitHeight: root.height
         radius: Appearance.fullRadius
-        color: root.enabled ? palette.primary : palette.subtext
+        color: root.enabled ? controlPalette.primary : controlPalette.subtext
     }
 }

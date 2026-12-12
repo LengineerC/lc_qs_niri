@@ -1339,10 +1339,10 @@ Item {
 
         PopupHeader {
             useBarPalette: true
+            showDivider: false
             icon: WeatherService.currentIcon
             iconSize: Appearance.px(22)
             title: I18n.tr("weather")
-            dividerSpacing: Appearance.px(10)
             onCloseClicked: root.closeRequested()
 
             Rectangle {

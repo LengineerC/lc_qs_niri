@@ -26,8 +26,8 @@ Item {
         SystemTray.items.values.some(item =>
             item?.status === Status.NeedsAttention)
 
-    implicitWidth: trayRow.implicitWidth
-    implicitHeight: vertical ? trayRow.implicitHeight : Appearance.barHeight
+    implicitWidth: vertical ? Appearance.barHeight : trayRow.implicitWidth + 2 * Appearance.spacingTiny
+    implicitHeight: vertical ? trayRow.implicitHeight + 2 * Appearance.spacingTiny : Appearance.barHeight
 
     onTrayItemsChanged: reconcileTimer.restart()
 
@@ -99,11 +99,19 @@ Item {
         }
     }
 
+    Rectangle {
+        anchors.centerIn: parent
+        width: root.width - (root.vertical ? 2 * Appearance.spacingTiny : 0)
+        height: root.height - (root.vertical ? 0 : 2 * Appearance.spacingTiny)
+        radius: Math.min(width, height) / 2
+        color: Appearance.barLayer1
+    }
+
     Grid {
         id: trayRow
         columns: root.vertical ? 1 : Math.max(1, root.pinnedItems.length + 1)
 
-        anchors.verticalCenter: parent.verticalCenter
+        anchors.centerIn: parent
         spacing: Appearance.px(2)
 
         MouseArea {
@@ -246,8 +254,7 @@ Item {
                         smooth: true
                         opacity: ShellSettings.monochromeAppIconsActive
                             ? Appearance.monochromeAppIconOpacity : 1
-                        layer.enabled:
-                            ShellSettings.monochromeAppIconsActive
+                        layer.enabled: ShellSettings.monochromeAppIconsActive
                         layer.effect: MultiEffect {
                             saturation: -1
                             brightness: 0.12
@@ -255,7 +262,7 @@ Item {
                         }
                     }
 
-                    AppText {
+                    BarLabel {
                         anchors.centerIn: parent
                         visible: !pinnedIcon.source
                             || pinnedIcon.status === Image.Error

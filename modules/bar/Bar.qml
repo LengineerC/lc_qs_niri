@@ -1,56 +1,13 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Effects
 import Quickshell
 import Quickshell.Wayland
 import qs.common
-import qs.common.widgets
 import qs.modules.sidebar
 import qs.services
 
 Scope {
-    component BarConnectorCorner: Item {
-        id: connectorCorner
-
-        required property var corner
-        property real effectsOpacity: 1
-
-        implicitWidth: Appearance.cornerSize
-        implicitHeight: Appearance.cornerSize
-        clip: true
-
-        MultiEffect {
-            anchors.fill: cornerFill
-            z: 0
-            visible: ShellSettings.shadowEnabled
-            source: cornerFill
-            shadowEnabled: true
-            shadowBlur: 1
-            blurMax: Math.max(1, Math.round(
-                ShellSettings.shadowBlurRadius * Appearance.scale))
-            shadowColor: Appearance.withAlpha(
-                Appearance.barShadow,
-                ShellSettings.shadowOpacity
-                    * Math.max(0, Math.min(1,
-                        connectorCorner.effectsOpacity)))
-            shadowHorizontalOffset: 0
-            shadowVerticalOffset: Math.round(
-                ShellSettings.shadowOffsetY * Appearance.scale)
-            autoPaddingEnabled: true
-        }
-
-        RoundCorner {
-            id: cornerFill
-
-            anchors.fill: parent
-            z: 1
-            implicitSize: Appearance.cornerSize
-            color: Appearance.barSurfaceColor
-            corner: connectorCorner.corner
-        }
-    }
-
     Variants {
         model: Quickshell.screens.filter(screen => screen && screen.name)
 
@@ -65,7 +22,7 @@ Scope {
             // visible at the top edge after the animation finishes.
             readonly property real hiddenOffset:
                 -(Appearance.barHeight
-                    + (ShellSettings.screenCornersEnabled
+                    + (ShellSettings.barCornersEnabled
                         ? Appearance.cornerSize : 0))
             // Keep every part of the glass silhouette active while it slides.
             // The blur is disabled only after the complete shape is offscreen.
@@ -74,7 +31,7 @@ Scope {
                     && NiriService.overviewProgress < 0.999
             readonly property bool connectorGlassEffectActive:
                 ShellSettings.barFrostedGlass
-                    && ShellSettings.screenCornersEnabled
+                    && ShellSettings.barCornersEnabled
                     && NiriService.overviewProgress < 0.999
 
             screen: modelData
@@ -272,80 +229,6 @@ Scope {
                         bottom: parent.bottom
                         left: parent.left
                         right: parent.right
-                    }
-                }
-
-                Item {
-                    // Keep connector shadows behind BarContent so they cannot
-                    // spill over an open panel. The visible corner fill is
-                    // drawn again in the foreground strip below.
-                    z: -1
-                    x: barContent.surfaceX
-                    y: barContent.surfaceY
-                    width: barContent.surfaceWidth
-                    height: barContent.surfaceHeight
-                    rotation: barContent.surfaceRotation
-                    transformOrigin: Item.TopLeft
-                    visible: ShellSettings.screenCornersEnabled
-                        && !ShellSettings.barFrostedGlass
-
-                    BarConnectorCorner {
-                        anchors {
-                            top: parent.top
-                            topMargin: Appearance.barHeight - 1
-                            left: parent.left
-                        }
-                        corner: RoundCorner.CornerEnum.TopLeft
-                        effectsOpacity: barContent.effectsOpacity
-                    }
-
-                    BarConnectorCorner {
-                        anchors {
-                            top: parent.top
-                            topMargin: Appearance.barHeight - 1
-                            right: parent.right
-                        }
-                        corner: RoundCorner.CornerEnum.TopRight
-                        effectsOpacity: barContent.effectsOpacity
-                    }
-                }
-
-                Item {
-                    // Only the visible corner shapes belong above BarContent.
-                    // They cover the bar's bottom-edge shadow without putting
-                    // the connector's own shadow on top of the panel.
-                    z: 1
-                    x: barContent.surfaceX
-                    y: barContent.surfaceY
-                    width: barContent.surfaceWidth
-                    height: barContent.surfaceHeight
-                    rotation: barContent.surfaceRotation
-                    transformOrigin: Item.TopLeft
-                    visible: ShellSettings.screenCornersEnabled
-                        && !ShellSettings.barFrostedGlass
-
-                    RoundCorner {
-                        anchors {
-                            top: parent.top
-                            topMargin: Appearance.barHeight - 1
-                            left: parent.left
-                        }
-                        implicitSize: Appearance.cornerSize
-                        layerEnabled: !ShellSettings.barFrostedGlass
-                        color: Appearance.barSurfaceColor
-                        corner: RoundCorner.CornerEnum.TopLeft
-                    }
-
-                    RoundCorner {
-                        anchors {
-                            top: parent.top
-                            topMargin: Appearance.barHeight - 1
-                            right: parent.right
-                        }
-                        implicitSize: Appearance.cornerSize
-                        layerEnabled: !ShellSettings.barFrostedGlass
-                        color: Appearance.barSurfaceColor
-                        corner: RoundCorner.CornerEnum.TopRight
                     }
                 }
             }

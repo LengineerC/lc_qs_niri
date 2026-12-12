@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import Quickshell.Services.UPower
 import qs.common
@@ -53,10 +52,6 @@ Item {
         wrapMode: Text.Wrap
     }
 
-    component Card: SurfaceCard {
-        useBarPalette: SettingsPalette.glassMode
-    }
-
     component DetailRow: RowLayout {
         id: row
 
@@ -95,35 +90,18 @@ Item {
         onCloseClicked: root.closeRequested()
     }
 
-    Flickable {
+    SettingsScrollArea {
         id: flickable
-
-        property ScrollWheelHandler scrollWheel: ScrollWheelHandler { flickable: flickable }
-
-        anchors {
-            top: header.bottom
-            left: parent.left
-            right: parent.right
-            bottom: parent.bottom
-            topMargin: Appearance.px(5)
-            leftMargin: Appearance.px(18)
-            rightMargin: Appearance.px(10)
-            bottomMargin: Appearance.px(14)
-        }
-        contentWidth: width
-        contentHeight: cards.implicitHeight
-        clip: true
-        boundsBehavior: Flickable.StopAtBounds
-
-        Controls.ScrollBar.vertical: Controls.ScrollBar { policy: Controls.ScrollBar.AsNeeded }
+        pageHeading: header
 
         ColumnLayout {
             id: cards
 
-            width: flickable.width - Appearance.px(10)
+            width: parent.width
             spacing: Appearance.spacingMedium
 
-            Card {
+            SettingsCard {
+                surfaceColor: Appearance.mix(SettingsPalette.card, SettingsPalette.primaryContainer, 0.32)
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: Appearance.spacingMedium
@@ -131,7 +109,7 @@ Item {
                     Rectangle {
                         implicitWidth: Appearance.px(48)
                         implicitHeight: implicitWidth
-                        radius: Appearance.cardRadius
+                        radius: height / 2
                         color: SettingsPalette.primaryContainer
 
                         AppText {
@@ -169,7 +147,7 @@ Item {
 
                 Rectangle {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: Appearance.px(6)
+                    Layout.preferredHeight: Appearance.px(9)
                     visible: BatteryService.hasBattery
                     radius: height / 2
                     color: SettingsPalette.layer1
@@ -205,7 +183,7 @@ Item {
                 }
             }
 
-            Card {
+            SettingsCard {
                 PowerText {
                     text: I18n.tr("powerProfile")
                     font.weight: Font.DemiBold
@@ -245,7 +223,7 @@ Item {
                 }
             }
 
-            Card {
+            SettingsCard {
                 RowLayout {
                     Layout.fillWidth: true
 
@@ -285,7 +263,7 @@ Item {
                 }
             }
 
-            Card {
+            SettingsCard {
                 visible: root.thresholds.length > 0
 
                 PowerText {

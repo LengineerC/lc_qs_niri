@@ -95,6 +95,7 @@ MouseArea {
                 spacing: Appearance.px(3)
 
                 ProgressDisc {
+                    id: meter
                     animated: visible
                     icon: BarResourceMetrics.iconFor(parent.modelData)
                     value: BarResourceMetrics.progressFor(
@@ -113,13 +114,12 @@ MouseArea {
                     Layout.maximumWidth: reservedWidth
                     text: BarResourceMetrics.textFor(
                         parent.modelData, ResourceService)
-                    color: BarResourceMetrics.warningFor(
-                            parent.modelData, ResourceService)
-                        ? Appearance.barError : Appearance.barLayer0Text
+                    color: meter.warning ? Appearance.barWarning : Appearance.barLayer0Text
                     horizontalAlignment: Text.AlignLeft
                     font {
                         family: Appearance.fontFamily
                         pixelSize: Appearance.smallFontSize
+                        weight: meter.warning && ShellSettings.barFrostedGlass ? Font.Bold : Appearance.fontWeight
                     }
                 }
             }

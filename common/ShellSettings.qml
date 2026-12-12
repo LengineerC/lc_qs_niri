@@ -6,6 +6,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.SystemTray
+import "ClockFormat.js" as ClockFormat
 import "SpotlightSearch.js" as SpotlightSearch
 
 Singleton {
@@ -27,6 +28,7 @@ Singleton {
     property real shadowOpacity: 0.45
     property int shadowOffsetY: 4
     property bool screenCornersEnabled: true
+    property bool barCornersEnabled: true
     property string screenCornerColor: "#000000"
     property int animationDuration: 500
     property real popupBezierX1: 0.38
@@ -41,6 +43,7 @@ Singleton {
     property string language: "zh_CN"
     property string spotlightSearchEngine: SpotlightSearch.engineFor().id
     property string timeFormat: "HH:mm"
+    readonly property bool use12HourClock: ClockFormat.isTwelveHour(timeFormat)
     property string dateFormat: "MMM dd ddd"
     // "group" centers the complete middle row; "clock" pins the clock's
     // midpoint to the Bar midpoint.
@@ -94,6 +97,10 @@ Singleton {
         popupBezierX2, popupBezierY2,
         1, 1
     ]
+
+    function setClockCycle(twelve) {
+        timeFormat = ClockFormat.withHourCycle(timeFormat, twelve);
+    }
 
     function stripFileProtocol(path) {
         return String(path).replace(/^file:\/\//, "");
@@ -380,7 +387,7 @@ Singleton {
             return;
 
         settingsStorage.setText(JSON.stringify({
-            version: 30,
+            version: 31,
             showActiveWindowIcon: showActiveWindowIcon,
             showEmptyWorkspaces: showEmptyWorkspaces,
             overviewBlurEnabled: overviewBlurEnabled,
@@ -393,6 +400,7 @@ Singleton {
             shadowOpacity: shadowOpacity,
             shadowOffsetY: shadowOffsetY,
             screenCornersEnabled: screenCornersEnabled,
+            barCornersEnabled: barCornersEnabled,
             screenCornerColor: screenCornerColor,
             animationDuration: animationDuration,
             popupBezier: [
@@ -448,7 +456,7 @@ Singleton {
         let needsMigration = false;
         try {
             const state = JSON.parse(data);
-            if (state.version !== 30 || "launchpadBackgroundMode" in state
+            if (state.version !== 31 || "launchpadBackgroundMode" in state
                     || "launcherUseSpotlight" in state)
                 needsMigration = true;
             if (typeof state.showActiveWindowIcon === "boolean")
@@ -496,6 +504,13 @@ Singleton {
                 screenCornersEnabled = state.screenCornersEnabled;
             else
                 needsMigration = true;
+            if (typeof state.barCornersEnabled === "boolean") {
+                barCornersEnabled = state.barCornersEnabled;
+            } else {
+                // Older configurations used one switch for both sets of corners.
+                barCornersEnabled = screenCornersEnabled;
+                needsMigration = true;
+            }
             if (typeof state.screenCornerColor === "string"
                     && /^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/.test(
                         state.screenCornerColor)) {
@@ -758,6 +773,7 @@ Singleton {
         shadowOpacity = 0.45;
         shadowOffsetY = 4;
         screenCornersEnabled = true;
+        barCornersEnabled = true;
         screenCornerColor = "#000000";
         animationDuration = 500;
         popupBezierX1 = 0.38;
@@ -824,6 +840,7 @@ Singleton {
     onShadowOpacityChanged: scheduleSave()
     onShadowOffsetYChanged: scheduleSave()
     onScreenCornersEnabledChanged: scheduleSave()
+    onBarCornersEnabledChanged: scheduleSave()
     onScreenCornerColorChanged: scheduleSave()
     onAnimationDurationChanged: scheduleSave()
     onPopupBezierX1Changed: scheduleSave()
@@ -1013,6 +1030,10 @@ Singleton {
             root.screenCornersEnabled = enabled;
         }
 
+        function setBarCornersEnabled(enabled: bool): void {
+            root.barCornersEnabled = enabled;
+        }
+
         function reset(): void {
             root.resetDefaults();
         }
@@ -1031,6 +1052,7 @@ Singleton {
                 shadowOpacity: root.shadowOpacity,
                 shadowOffsetY: root.shadowOffsetY,
                 screenCornersEnabled: root.screenCornersEnabled,
+                barCornersEnabled: root.barCornersEnabled,
                 screenCornerColor: root.screenCornerColor,
                 animationDuration: root.animationDuration,
                 popupBezier: root.popupBezierCurve,

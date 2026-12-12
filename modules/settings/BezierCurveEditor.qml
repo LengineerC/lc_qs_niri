@@ -360,7 +360,7 @@ Item {
                         padding: Appearance.px(2)
                         color: activeFocus || hovered ? SettingsPalette.layer1Text
                             : SettingsPalette.subtext
-                        selectedTextColor: SettingsPalette.onPrimary
+                        selectedTextColor: SettingsPalette.primaryText
                         selectionColor: SettingsPalette.primary
                         font.family: Appearance.monospaceFontFamily
                         font.pixelSize: Appearance.smallFontSize
