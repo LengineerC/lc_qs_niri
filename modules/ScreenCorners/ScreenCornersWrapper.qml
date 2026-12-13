@@ -15,7 +15,9 @@ Variants {
         visible: !!modelData?.name && ShellSettings.screenCornersEnabled
         color: "transparent"
         exclusiveZone: -1
-        WlrLayershell.layer: WlrLayer.Overlay
+        // Niri hides the entire Top layer when the fullscreen transition settles.
+        // Keep the corners on the Bar's layer for both entry and exit.
+        WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.namespace: "quickshell:screen-corners"
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
@@ -26,9 +28,7 @@ Variants {
             right: true
         }
 
-        ScreenCorners {
-            outputName: (modelData?.name ?? "")
-        }
+        ScreenCorners {}
 
         mask: Region {
         }

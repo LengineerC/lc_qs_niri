@@ -1,20 +1,10 @@
 import QtQuick
 import QtQuick.Effects
-import Quickshell
 import qs.common
 import qs.common.widgets
-import qs.services
 
 Item {
-    id: root
-
-    required property string outputName
-    readonly property bool outputFullscreen:
-        NiriService.outputActiveWindowIsFullscreen(
-            outputName, width, height)
-
     anchors.fill: parent
-    visible: ShellSettings.screenCornersEnabled && !outputFullscreen
 
     component ScreenCorner: Item {
         id: screenCorner

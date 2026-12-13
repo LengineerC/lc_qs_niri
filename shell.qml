@@ -34,9 +34,6 @@ ShellRoot {
         LeftSidebarService.load();
     }
 
-    ScreenCornersWrapper {
-    }
-
     WallpaperBackground {
     }
 
@@ -69,4 +66,7 @@ ShellRoot {
         onLauncherRequested: outputName => spotlight.showOnOutput(outputName)
     }
 
+    // Map the corners last so they cover the Bar on the same layer.
+    ScreenCornersWrapper {
+    }
 }
