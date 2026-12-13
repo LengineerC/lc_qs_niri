@@ -66,8 +66,32 @@ const before = split.slots[3].start + split.slots[3].size;
 const after = split.slots[4].start;
 assert.ok(Math.abs(after - before - 14) < 1e-8);
 assert.ok(Math.abs(split.separator - (before + after) / 2) < 1e-8);
+assert.equal(split.separatorScale, (split.slots[3].scale + split.slots[4].scale) / 2);
+assert.ok(split.separatorScale > 1);
+assert.equal(context.lensLayout(9, 51, 2, 900, 450, 1, 0, 4, 12).separatorScale, 1);
+assert.equal(context.lensLayout(9, 51, 2, 900, 240, 1.8, 0, 4, 12).separatorScale, 1);
 assert.equal(context.lensLayout(9, 51, 2, 900, 450, 1, 0, 9, 12).separator, -1);
 assert.equal(context.lensLayout(9, 51, 2, 900, 450, 1, 0, 0, 12).separator, -1);
+
+// Crossing the divider must produce the same lens motion as crossing a normal
+// pair of icons. The extra gap contributes to placement, never to the zoom.
+for (const pinned of [1, 6, 10, 11]) {
+    const count = 12, size = 54, gap = 1, extra = 12, viewport = 1600;
+    const step = size + gap;
+    const base = context.lensLayout(count, size, gap, viewport, 0, 1, 0, pinned, extra);
+    const leftCenter = base.slots[pinned - 1].start + size / 2;
+    for (let i = 0; i <= 100; i++) {
+        const t = i / 100;
+        const actual = context.lensLayout(count, size, gap, viewport,
+            leftCenter + t * (step + extra), 1.3, 0, pinned, extra);
+        const ordinary = context.lensLayout(count, size, gap, viewport - extra,
+            leftCenter + t * step, 1.3);
+        assert.ok(Math.abs(actual.start - ordinary.start) < 1e-8);
+        assert.ok(Math.abs(actual.end - ordinary.end - extra) < 1e-8);
+        const left = actual.slots[pinned - 1], right = actual.slots[pinned];
+        assert.ok(Math.abs(right.start - left.start - left.size - gap - extra) < 1e-8);
+    }
+}
 for (const viewport of [300, 475, 500, 900]) {
     for (const pointer of [2, 80, 150, 450, 700]) {
         const layout = context.lensLayout(9, 51, 2, viewport, pointer, 1.8);

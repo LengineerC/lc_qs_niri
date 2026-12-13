@@ -12,26 +12,27 @@ LockCard {
 
     readonly property bool spacious: height >= Appearance.px(246)
     readonly property bool narrow: width < Appearance.px(305)
+    readonly property var today: WeatherService.dailyForecast[0] ?? null
 
     headerIcon: "󰖐"
     headerTitle: I18n.tr("weather")
     headerAccessories: [
-        AppText {
+        LockStatusPill {
             visible: WeatherService.ready
-            text: "󰖎"
-            color: Appearance.barPrimary
-            font.family: Appearance.iconFontFamily
-            font.pixelSize: Appearance.px(16)
-        },
-        AppText {
-            visible: WeatherService.ready
-            text: WeatherService.formatPercent(WeatherService.current.humidity)
-            Accessible.name: I18n.tr("humidity") + " " + text
-            color: Appearance.barLayer1Text
-            font.pixelSize: Appearance.px(14)
-            font.weight: Font.DemiBold
+            icon: "󰖎"
+            label: WeatherService.formatPercent(WeatherService.current.humidity)
+            Accessible.name: I18n.tr("humidity") + " " + label
         }
     ]
+
+    gradient: Gradient {
+        orientation: Gradient.Horizontal
+        GradientStop { position: 0; color: root.color }
+        GradientStop {
+            position: 1
+            color: Appearance.mix(root.color, Appearance.barPrimaryContainer, 0.45)
+        }
+    }
 
     ColumnLayout {
         anchors.fill: parent
@@ -44,11 +45,14 @@ LockCard {
             spacing: Appearance.px(root.narrow ? 6 : 14)
 
             AppText {
+                Layout.maximumWidth: root.width * 0.37
                 visible: WeatherService.ready
                 text: WeatherService.currentTemperature
                 color: Appearance.barPrimary
-                font.pixelSize: Math.min(Appearance.px(root.narrow ? 26 : 60),
-                    Math.round(root.width * 0.13), Math.round(current.height * 0.69))
+                font.pixelSize: Math.max(Appearance.px(17), Math.min(Appearance.px(root.narrow ? 28 : 64),
+                    Math.round(root.width * 0.13), Math.round(current.height * 0.69)))
+                fontSizeMode: Text.HorizontalFit
+                minimumPixelSize: Appearance.px(16)
                 font.weight: Font.DemiBold
             }
 
@@ -57,37 +61,61 @@ LockCard {
                 spacing: Appearance.px(root.compact ? 1 : 4)
 
                 AppText {
+                    id: condition
                     Layout.fillWidth: true
                     text: WeatherService.ready
                         ? WeatherService.description(WeatherService.current.weatherCode)
                         : I18n.tr(WeatherService.loading ? "weatherLoading" : "weatherUnavailable")
                     color: Appearance.barLayer0Text
                     wrapMode: Text.WordWrap
-                    maximumLineCount: root.narrow && WeatherService.ready ? 1 : 2
+                    maximumLineCount: 2
                     elide: Text.ElideRight
-                    font.pixelSize: Appearance.px(root.compact ? 14 : root.spacious ? 20 : 17)
-                    fontSizeMode: Text.HorizontalFit
-                    minimumPixelSize: Appearance.px(12)
+                    font.pixelSize: Appearance.px(root.compact ? 14 : root.spacious ? 20
+                        : I18n.language === "en_US" ? 15 : 17)
                     font.weight: Font.DemiBold
                 }
 
                 AppText {
                     Layout.fillWidth: true
-                    visible: WeatherService.ready
-                    text: (root.narrow ? "󰔏" : I18n.tr("feelsLike")) + " "
+                    visible: WeatherService.ready && (!root.compact || condition.lineCount === 1)
+                    text: (root.narrow || (I18n.language === "en_US" && root.width < Appearance.px(440))
+                        ? "󰔏" : I18n.tr("feelsLike")) + " "
                         + WeatherService.formatTemperature(WeatherService.current.apparentTemperature)
                     color: Appearance.barLayer1Text
                     elide: Text.ElideRight
                     font.pixelSize: Appearance.px(root.compact ? 12 : 14)
                 }
+
+                AppText {
+                    Layout.fillWidth: true
+                    visible: root.spacious && !root.narrow && WeatherService.ready && !!root.today
+                    text: "↑ " + Math.round(root.today?.temperatureMax ?? 0) + "°    ↓ "
+                        + Math.round(root.today?.temperatureMin ?? 0) + "°"
+                    color: Appearance.barPrimary
+                    font.pixelSize: Appearance.px(14)
+                    font.weight: Font.DemiBold
+                }
             }
 
-            WeatherArt {
-                Layout.preferredWidth: Math.min(Appearance.px(146), root.width * (root.narrow ? 0.19 : 0.28))
+            Item {
+                Layout.preferredWidth: Math.min(Appearance.px(146), root.width * (root.narrow ? 0.19 : 0.26))
                 Layout.fillHeight: true
-                code: WeatherService.ready ? WeatherService.current.weatherCode : 3
-                night: WeatherService.current.isDay === 0
                 opacity: WeatherService.ready ? 1 : 0.45
+
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: Math.min(parent.width, parent.height) * 0.93
+                    height: width
+                    radius: width / 2
+                    color: Appearance.withAlpha(Appearance.barLayer0, 0.36)
+                    border.color: Appearance.withAlpha(Appearance.barPrimary, 0.1)
+                }
+
+                WeatherArt {
+                    anchors.fill: parent
+                    code: WeatherService.ready ? WeatherService.current.weatherCode ?? 3 : 3
+                    night: WeatherService.current.isDay === 0
+                }
             }
         }
 
@@ -97,7 +125,7 @@ LockCard {
             implicitHeight: Appearance.px(root.compact ? 36 : root.spacious ? 102 : 61)
             radius: Appearance.panelRadius
             color: ShellSettings.barFrostedGlass ? Appearance.barLayer2
-                : Appearance.mix(Appearance.barLayer0, Appearance.barPrimary, 0.09)
+                : Appearance.withAlpha(Appearance.barLayer0, 0.72)
 
             RowLayout {
                 anchors.fill: parent
@@ -123,15 +151,13 @@ LockCard {
                             font.pixelSize: Appearance.px(root.narrow ? 10 : root.spacious ? 14 : 12)
                         }
 
-                        AppText {
-                            Layout.fillWidth: true
-                            horizontalAlignment: Text.AlignHCenter
+                        WeatherArt {
+                            Layout.alignment: Qt.AlignHCenter
+                            Layout.preferredHeight: Appearance.px(root.spacious ? 29 : 20)
+                            Layout.preferredWidth: Layout.preferredHeight * 1.2
                             visible: !root.compact
-                            text: WeatherService.icon(forecast.modelData.weatherCode, forecast.modelData.isDay)
-                            color: Appearance.barPrimary
-                            font.family: Appearance.iconFontFamily
-                            font.pixelSize: Appearance.px(root.spacious ? 23 : 18)
-                            font.weight: Font.Normal
+                            code: forecast.modelData.weatherCode ?? 3
+                            night: forecast.modelData.isDay === 0
                         }
 
                         Item {

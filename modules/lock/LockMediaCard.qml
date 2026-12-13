@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import Quickshell.Services.Mpris
 import Quickshell.Widgets
 import qs.common
 import qs.modules.bar
@@ -12,9 +13,32 @@ LockCard {
 
     headerIcon: "󰝚"
     headerTitle: I18n.tr("media")
+    headerAccessories: [
+        LockStatusPill {
+            visible: root.hasMedia
+            playing: root.playing
+            icon: root.stopped ? "󰓛" : "󰏤"
+            label: I18n.tr(playing ? "playbackPlaying"
+                : root.stopped ? "playbackStopped" : "playbackPaused")
+        }
+    ]
+
+    gradient: Gradient {
+        orientation: Gradient.Horizontal
+        GradientStop {
+            position: 0
+            color: Appearance.mix(root.color, Appearance.barPrimaryContainer, root.playing ? 0.48 : 0.2)
+        }
+        GradientStop { position: 0.85; color: root.color }
+    }
 
     readonly property bool spacious: height >= Appearance.px(246)
-    readonly property int coverSize: Appearance.px(compact ? 32 : spacious ? 82 : 51)
+    readonly property bool playing: hasMedia && MediaService.isPlaying
+    readonly property bool stopped: player?.playbackState === MprisPlaybackState.Stopped
+    readonly property bool hasTimeline: hasMedia && (player?.lengthSupported ?? false)
+        && (player?.length ?? 0) > 0
+    readonly property int coverSize: Math.max(Appearance.px(30), Math.floor(Math.min(
+        width * 0.22, track.height - Appearance.px(compact ? 1 : 6), Appearance.px(116))))
     readonly property var player: MediaService.activePlayer
     readonly property bool hasMedia: MediaService.available
     readonly property string artSource:
@@ -75,42 +99,78 @@ LockCard {
         }
 
         RowLayout {
+            id: track
             Layout.fillWidth: true
             Layout.fillHeight: true
             visible: root.hasMedia
-            spacing: Appearance.px(root.compact ? 10 : 16)
+            spacing: Appearance.px(root.compact ? 10 : root.spacious ? 18 : 13)
 
-            ClippingRectangle {
-                Layout.preferredWidth: root.coverSize
-                Layout.preferredHeight: root.coverSize
-                radius: root.coverSize * 0.24
-                color: Appearance.barPrimaryContainer
+            Item {
+                Layout.preferredWidth: root.coverSize + Math.round(root.coverSize * 0.27)
+                Layout.preferredHeight: 1
+                Layout.fillHeight: true
 
-                AppText {
-                    anchors.centerIn: parent
-                    visible: cover.status !== Image.Ready
-                    text: "󰝚"
-                    color: Appearance.barPrimaryContainerText
-                    font.family: Appearance.iconFontFamily
-                    font.pixelSize: Math.round(root.coverSize * 0.46)
-                    font.weight: Font.Normal
+                Rectangle {
+                    id: record
+                    property real extension: root.playing ? 1 : 0.52
+                    width: Math.round(root.coverSize * 0.93)
+                    height: width
+                    radius: width / 2
+                    anchors.verticalCenter: parent.verticalCenter
+                    x: (parent.width - width) * extension
+                    color: Appearance.mix(Qt.rgba(0.08, 0.08, 0.1, 1), Appearance.barPrimary, 0.14)
+
+                    Behavior on extension {
+                        NumberAnimation { duration: Appearance.spatialDuration; easing.type: Easing.OutCubic }
+                    }
+
+                    Repeater {
+                        model: 4
+                        delegate: Rectangle {
+                            required property int index
+                            anchors.centerIn: parent
+                            width: record.width * (0.88 - index * 0.12)
+                            height: width
+                            radius: width / 2
+                            color: "transparent"
+                            border.color: Qt.rgba(1, 1, 1, 0.18)
+                        }
+                    }
                 }
 
-                Image {
-                    id: cover
+                ClippingRectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: root.coverSize
+                    height: width
+                    radius: width * 0.19
+                    color: ShellSettings.barFrostedGlass ? "#404040" : Appearance.barPrimaryContainer
 
-                    anchors.fill: parent
-                    visible: status === Image.Ready
-                    source: root.artSource
-                    sourceSize: Qt.size(Appearance.px(144), Appearance.px(144))
-                    fillMode: Image.PreserveAspectCrop
-                    asynchronous: true
+                    AppText {
+                        anchors.centerIn: parent
+                        visible: cover.status !== Image.Ready
+                        text: "󰝚"
+                        color: Appearance.barPrimaryContainerText
+                        font.family: Appearance.iconFontFamily
+                        font.pixelSize: Math.round(root.coverSize * 0.46)
+                        font.weight: Font.Normal
+                    }
+
+                    Image {
+                        id: cover
+
+                        anchors.fill: parent
+                        visible: status === Image.Ready
+                        source: root.artSource
+                        sourceSize: Qt.size(Appearance.px(160), Appearance.px(160))
+                        fillMode: Image.PreserveAspectCrop
+                        asynchronous: true
+                    }
                 }
             }
 
             ColumnLayout {
                 Layout.fillWidth: true
-                spacing: Appearance.px(2)
+                spacing: Appearance.px(root.spacious ? 4 : 2)
 
                 AppText {
                     Layout.fillWidth: true
@@ -118,32 +178,42 @@ LockCard {
                         || I18n.tr("unknownTitle")
                     color: Appearance.barLayer0Text
                     elide: Text.ElideRight
+                    maximumLineCount: root.height >= Appearance.px(212) ? 2 : 1
+                    wrapMode: Text.Wrap
                     font.pixelSize: Appearance.px(root.compact ? 14 : root.spacious ? 21 : 17)
+                    font.weight: Font.Bold
+                }
+
+                AppText {
+                    Layout.fillWidth: true
+                    text: root.player?.trackArtist || root.player?.identity || I18n.tr("unknownArtist")
+                    color: Appearance.barPrimary
+                    elide: Text.ElideRight
+                    font.pixelSize: Appearance.px(root.compact ? 12 : root.spacious ? 17 : 15)
                     font.weight: Font.DemiBold
                 }
 
                 AppText {
                     Layout.fillWidth: true
-                    text: root.player?.trackArtist || I18n.tr("unknownArtist")
+                    visible: root.spacious && text.length > 0
+                    text: root.player?.trackAlbum || ""
                     color: Appearance.barLayer1Text
                     elide: Text.ElideRight
-                    font.pixelSize: Appearance.px(root.compact ? 12 : 15)
+                    font.pixelSize: Appearance.px(14)
                 }
             }
         }
 
         RowLayout {
             Layout.fillWidth: true
-            visible: root.hasMedia
-                && (root.player?.lengthSupported ?? false)
-                && (root.player?.length ?? 0) > 0
+            visible: root.hasTimeline
             spacing: Appearance.px(7)
 
             AppText {
                 text: MediaService.formatTime(
                     lockSeekBar.displayValue
                         * Math.max(0, root.player?.length ?? 0))
-                color: Appearance.barSubtext
+                color: Appearance.barLayer1Text
                 font {
                     family: Appearance.monospaceFontFamily
                     pixelSize: Appearance.smallFontSize
@@ -157,11 +227,8 @@ LockCard {
                 Layout.fillWidth: true
                 implicitHeight: Appearance.px(root.compact ? 14 : 18)
                 value: MediaService.ratioFor(root.player)
-                playing: root.player?.isPlaying ?? false
-                seekable: root.hasMedia
-                    && (root.player?.canSeek ?? false)
-                    && (root.player?.lengthSupported ?? false)
-                    && (root.player?.length ?? 0) > 0
+                playing: root.playing
+                seekable: root.hasTimeline && (root.player?.canSeek ?? false)
                 onSeekRequested: ratio => {
                     if (root.player)
                         root.player.position = Math.max(0.1,
@@ -172,7 +239,7 @@ LockCard {
             AppText {
                 text: MediaService.formatTime(
                     root.player?.length ?? 0)
-                color: Appearance.barSubtext
+                color: Appearance.barLayer1Text
                 font {
                     family: Appearance.monospaceFontFamily
                     pixelSize: Appearance.smallFontSize
@@ -193,7 +260,7 @@ LockCard {
 
             MediaButton {
                 primary: true
-                icon: MediaService.isPlaying ? "󰏤" : "󰐊"
+                icon: root.playing ? "󰏤" : "󰐊"
                 enabled: root.player?.canTogglePlaying ?? false
                 onClicked: MediaService.togglePlaying(root.player)
             }
@@ -234,12 +301,15 @@ LockCard {
         property bool primary: false
         signal clicked
 
-        implicitWidth: primary ? Math.round(implicitHeight * 1.62) : implicitHeight
+        implicitWidth: primary ? Math.round(implicitHeight * 1.86) : implicitHeight
         implicitHeight: Appearance.px(root.compact ? 26 : root.spacious ? 46 : 36)
-        radius: primary && MediaService.isPlaying ? height * 0.34 : height / 2
+        radius: primary && root.playing ? height * 0.34 : height / 2
+        Behavior on radius {
+            NumberAnimation { duration: Appearance.fastDuration }
+        }
         color: primary
             ? Appearance.barPrimary
-            : buttonArea.containsMouse ? Appearance.barLayer1Hover : Appearance.barLayer2
+            : Appearance.withAlpha(Appearance.barPrimary, buttonArea.containsMouse ? 0.2 : 0.09)
         opacity: enabled ? 1 : 0.45
         scale: buttonArea.pressed ? 0.94 : 1
 
@@ -248,7 +318,7 @@ LockCard {
             text: mediaButton.icon
             color: mediaButton.primary
                 ? Appearance.barOnPrimary
-                : Appearance.barLayer0Text
+                : Appearance.barPrimary
             font {
                 family: Appearance.iconFontFamily
                 weight: Font.Normal

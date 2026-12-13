@@ -121,11 +121,21 @@ function lensLayout(count, size, gap, viewport, pointer, magnification, scroll =
     const separatorSpace = split < count ? separatorGap : 0;
     const rest = count * step - gap + separatorSpace;
     const origin = Math.max(0, (viewport - rest) / 2);
+    // Map the two centers around the separator to one ordinary icon step.
+    // Both zoom and anchoring must use this continuous coordinate, otherwise
+    // the weights change while the anchor stalls inside the wider gap.
+    let position = pointer - origin + gap / 2;
+    if (separatorSpace > 0) {
+        const leftCenter = (split - 0.5) * step;
+        const progress = Math.max(0, Math.min(1,
+            (position - leftCenter) / (step + separatorSpace)));
+        position -= progress * separatorSpace;
+    }
+    const slotPosition = position / step;
     const weights = [];
     let weightedSize = 0;
     for (let index = 0; index < count; index++) {
-        const center = origin + index * step + (index >= split ? separatorSpace : 0) + size / 2;
-        const distance = Math.abs(center - pointer) / (2.5 * step);
+        const distance = Math.abs(index + 0.5 - slotPosition) / 2.5;
         const weight = Math.max(0, 1 - distance * distance) ** 2;
         weights.push(weight);
         weightedSize += weight * size;
@@ -135,12 +145,10 @@ function lensLayout(count, size, gap, viewport, pointer, magnification, scroll =
     const zoom = overflow || weightedSize === 0 ? magnification - 1
         : Math.min(magnification - 1, (viewport - rest) / weightedSize);
     const length = rest + zoom * weightedSize;
-    const position = Math.max(0, pointer - origin);
     let offset = 0;
     const slots = weights.map((weight, index) => {
         const scale = 1 + zoom * weight;
-        const slotStart = index * step + (index >= split ? separatorSpace : 0);
-        const fraction = Math.max(0, Math.min(1, (position - slotStart) / size));
+        const fraction = Math.max(0, Math.min(1, slotPosition - index));
         offset += fraction * size * (scale - 1);
         return {scale, size: size * scale};
     });
@@ -152,9 +160,11 @@ function lensLayout(count, size, gap, viewport, pointer, magnification, scroll =
     let cursor = start;
     let largest = size;
     let separator = -1;
+    let separatorScale = 1;
     for (const [index, slot] of slots.entries()) {
         if (index === split) {
             separator = cursor + (separatorSpace - gap) / 2;
+            separatorScale = (slots[index - 1].scale + slot.scale) / 2;
             cursor += separatorSpace;
         }
         slot.start = cursor;
@@ -162,7 +172,8 @@ function lensLayout(count, size, gap, viewport, pointer, magnification, scroll =
         largest = Math.max(largest, slot.size);
     }
     const end = cursor - gap;
-    return {slots, start, end, largest, separator, contentLength: Math.max(viewport, rest, end)};
+    return {slots, start, end, largest, separator, separatorScale,
+        contentLength: Math.max(viewport, rest, end)};
 }
 
 function slotIndexAt(slots, position, count) {

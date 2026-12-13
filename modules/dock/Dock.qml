@@ -691,14 +691,20 @@ Scope {
                     height: viewport.contentHeight
 
                     Rectangle {
+                        // Keep the screen-facing end fixed, just like the icon slots.
+                        readonly property int restLength: Appearance.px(28)
+                        readonly property real length: restLength * dockWindow.layout.separatorScale
+                        readonly property real inset: (root.plateSize - restLength) / 2
+                        readonly property real cross: dockWindow.crossPosition(length)
+                            + (dockWindow.growsFromStart ? inset : -inset)
+                        readonly property real along: Math.round(dockWindow.layout.separator - 0.5)
+
                         visible: DockService.pinnedItemCount > 0
                             && DockService.pinnedItemCount < DockService.itemCount
-                        x: root.vertical ? capsule.x + (capsule.width - width) / 2
-                            : dockWindow.layout.separator
-                        y: root.vertical ? dockWindow.layout.separator
-                            : capsule.y + (capsule.height - height) / 2
-                        width: root.vertical ? Appearance.px(28) : 1
-                        height: root.vertical ? 1 : Appearance.px(28)
+                        x: root.vertical ? cross : along
+                        y: root.vertical ? along : cross
+                        width: root.vertical ? length : 1
+                        height: root.vertical ? 1 : length
                         color: Appearance.barOutline
                     }
 
