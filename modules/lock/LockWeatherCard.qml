@@ -97,25 +97,12 @@ LockCard {
                 }
             }
 
-            Item {
+            WeatherArt {
                 Layout.preferredWidth: Math.min(Appearance.px(146), root.width * (root.narrow ? 0.19 : 0.26))
                 Layout.fillHeight: true
                 opacity: WeatherService.ready ? 1 : 0.45
-
-                Rectangle {
-                    anchors.centerIn: parent
-                    width: Math.min(parent.width, parent.height) * 0.93
-                    height: width
-                    radius: width / 2
-                    color: Appearance.withAlpha(Appearance.barLayer0, 0.36)
-                    border.color: Appearance.withAlpha(Appearance.barPrimary, 0.1)
-                }
-
-                WeatherArt {
-                    anchors.fill: parent
-                    code: WeatherService.ready ? WeatherService.current.weatherCode ?? 3 : 3
-                    night: WeatherService.current.isDay === 0
-                }
+                code: WeatherService.ready ? WeatherService.current.weatherCode ?? 3 : 3
+                night: WeatherService.current.isDay === 0
             }
         }
 

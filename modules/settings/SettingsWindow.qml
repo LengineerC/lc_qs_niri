@@ -26,8 +26,9 @@ ApplicationWindow {
     readonly property bool narrow: width < Appearance.px(I18n.language === "en_US" ? 880 : 820)
     visible: false
     title: "QuickShell " + I18n.tr("settings")
-    color: SettingsPalette.glassMode
-        ? "transparent" : SettingsPalette.layer0
+    // Always create an alpha-capable surface, even if the first page is opaque.
+    // Switching themes only changes the content painted on that surface.
+    color: "transparent"
     width: Math.min((screen?.width || Appearance.px(980) / 0.86) * 0.86,
         Appearance.px(980))
     height: Math.min((screen?.height || Appearance.px(920) / 0.92) * 0.92,
@@ -219,8 +220,7 @@ ApplicationWindow {
         onClicked: forceActiveFocus()
     }
 
-    Rectangle {
-        anchors.fill: parent
+    background: Rectangle {
         color: SettingsPalette.window
 
         Rectangle {
@@ -231,6 +231,10 @@ ApplicationWindow {
                 GradientStop { position: 0.65; color: Appearance.withAlpha(SettingsPalette.primary, 0) }
             }
         }
+    }
+
+    Item {
+        anchors.fill: parent
 
         SettingsPages.SettingsNavigation {
             id: navigation

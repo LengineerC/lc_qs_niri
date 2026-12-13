@@ -15,10 +15,12 @@ Rectangle {
     property int segmentCount: 0
     readonly property bool segmented: segmentIndex >= 0 && segmentCount > 1
     readonly property real outerRadius: Math.min(width, height) / 2
-    property real startRadius: selected || segmentIndex === 0
-        ? outerRadius : Appearance.detailRadius
-    property real endRadius: selected || segmentIndex === segmentCount - 1
-        ? outerRadius : Appearance.detailRadius
+    // Animate selection only. Layout assigns the final size after page creation.
+    property real selectionProgress: selected ? 1 : 0
+    readonly property real innerRadius: Appearance.detailRadius
+        + (outerRadius - Appearance.detailRadius) * selectionProgress
+    readonly property real startRadius: segmentIndex === 0 ? outerRadius : innerRadius
+    readonly property real endRadius: segmentIndex === segmentCount - 1 ? outerRadius : innerRadius
     signal chosen
 
     Layout.fillWidth: true
@@ -73,12 +75,7 @@ Rectangle {
         ColorAnimation { duration: Appearance.fastDuration }
     }
 
-    Behavior on startRadius {
-        enabled: root.segmented
-        NumberAnimation { duration: Appearance.fastDuration }
-    }
-
-    Behavior on endRadius {
+    Behavior on selectionProgress {
         enabled: root.segmented
         NumberAnimation { duration: Appearance.fastDuration }
     }

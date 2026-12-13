@@ -4,7 +4,6 @@ import QtQuick
 import QtQuick.Effects
 import Quickshell
 import Quickshell.Wayland
-import Quickshell.Widgets
 import qs.common
 import qs.common.widgets
 import qs.services
@@ -27,6 +26,7 @@ Scope {
     readonly property int capsuleThickness: iconSize + 2 * crossPadding
     readonly property real magnification: ShellSettings.dockMagnificationEnabled
         ? ShellSettings.dockMagnification : 1
+    readonly property int iconTextureSize: Math.ceil(iconSize * magnification)
     readonly property int bleed: Appearance.px(2)
     readonly property int innerMargin: (vertical ? Appearance.px(188) : Appearance.px(38))
         + Math.ceil(plateSize * (magnification - 1))
@@ -222,19 +222,27 @@ Scope {
             }
         }
 
-        IconImage {
+        Image {
+            // Keep the decoded image and effect layer stable throughout a lens sweep.
             anchors.centerIn: parent
-            implicitSize: Math.round(root.iconSize * icon.magnification)
+            anchors.alignWhenCentered: false
+            width: root.iconTextureSize
+            height: width
+            sourceSize: Qt.size(root.iconTextureSize, root.iconTextureSize)
             source: icon.iconSource
+            fillMode: Image.PreserveAspectFit
+            scale: root.iconSize * icon.magnification / root.iconTextureSize
             transform: Translate {
                 x: root.vertical ? icon.launchOffset : 0
                 y: root.vertical ? 0 : icon.launchOffset
             }
             asynchronous: true
+            retainWhileLoading: true
             smooth: true
             opacity: ShellSettings.monochromeAppIconsActive
                 ? Appearance.monochromeAppIconOpacity : 1
             layer.enabled: ShellSettings.shadowEnabled || ShellSettings.monochromeAppIconsActive
+            layer.smooth: true
             layer.effect: MultiEffect {
                 saturation: ShellSettings.monochromeAppIconsActive ? -1 : 0
                 shadowEnabled: ShellSettings.shadowEnabled
