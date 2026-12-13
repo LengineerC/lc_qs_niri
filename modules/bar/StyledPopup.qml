@@ -20,6 +20,8 @@ Item {
     readonly property var moveCurve: ShellSettings.popupBezierCurve
     readonly property bool geometryAnimationRunning:
         popupWidthAnimation.running || popupHeightAnimation.running
+    readonly property bool resourceTransition: page === "resources"
+        && (popupRevealAnimation.running || geometryAnimationRunning || popupPositionAnimation.running)
     readonly property bool systemPage: page === "system"
     readonly property bool fixedPanelSize: systemPage || page === "resources" || page === "launcher"
         || page === "notifications" || page === "clipboard" || page === "battery"
@@ -31,7 +33,12 @@ Item {
     // and inward (old Y). Only map those axes to the selected screen edge.
     property real parallelPosition: targetX
     property real parallelExtent: vertical ? popupHeight : popupWidth
-    property real depthExtent: vertical ? popupWidth : popupHeight
+    readonly property real targetDepth: vertical ? popupWidth : popupHeight
+    property real depthExtent: targetDepth
+    property real resourceStartDepth: 0
+    readonly property real shadowDepth: page === "resources" && (shown || revealProgress > 0)
+        ? Math.max(targetDepth, depthExtent, geometryAnimationRunning ? resourceStartDepth : 0)
+        : vertical ? width : height
     readonly property real targetX: {
         const screenWidth = (vertical ? parent?.height : parent?.width)
             ?? (vertical ? popupHeight : popupWidth);
@@ -307,9 +314,27 @@ Item {
     Component {
         id: resourcePanelComponent
 
-        ResourcePanel {
-            active: root.shown || root.revealProgress > 0
-            onCloseRequested: root.close()
+        // The shared loader can change source before its other bindings update
+        // on a page switch. Always incubate the monitor asynchronously here.
+        Loader {
+            asynchronous: true
+            // Cache only during motion so the text renders directly at rest.
+            layer.enabled: root.resourceTransition
+            layer.smooth: true
+
+            sourceComponent: ResourcePanel {
+                id: monitor
+
+                // Wait for every axis to settle before collecting processes.
+                // Keep rows through dismissal until the loader releases them.
+                Timer {
+                    interval: 0
+                    running: !monitor.active && root.page === "resources" && root.shown
+                        && root.revealProgress >= 1 && !root.resourceTransition
+                    onTriggered: monitor.active = true
+                }
+                onCloseRequested: root.close()
+            }
         }
     }
 
@@ -389,6 +414,8 @@ Item {
             return;
         }
 
+        if (pageName === "resources")
+            resourceStartDepth = vertical ? width : height;
         configure(pageName);
         anchorItem = target;
         if (target && parent) {
@@ -420,6 +447,7 @@ Item {
 
     Behavior on offsetScale {
         NumberAnimation {
+            id: popupRevealAnimation
             duration: root.moveDuration
             easing.type: Easing.BezierSpline
             easing.bezierCurve: root.moveCurve
@@ -429,6 +457,7 @@ Item {
     Behavior on parallelPosition {
         enabled: root.revealProgress > 0
         NumberAnimation {
+            id: popupPositionAnimation
             duration: root.moveDuration
             easing.type: Easing.BezierSpline
             easing.bezierCurve: root.moveCurve

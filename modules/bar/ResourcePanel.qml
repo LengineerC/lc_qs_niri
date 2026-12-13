@@ -40,6 +40,9 @@ Item {
         enabled: root.useBarPalette
     }
     readonly property var filteredProcesses: {
+        // An independent monitor window may already have a populated model.
+        if (!active)
+            return [];
         const query = searchInput.text.trim().toLocaleLowerCase();
         const entries = ResourceService.processes.filter(entry => {
             if (processScope === "user"
@@ -797,7 +800,7 @@ Item {
 
                     ColumnLayout {
                         anchors.centerIn: parent
-                        visible: processList.count === 0
+                        visible: root.active && processList.count === 0
                             && !ResourceService.processRefreshing
                         spacing: Appearance.px(7)
 
@@ -823,7 +826,7 @@ Item {
 
                     Controls.BusyIndicator {
                         anchors.centerIn: parent
-                        visible: ResourceService.processRefreshing
+                        visible: root.active && ResourceService.processRefreshing
                             && processList.count === 0
                         running: visible
                     }

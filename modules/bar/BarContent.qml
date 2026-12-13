@@ -223,8 +223,10 @@ Item {
         id: shadowSurface
 
         z: -2
+        // Reuse one shadow texture during the large monitor reveal. The blob
+        // itself still follows the animated bounds. Release the space on close.
         readonly property real surfaceDepth: Math.max(
-            root.vertical ? popup.width : popup.height,
+            popup.shadowDepth,
             ShellSettings.barCornersEnabled ? Appearance.cornerSize : 0)
         readonly property int shadowPadding: ShellSettings.shadowEnabled
             ? Math.ceil((ShellSettings.shadowBlurRadius
