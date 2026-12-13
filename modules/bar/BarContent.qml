@@ -32,6 +32,7 @@ Item {
     readonly property bool barContainsMouse: barHover.hovered && (vertical ? barHover.point.position.x >= barX && barHover.point.position.x < barX + Appearance.barHeight : barHover.point.position.y >= barY && barHover.point.position.y < barY + Appearance.barHeight)
     readonly property bool popupShown: popup.shown
     readonly property bool popupContainsMouse: popup.pointerInside
+    readonly property bool calendarPanelShown: popup.shown && popup.page === "calendar"
     readonly property bool clipboardPanelShown: popup.shown && popup.page === "clipboard"
     readonly property bool notificationPanelShown: popup.shown && popup.page === "notifications"
     readonly property bool sidebarShown: LeftSidebarService.shown && LeftSidebarService.targetOutputName === root.outputName
@@ -73,11 +74,16 @@ Item {
         LeftSidebarService.close();
     }
 
-    function showPopup(target, pageName) {
+    function showPopup(target, pageName, weekly = false) {
         trayModule.closeContextMenu();
         verticalContent.closeContextMenu();
         LeftSidebarService.close();
-        popup.showFor(target, pageName);
+        popup.showFor(target, pageName, weekly);
+    }
+
+    function openCalendarPanel() {
+        if (!calendarPanelShown)
+            showPopup(vertical ? verticalContent.calendarAnchor : timeModule, "calendar", true);
     }
 
     function openClipboardPanel() {
@@ -110,7 +116,7 @@ Item {
 
     function requestHostWindowFocus() {
         // A fast reopen can reuse the still-visible clipboard search field.
-        if (!clipboardPanelShown)
+        if (!clipboardPanelShown && !calendarPanelShown)
             root.forceActiveFocus(Qt.MouseFocusReason);
         Window.window?.requestActivate();
     }
@@ -292,7 +298,7 @@ Item {
             readonly property real popupWidth: popup.width
             readonly property real popupHeight: popup.height
             readonly property real popupRadius: popup.surfaceRadius
-            readonly property real overlapHeight: ShellSettings.barFrostedGlass
+            readonly property real overlapHeight: popup.centered ? 0 : ShellSettings.barFrostedGlass
                 ? Appearance.px(2) : (root.vertical ? popup.width : popup.height) * 0.2
 
             Connections {
@@ -465,6 +471,7 @@ Item {
 
             TimeModule {
                 id: timeModule
+                panelOpen: root.popupShown
 
                 showDate: root.middleEnd - root.middleStart >= workspaceSwitcher.width
                     + weatherModule.width + horizontalClockWidth + horizontalDateWidth
@@ -651,6 +658,7 @@ Item {
         height: root.height
         outputName: root.outputName
         compactControls: root.compactControls
+        panelOpen: root.popupShown
         launcherExpanded: popup.shown && popup.anchorItem === verticalContent.launcherAnchor
         trayExpanded: popup.shown && popup.page === "tray"
         onPopupRequested: (target, page) => root.showPopup(target, page)

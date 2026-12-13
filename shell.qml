@@ -22,6 +22,7 @@ ShellRoot {
         ShellSettings.load();
         ClipboardService.load();
         NotificationService.load();
+        CalendarService.load();
         WallpaperService.load();
         SystemService.load();
         ResourceService.load();

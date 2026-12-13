@@ -105,10 +105,13 @@ ClippingRectangle {
 
     ColumnLayout {
         id: content
+        // Keep text and controls outside the rounded background texture.
+        parent: root
+        z: 1
 
         anchors {
             fill: parent
-            margins: Appearance.px(10)
+            margins: Appearance.px(10) + root.border.width
         }
         spacing: -Appearance.px(1)
 
@@ -187,7 +190,7 @@ ClippingRectangle {
                 Layout.alignment: Qt.AlignVCenter
                 spacing: Appearance.spacingTiny
 
-                AppText {
+                SidebarText {
                     Layout.fillWidth: true
                     text: FastfetchService.title
                     color: cardPalette.primary
@@ -218,7 +221,7 @@ ClippingRectangle {
                         Layout.preferredHeight: Appearance.px(21)
                         spacing: Appearance.px(5)
 
-                        AppText {
+                        SidebarText {
                             Layout.preferredWidth: Appearance.px(18)
                             horizontalAlignment: Text.AlignHCenter
                             text: informationRow.modelData.icon
@@ -230,7 +233,7 @@ ClippingRectangle {
                             }
                         }
 
-                        AppText {
+                        SidebarText {
                             Layout.preferredWidth: Appearance.px(42)
                             text: informationRow.modelData.label + ":"
                             color: cardPalette.layer1Text
@@ -241,7 +244,7 @@ ClippingRectangle {
                             }
                         }
 
-                        AppText {
+                        SidebarText {
                             Layout.fillWidth: true
                             text: informationRow.modelData.value
                             color: cardPalette.layer0Text
@@ -278,7 +281,7 @@ ClippingRectangle {
             }
         }
 
-        AppText {
+        SidebarText {
             Layout.fillWidth: true
             visible: FastfetchService.errorMessage.length > 0
             text: FastfetchService.errorMessage

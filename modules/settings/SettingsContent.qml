@@ -2056,6 +2056,68 @@ Item {
                 }
 
                 SectionTitle {
+                    icon: "󰃭"
+                    title: I18n.tr("calendarWeekly")
+                }
+
+                SettingCard {
+                    RowLayout {
+                        Layout.fillWidth: true
+                        PanelText {
+                            Layout.preferredWidth: Appearance.px(160)
+                            text: I18n.tr("calendarPlacement")
+                            color: SettingsPalette.layer0Text
+                        }
+                        SettingsChoices {
+                            Layout.fillWidth: true
+                            options: [
+                                { value: "0", label: I18n.tr("calendarAttached") },
+                                { value: "1", label: I18n.tr("calendarCentered") }
+                            ]
+                            currentValue: ShellSettings.calendarCentered ? "1" : "0"
+                            onChosen: value => ShellSettings.calendarCentered = value === "1"
+                        }
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        PanelText {
+                            Layout.preferredWidth: Appearance.px(160)
+                            text: I18n.tr("calendarGrid")
+                            color: SettingsPalette.layer0Text
+                        }
+                        SettingsChoices {
+                            Layout.fillWidth: true
+                            options: [
+                                { value: "0", label: I18n.tr("calendarOutline") },
+                                { value: "1", label: I18n.tr("calendarContrast") }
+                            ]
+                            currentValue: ShellSettings.calendarStrongGrid ? "1" : "0"
+                            onChosen: value => ShellSettings.calendarStrongGrid = value === "1"
+                        }
+                    }
+                    SliderRow {
+                        label: I18n.tr("calendarHourOpacity")
+                        currentValue: ShellSettings.calendarHourOpacity
+                        from: 10
+                        to: 100
+                        stepSize: 10
+                        decimals: 0
+                        suffix: "%"
+                        onMoved: value => ShellSettings.calendarHourOpacity = value
+                    }
+                    SliderRow {
+                        label: I18n.tr("calendarDayOpacity")
+                        currentValue: ShellSettings.calendarDayOpacity
+                        from: 10
+                        to: 100
+                        stepSize: 10
+                        decimals: 0
+                        suffix: "%"
+                        onMoved: value => ShellSettings.calendarDayOpacity = value
+                    }
+                }
+
+                SectionTitle {
                     icon: "󰅇"
                     objectName: "clipboardStorage"
                     title: I18n.tr("clipboardStorage")

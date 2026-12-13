@@ -51,7 +51,7 @@ Rectangle {
                 onClicked: taskInput.forceActiveFocus()
             }
 
-            AppText {
+            SidebarText {
                 anchors {
                     left: parent.left
                     leftMargin: Appearance.px(9)
@@ -68,6 +68,7 @@ Rectangle {
 
             AppTextInput {
                 id: taskInput
+                renderType: TextInput.NativeRendering
 
                 anchors {
                     left: parent.left
@@ -88,7 +89,7 @@ Rectangle {
                 Keys.onReturnPressed: root.addCurrentTask()
                 Keys.onEnterPressed: root.addCurrentTask()
 
-                AppText {
+                SidebarText {
                     anchors.fill: parent
                     visible: taskInput.text.length === 0
                         && !taskInput.activeFocus
@@ -121,7 +122,7 @@ Rectangle {
                     color: addButton.enabled ? Appearance.barPrimary : Appearance.barLayer2
                     scale: addButton.pressed ? 0.92 : 1
 
-                    AppText {
+                    SidebarText {
                         anchors.centerIn: parent
                         text: "+"
                         color: addButton.enabled ? Appearance.barOnPrimary : Appearance.barSubtext
@@ -139,9 +140,11 @@ Rectangle {
             Layout.fillWidth: true
             Layout.fillHeight: true
             fadeFlickable: taskList
+            layer.enabled: scrollExtent > 0 && GraphicsInfo.api !== GraphicsInfo.Software
 
             ListView {
                 id: taskList
+                pixelAligned: true
                 property ScrollWheelHandler scrollWheel: ScrollWheelHandler { flickable: taskList }
 
                 anchors.fill: parent
@@ -180,7 +183,7 @@ Rectangle {
                         border.width: taskRow.done ? 0 : Appearance.px(1)
                         border.color: Appearance.barPrimary
 
-                        AppText {
+                        SidebarText {
                             anchors.centerIn: parent
                             visible: taskRow.done
                             text: "󰄬"
@@ -190,7 +193,7 @@ Rectangle {
                         }
                     }
 
-                    AppText {
+                    SidebarText {
                         id: taskText
                         anchors.left: check.right
                         anchors.leftMargin: Appearance.px(6)
@@ -214,7 +217,7 @@ Rectangle {
                         cursorShape: Qt.PointingHandCursor
                         onClicked: TodoService.deleteTask(taskRow.modelData.id)
 
-                        AppText {
+                        SidebarText {
                             anchors.centerIn: parent
                             text: "󰅖"
                             color: deleteButton.containsMouse ? Appearance.barError : Appearance.barSubtext
@@ -231,14 +234,14 @@ Rectangle {
                 visible: TodoService.initialized && !TodoService.tasks.length
                 spacing: Appearance.spacingTiny
 
-                AppText {
+                SidebarText {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: "󰄬"
                     color: Appearance.barPrimary
                     font.family: Appearance.iconFontFamily
                     font.pixelSize: Appearance.px(22)
                 }
-                AppText {
+                SidebarText {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: I18n.tr("noPendingTasks")
                     color: Appearance.barLayer1Text

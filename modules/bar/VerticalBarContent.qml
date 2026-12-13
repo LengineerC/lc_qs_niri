@@ -30,6 +30,8 @@ Item {
     signal sidebarRequested
     property bool trayExpanded: false
     readonly property Item notificationAnchor: notificationModule
+    property bool panelOpen: false
+    readonly property Item calendarAnchor: verticalClock
     readonly property Item clipboardAnchor: clipboardModule
     readonly property var activeWindow: NiriService.activeWindowForOutput(outputName)
     signal popupRequested(Item target, string page)
@@ -147,6 +149,7 @@ Item {
             }
             TimeModule {
                 id: verticalClock
+                panelOpen: root.panelOpen
                 vertical: true
                 onActivated: root.popupRequested(this, "calendar")
             }

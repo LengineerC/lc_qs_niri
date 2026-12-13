@@ -223,9 +223,12 @@ ClippingRectangle {
     }
 
     ColumnLayout {
+        // Keep text and controls outside the rounded background texture.
+        parent: root
+        z: 1
         anchors {
             fill: parent
-            margins: Appearance.px(9)
+            margins: Appearance.px(9) + root.border.width
         }
         spacing: Appearance.spacingTiny
 
@@ -248,7 +251,7 @@ ClippingRectangle {
                 cursorShape: Qt.PointingHandCursor
                 onClicked: FocusTimerService.reset()
 
-                AppText {
+                SidebarText {
                     anchors.centerIn: parent
                     text: "󰑓"
                     color: resetButton.containsMouse
@@ -352,7 +355,7 @@ ClippingRectangle {
                     anchors.verticalCenterOffset: -Appearance.px(1)
                     spacing: -Appearance.px(1)
 
-                    AppText {
+                    SidebarText {
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: root.timeText
                         color: Appearance.barLayer0Text
@@ -365,7 +368,7 @@ ClippingRectangle {
                         }
                     }
 
-                    AppText {
+                    SidebarText {
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: FocusTimerService.mode === "custom"
                             ? I18n.tr("customTime") : "5 min"
@@ -415,6 +418,7 @@ ClippingRectangle {
 
                 AppTextInput {
                     id: hourInput
+                    renderType: TextInput.NativeRendering
 
                     anchors.fill: parent
                     color: Appearance.barLayer0Text
@@ -434,7 +438,7 @@ ClippingRectangle {
                 }
             }
 
-            AppText {
+            SidebarText {
                 text: ":"
                 color: Appearance.barSubtext
                 font.family: Appearance.monospaceFontFamily
@@ -453,6 +457,7 @@ ClippingRectangle {
 
                 AppTextInput {
                     id: minuteInput
+                    renderType: TextInput.NativeRendering
 
                     anchors.fill: parent
                     color: Appearance.barLayer0Text
@@ -472,7 +477,7 @@ ClippingRectangle {
                 }
             }
 
-            AppText {
+            SidebarText {
                 text: ":"
                 color: Appearance.barSubtext
                 font.family: Appearance.monospaceFontFamily
@@ -491,6 +496,7 @@ ClippingRectangle {
 
                 AppTextInput {
                     id: secondInput
+                    renderType: TextInput.NativeRendering
 
                     anchors.fill: parent
                     color: Appearance.barLayer0Text
@@ -526,7 +532,7 @@ ClippingRectangle {
                         ? Appearance.barPrimaryContainer
                         : Appearance.withAlpha(Appearance.barPrimary, 0.1)
 
-                    AppText {
+                    SidebarText {
                         anchors.centerIn: parent
                         text: "󰄬"
                         color: Appearance.barPrimary

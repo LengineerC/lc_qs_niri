@@ -52,6 +52,10 @@ Singleton {
     readonly property bool barVertical: barPosition === "left" || barPosition === "right"
     property string barCenterAlignment: "group"
     // -1 follows the active locale; 0/1/6 use JS weekday numbering.
+    property bool calendarCentered: false
+    property bool calendarStrongGrid: false
+    property int calendarHourOpacity: 50
+    property int calendarDayOpacity: 90
     property int calendarWeekStart: -1
     property int clipboardMaxEntryMb: 10
     property int clipboardMaxEntries: 100
@@ -421,6 +425,10 @@ Singleton {
             dateFormat: dateFormat,
             barPosition: barPosition,
             barCenterAlignment: barCenterAlignment,
+            calendarCentered: calendarCentered,
+            calendarStrongGrid: calendarStrongGrid,
+            calendarHourOpacity: calendarHourOpacity,
+            calendarDayOpacity: calendarDayOpacity,
             calendarWeekStart: calendarWeekStart,
             clipboardMaxEntryMb: clipboardMaxEntryMb,
             clipboardMaxEntries: clipboardMaxEntries,
@@ -553,6 +561,14 @@ Singleton {
             } else {
                 needsMigration = true;
             }
+            if (state.calendarCentered !== undefined)
+                calendarCentered = Boolean(state.calendarCentered);
+            if (state.calendarStrongGrid !== undefined)
+                calendarStrongGrid = Boolean(state.calendarStrongGrid);
+            if (state.calendarHourOpacity !== undefined)
+                calendarHourOpacity = Math.round(clamped(state.calendarHourOpacity, 10, 100));
+            if (state.calendarDayOpacity !== undefined)
+                calendarDayOpacity = Math.round(clamped(state.calendarDayOpacity, 10, 100));
             if (state.barFontSize !== undefined)
                 barFontSize = Math.round(clamped(state.barFontSize, 9, 24));
             if (state.scale !== undefined)
@@ -800,6 +816,10 @@ Singleton {
         dateFormat = "MMM dd ddd";
         barPosition = "top";
         barCenterAlignment = "group";
+        calendarCentered = false;
+        calendarStrongGrid = false;
+        calendarHourOpacity = 50;
+        calendarDayOpacity = 90;
         calendarWeekStart = -1;
         clipboardMaxEntryMb = 10;
         clipboardMaxEntries = 100;
@@ -869,6 +889,10 @@ Singleton {
     onDateFormatChanged: scheduleSave()
     onBarPositionChanged: scheduleSave()
     onBarCenterAlignmentChanged: scheduleSave()
+    onCalendarCenteredChanged: scheduleSave()
+    onCalendarStrongGridChanged: scheduleSave()
+    onCalendarHourOpacityChanged: scheduleSave()
+    onCalendarDayOpacityChanged: scheduleSave()
     onCalendarWeekStartChanged: scheduleSave()
     onClipboardMaxEntryMbChanged: scheduleSave()
     onClipboardMaxEntriesChanged: scheduleSave()

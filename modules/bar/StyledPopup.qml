@@ -5,6 +5,7 @@ import QtQuick.Layouts
 import qs.common
 import qs.common.widgets
 import qs.services
+import "." as CalendarWidgets
 
 // Horizontal adaptation of Caelestia's popouts/ClipWrapper + Wrapper.
 // This item must live in the same layer-shell window as the bar.
@@ -22,8 +23,13 @@ Item {
         popupWidthAnimation.running || popupHeightAnimation.running
     readonly property bool resourceTransition: page === "resources"
         && (popupRevealAnimation.running || geometryAnimationRunning || popupPositionAnimation.running)
+    property bool weeklyView: false
+    property date calendarDate: new Date()
+    readonly property bool weeklyCalendar: page === "calendar" && weeklyView
+    readonly property bool centered: weeklyCalendar && ShellSettings.calendarCentered
     readonly property bool systemPage: page === "system"
-    readonly property bool fixedPanelSize: systemPage || page === "resources" || page === "launcher"
+    readonly property bool fixedPanelSize: systemPage || page === "resources"
+        || page === "launcher" || page === "calendar"
         || page === "notifications" || page === "clipboard" || page === "battery"
         || page === "media" || page === "power" || page === "tray"
     readonly property real pixelRatio: Window.window?.devicePixelRatio ?? Screen.devicePixelRatio
@@ -83,7 +89,7 @@ Item {
         case "battery": return batteryPanelComponent;
         case "power": return powerPanelComponent;
         case "weather": return weatherPanelComponent;
-        case "calendar": return calendarPanelComponent;
+        case "calendar": return weeklyView ? weeklyPanelComponent : calendarPanelComponent;
         case "clipboard": return clipboardPanelComponent;
         case "notifications": return notificationPanelComponent;
         case "tray": return trayPanelComponent;
@@ -92,8 +98,8 @@ Item {
         }
     }
     readonly property int popupWidth: {
-        const preferred = Appearance.px(popupBaseWidth);
-        if ((page !== "weather" && page !== "launcher") || !parent)
+        const preferred = Appearance.px(weeklyCalendar ? 950 : popupBaseWidth);
+        if ((page !== "weather" && page !== "launcher" && page !== "calendar") || !parent)
             return preferred;
         return Math.max(1, Math.min(preferred,
             parent.width - (vertical ? Appearance.barHeight : 0)));
@@ -124,7 +130,9 @@ Item {
         if (page === "weather")
             return loadedPanelHeight(430) + 16;
         if (page === "calendar")
-            return loadedPanelHeight(440) + 16;
+            return Math.max(1, Math.min(Appearance.px(weeklyCalendar ? 700 : 482),
+                (parent?.height ?? Appearance.px(760))
+                    - (vertical ? 0 : Appearance.barHeight) - Appearance.px(8)));
         if (page === "clipboard") {
             return Math.min(Appearance.px(620),
                 Math.max(Appearance.px(390),
@@ -150,10 +158,14 @@ Item {
         return popupLayout.implicitHeight + Appearance.px(36);
     }
 
-    x: contentPosition(!vertical ? parallelPosition
+    x: contentPosition(centered ? ((parent?.width ?? width) - width
+        + (edge === "left" ? Appearance.barHeight : edge === "right" ? -Appearance.barHeight : 0)) / 2
+        : !vertical ? parallelPosition
         : edge === "left" ? Appearance.barHeight
         : (parent?.width ?? 0) - Appearance.barHeight - width)
-    y: contentPosition(vertical ? parallelPosition
+    y: contentPosition(centered ? ((parent?.height ?? height) - height
+        + (edge === "top" ? Appearance.barHeight : edge === "bottom" ? -Appearance.barHeight : 0)) / 2
+        : vertical ? parallelPosition
         : edge === "top" ? Appearance.barHeight
         : (parent?.height ?? 0) - Appearance.barHeight - height)
     width: vertical ? depthExtent * revealProgress : parallelExtent
@@ -289,7 +301,8 @@ Item {
     }
 
     function contentPosition(position) {
-        return systemPage ? Math.round(position * pixelRatio) / pixelRatio : position;
+        return systemPage || page === "calendar"
+            ? Math.round(position * pixelRatio) / pixelRatio : position;
     }
 
     Component {
@@ -368,7 +381,25 @@ Item {
     Component {
         id: calendarPanelComponent
 
-        CalendarPanel {
+        CalendarWidgets.ClockCalendar {
+            selected: root.calendarDate
+            onWeekRequested: day => {
+                root.calendarDate = day;
+                root.weeklyView = true;
+            }
+            onCloseRequested: root.close()
+        }
+    }
+
+    Component {
+        id: weeklyPanelComponent
+
+        CalendarWidgets.WeeklyCalendar {
+            anchorDay: root.calendarDate
+            onMonthRequested: day => {
+                root.calendarDate = day;
+                root.weeklyView = false;
+            }
             onCloseRequested: root.close()
         }
     }
@@ -409,12 +440,16 @@ Item {
         }
     }
 
-    function showFor(target, pageName) {
+    function showFor(target, pageName, weekly = false) {
         if (shown && anchorItem === target && page === pageName) {
             close();
             return;
         }
 
+        if (pageName === "calendar") {
+            calendarDate = new Date();
+            weeklyView = weekly;
+        }
         if (pageName === "resources")
             resourceStartDepth = vertical ? width : height;
         configure(pageName);
@@ -498,7 +533,8 @@ Item {
             : root.edge === "bottom" ? 5 * (1 - root.revealProgress) : 0)
         opacity: root.revealProgress
         transform: Matrix4x4 {
-            matrix: root.systemPage || ((root.page === "media" || root.page === "launcher")
+            matrix: root.systemPage || ((root.page === "media" || root.page === "launcher"
+                    || root.page === "calendar")
                     && root.revealProgress >= 1
                     && !root.geometryAnimationRunning)
                 ? Qt.matrix4x4() : root.deformMatrix

@@ -11,29 +11,39 @@ import qs.services
 Scope {
     id: root
 
-    function showClipboard(toggle) {
+    function showKeyboardPanel(page, toggle) {
+        const calendar = page === "calendar";
+        const shown = bar => calendar ? bar.panelHost.calendarPanelShown : bar.panelHost.clipboardPanelShown;
         const focused = Object.values(NiriService.workspaceStates).find(ws => ws.is_focused);
         const target = bars.instances.find(bar => bar.modelData?.name === focused?.output)
             ?? bars.instances[0];
         if (!target || NiriService.overviewOpen)
             return;
         for (const bar of bars.instances) {
-            if (bar !== target && bar.panelHost.clipboardPanelShown)
+            if (bar !== target && shown(bar))
                 bar.panelHost.closePopup();
         }
-        if (toggle && target.panelHost.clipboardPanelShown) {
+        if (toggle && shown(target)) {
             target.panelHost.closePopup();
         } else {
             target.keyboardPopup = true;
-            target.panelHost.openClipboardPanel();
+            if (calendar)
+                target.panelHost.openCalendarPanel();
+            else
+                target.panelHost.openClipboardPanel();
         }
+    }
+
+    IpcHandler {
+        target: "plugin:weekly-calendar"
+        function togglePanel(): void { root.showKeyboardPanel("calendar", true); }
     }
 
     IpcHandler {
         target: "clipboard"
 
-        function open(): void { root.showClipboard(false); }
-        function toggle(): void { root.showClipboard(true); }
+        function open(): void { root.showKeyboardPanel("clipboard", false); }
+        function toggle(): void { root.showKeyboardPanel("clipboard", true); }
         function close(): void {
             for (const bar of bars.instances) {
                 if (bar.panelHost.clipboardPanelShown)
@@ -176,7 +186,7 @@ Scope {
 
             Shortcut {
                 sequence: "Escape"
-                enabled: barContent.clipboardPanelShown || barWindow.keyboardPopup
+                enabled: barContent.clipboardPanelShown || (barWindow.keyboardPopup && !barContent.calendarPanelShown)
                 onActivated: barContent.closePopup()
             }
 

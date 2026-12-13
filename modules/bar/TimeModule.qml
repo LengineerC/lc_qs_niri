@@ -3,6 +3,9 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import qs.common
+import qs.common.widgets
+import qs.services
+import "../../common/Calendar.js" as Dates
 import "../../common/ClockFormat.js" as ClockFormat
 import "BarDateTime.js" as BarDateTime
 
@@ -11,6 +14,7 @@ MouseArea {
 
     signal activated
 
+    property bool panelOpen: false
     property bool vertical: false
     property bool showDate: true
 
@@ -28,6 +32,41 @@ MouseArea {
     implicitWidth: vertical ? Appearance.barHeight : timeRow.implicitWidth + Appearance.px(18)
     implicitHeight: vertical ? verticalTime.implicitHeight + Appearance.px(12) : Appearance.barHeight
     onClicked: activated()
+
+    StyledToolTip {
+        id: preview
+        useBarPalette: true
+        visible: root.containsMouse && !root.panelOpen && !!summary
+        readonly property string summary: {
+            if (!root.containsMouse || root.panelOpen)
+                return "";
+            const pair = Dates.upcoming(CalendarService.tasks, root.now);
+            const format = ShellSettings.use12HourClock ? "h:mm AP" : "HH:mm";
+            const line = (label, event) => I18n.tr(label) + " · " + event.task.text + "\n"
+                + Qt.formatTime(event.start, format) + " – " + Qt.formatTime(event.end, format);
+            const lines = [];
+            if (pair.current)
+                lines.push(line("calendarNow", pair.current));
+            if (pair.next)
+                lines.push(line("calendarUpcoming", pair.next));
+            if (!lines.length && pair.ended)
+                return I18n.tr("calendarFinished");
+            return lines.join("\n\n");
+        }
+        x: root.vertical ? (ShellSettings.barPosition === "left" ? root.width + gap : -width - gap)
+            : Math.round((root.width - width) / 2)
+        y: root.vertical ? Math.round((root.height - height) / 2)
+            : ShellSettings.barPosition === "top" ? root.height + gap : -height - gap
+        contentItem: AppText {
+            text: preview.summary
+            width: Math.min(implicitWidth, Appearance.px(320))
+            wrapMode: Text.Wrap
+            textFormat: Text.PlainText
+            color: Appearance.barLayer0Text
+            font.pixelSize: Appearance.smallFontSize
+            horizontalAlignment: Text.AlignHCenter
+        }
+    }
 
     BarControlSurface {
         control: root

@@ -74,6 +74,9 @@ ClippingRectangle {
     }
 
     ColumnLayout {
+        // Keep text and controls outside the rounded background texture.
+        parent: root
+        z: 1
         anchors {
             fill: parent
             margins: Appearance.px(17)
@@ -85,7 +88,7 @@ ClippingRectangle {
             Layout.fillWidth: true
             implicitHeight: clockLabel.height + dateLabel.height
 
-            AppText {
+            SidebarText {
                 id: clockLabel
                 width: Math.min(implicitWidth, parent.width * 0.62,
                     periodBadge.x - Appearance.px(8))
@@ -117,7 +120,7 @@ ClippingRectangle {
                     anchors.centerIn: parent
                     spacing: Appearance.px(5)
 
-                    AppText {
+                    SidebarText {
                         text: root.periodIcon
                         color: scene.glow
                         font {
@@ -127,7 +130,7 @@ ClippingRectangle {
                         }
                     }
 
-                    AppText {
+                    SidebarText {
                         text: root.periodLabel
                         color: root.sceneText
                         font.pixelSize: Appearance.px(11)
@@ -136,7 +139,7 @@ ClippingRectangle {
                 }
             }
 
-            AppText {
+            SidebarText {
                 id: dateLabel
                 x: Appearance.px(2)
                 y: clockLabel.height
@@ -181,7 +184,7 @@ ClippingRectangle {
             Layout.fillWidth: true
             spacing: Appearance.px(5)
 
-            AppText {
+            SidebarText {
                 Layout.fillWidth: true
                 text: progressStat.label
                 color: root.sceneSubtext
@@ -193,7 +196,7 @@ ClippingRectangle {
                 }
             }
 
-            AppText {
+            SidebarText {
                 text: root.percentText(progressStat.value)
                 color: root.sceneText
                 font {

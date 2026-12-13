@@ -1127,7 +1127,7 @@ Rectangle {
                 Layout.minimumWidth: 0
                 spacing: Appearance.px(2)
 
-                AppText {
+                SidebarText {
                     Layout.fillWidth: true
                     text: I18n.tr("quickNote")
                     color: Appearance.barLayer0Text
@@ -1146,7 +1146,7 @@ Rectangle {
                         color: root.operationError || root.confirmingDelete ? Appearance.barError
                             : root.dirty || root.saving ? Appearance.barPrimary : Appearance.barSubtext
                     }
-                    AppText {
+                    SidebarText {
                         Layout.fillWidth: true
                         text: root.statusText
                         color: root.operationError || root.confirmingDelete
@@ -1226,6 +1226,7 @@ Rectangle {
 
                 AppTextInput {
                     id: renameEditor
+                    renderType: TextInput.NativeRendering
 
                     anchors {
                         fill: parent
@@ -1290,14 +1291,14 @@ Rectangle {
                 anchors.rightMargin: Appearance.spacingMedium
                 spacing: Appearance.spacingSmall
 
-                AppText {
+                SidebarText {
                     text: "󰠮"
                     color: noteSelectorPopup.opened ? Appearance.barPrimaryContainerText : Appearance.barPrimary
                     font.family: Appearance.iconFontFamily
                     font.pixelSize: Appearance.px(18)
                 }
 
-                AppText {
+                SidebarText {
                     Layout.fillWidth: true
                     text: root.currentNoteDisplayName
                     textFormat: Text.PlainText
@@ -1312,7 +1313,7 @@ Rectangle {
                     accent: noteSelectorPopup.opened ? Appearance.barPrimaryContainerText : Appearance.barPrimary
                 }
 
-                AppText {
+                SidebarText {
                     text: noteSelectorPopup.opened ? "󰅃" : "󰅀"
                     color: noteSelectorPopup.opened ? Appearance.barPrimaryContainerText : Appearance.barLayer1Text
                     font.family: Appearance.iconFontFamily
@@ -1364,6 +1365,7 @@ Rectangle {
 
                 contentItem: ListView {
                     id: noteSelectorList
+                    pixelAligned: true
                     property ScrollWheelHandler scrollWheel: ScrollWheelHandler { flickable: noteSelectorList; }
 
                     readonly property real rowHeight:
@@ -1409,7 +1411,7 @@ Rectangle {
                                 ? Appearance.barLayer1Active
                                 : "transparent"
 
-                        AppText {
+                        SidebarText {
                             anchors {
                                 fill: parent
                                 leftMargin:
@@ -1526,6 +1528,7 @@ Rectangle {
 
                 Flickable {
                     id: editorFlickable
+                    pixelAligned: true
                     property ScrollWheelHandler scrollWheel: ScrollWheelHandler { flickable: editorFlickable; }
 
                     anchors.fill: parent
@@ -1560,6 +1563,7 @@ Rectangle {
 
                     AppTextEdit {
                         id: editor
+                        renderType: TextEdit.NativeRendering
 
                         x: Appearance.px(16)
                         y: Appearance.px(7)
@@ -1618,7 +1622,7 @@ Rectangle {
                         }
                     }
 
-                    AppText {
+                    SidebarText {
                         anchors {
                             left: parent.left
                             top: parent.top
@@ -1645,6 +1649,7 @@ Rectangle {
 
                 Flickable {
                     id: previewFlickable
+                    pixelAligned: true
                     property ScrollWheelHandler scrollWheel: ScrollWheelHandler { flickable: previewFlickable; }
 
                     anchors.fill: parent
@@ -1666,7 +1671,7 @@ Rectangle {
 
                     clip: true
 
-                    AppText {
+                    SidebarText {
                         id: previewText
 
                         x: Appearance.px(16)
@@ -1740,7 +1745,7 @@ Rectangle {
             ? 1
             : 0.35
 
-        AppText {
+        SidebarText {
             anchors.centerIn: parent
 
             text: button.icon

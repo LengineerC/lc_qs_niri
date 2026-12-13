@@ -394,9 +394,12 @@ Item {
         }
         radius: Appearance.featureRadius
         fadeFlickable: moduleScroll
+        // Fully visible cards already have their own rounded backgrounds.
+        layer.enabled: scrollExtent > 0 && GraphicsInfo.api !== GraphicsInfo.Software
 
         Flickable {
             id: moduleScroll
+            pixelAligned: true
             property ScrollWheelHandler scrollWheel: ScrollWheelHandler { flickable: moduleScroll; allowNonInteractive: true; }
 
             anchors.fill: parent
@@ -456,7 +459,10 @@ Item {
                             }
                         }
 
-                        SequentialAnimation on rotation {
+                        // Stopping the edit animation can leave a fractional tilt.
+                        rotation: root.editMode && !dragging ? editAngle : 0
+                        property real editAngle: 0
+                        SequentialAnimation on editAngle {
                             running: root.editMode
                                 && !moduleDelegate.dragging
                             loops: Animation.Infinite
@@ -600,7 +606,7 @@ Item {
                                 border.color: Appearance.withAlpha(
                                     Appearance.barPrimary, 0.45)
 
-                                AppText {
+                                SidebarText {
                                     anchors.centerIn: parent
                                     text: "󰇙"
                                     color: Appearance.barPrimary
