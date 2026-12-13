@@ -358,35 +358,14 @@ Item {
                     }
                 }
 
+                SettingsSection {
+                    icon: "󰏘"
+                    title: I18n.tr("themeColors")
+                }
+
+                ThemeColorSettings {}
+
                 SettingsCard {
-                    RowLayout {
-                        Layout.fillWidth: true
-
-                        SettingsDescription {
-                            title: I18n.tr("wallpaperAutoTheme")
-                            hint: I18n.tr("wallpaperAutoThemeHint")
-                        }
-
-                        SettingSwitch {
-                            useBarPalette: SettingsPalette.glassMode
-                            checked: ShellSettings.wallpaperAutoTheme
-                            onToggled: checked => ShellSettings.wallpaperAutoTheme = checked
-                        }
-                    }
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: Appearance.spacingSmall
-
-                        PanelText {
-                            Layout.fillWidth: true
-                            text: I18n.tr("colorMode")
-                            color: SettingsPalette.layer0Text
-                        }
-
-                        SettingsModePicker {}
-                    }
-
                     PanelText {
                         text: I18n.tr("matugenScheme")
                         color: SettingsPalette.layer0Text

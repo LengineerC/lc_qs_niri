@@ -300,6 +300,14 @@ jpg、jpeg、png、webp
 
 ## 9. 主题
 
+在 **设置 → 风格 → 主题配色** 选择取色来源。
+
+- **壁纸取色** 随壁纸更新配色。切回自定义时可以继续使用上次选定的源色。
+- **自定义** 支持预设色、取色器或六位 HEX 输入。Matugen 根据源色和取色样式生成对应的亮色、暗色主题，并沿用已有的应用模板同步。更换壁纸会保留源色。
+- **微调配色** 可直接指定 Shell 的主色、辅助色、点缀色和对应底色。两种来源都支持微调。亮色和暗色分别保存，换壁纸或取色样式时仅更新未修改的颜色。点击色块旁的还原图标恢复一项，点击「重置」恢复当前模式的全部微调。微调不写入第三方应用模板。
+
+点击色块打开内置选择器，可切换 HEX、RGB、HSL 和 HSV。主题微调和屏幕圆角还支持 RGBA，A 的取值为 0 到 1，八位 HEX 使用 Qt 的 `#AARRGGBB` 顺序。Matugen 源色只使用不透明颜色。左上角并排显示原色和新色，点击可还原。按回车确认，按 Esc 取消。
+
 ### `theme`
 
 | 命令 | 说明 |
@@ -307,8 +315,8 @@ jpg、jpeg、png、webp
 | `qs ipc call theme toggle` | 切换深色/浅色模式 |
 | `qs ipc call theme setMode dark` | 切换为深色模式 |
 | `qs ipc call theme setMode light` | 切换为浅色模式 |
-| `qs ipc call theme setAccent "#89b4fa"` | 从指定十六进制颜色生成主题 |
-| `qs ipc call theme fromWallpaper "/path/image.jpg"` | 从指定壁纸生成主题并设置壁纸 |
+| `qs ipc call theme setAccent "#89b4fa"` | 切换为自定义源色并生成主题 |
+| `qs ipc call theme fromWallpaper "/path/image.jpg"` | 设置壁纸并切换为壁纸取色 |
 | `qs ipc call theme setScheme scheme-tonal-spot` | 修改 Matugen 配色方案 |
 | `qs ipc call theme status` | 返回模式、scheme、壁纸和生成状态 JSON |
 

@@ -5,6 +5,7 @@ import QtCore
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "ThemeColors.js" as ThemeColors
 
 Singleton {
     id: root
@@ -13,6 +14,11 @@ Singleton {
     property string scheme: "scheme-tonal-spot"
     property string wallpaperPath: ""
     property string sourceColor: "#6750a4"
+    // Keep the generated palette separate so removing an override needs no regeneration.
+    property var generatedColors: null
+    readonly property var overrides: ShellSettings.themeColorOverrides[mode]
+    readonly property string seedColor: ShellSettings.wallpaperAutoTheme
+        ? sourceColor : ShellSettings.customThemeColor || sourceColor
     property bool ready: false
     property bool generating: false
     property bool storageReady: false
@@ -165,7 +171,52 @@ Singleton {
         });
     }
 
+    function setOverride(role, value) {
+        if (!ThemeColors.roles.includes(role))
+            return;
+        const color = ThemeColors.hex(value, true);
+        if (!color && value !== "")
+            return;
+        const updated = ThemeColors.sanitizedOverrides(ShellSettings.themeColorOverrides);
+        if (color)
+            updated[mode][role] = color;
+        else
+            delete updated[mode][role];
+        ShellSettings.themeColorOverrides = updated;
+    }
+
+    function resetOverrides() {
+        const updated = ThemeColors.sanitizedOverrides(ShellSettings.themeColorOverrides);
+        updated[mode] = {};
+        ShellSettings.themeColorOverrides = updated;
+    }
+
     function applyColorMap(colors) {
+        generatedColors = colors;
+        if (colors.source_color)
+            sourceColor = colors.source_color;
+        refreshPalette();
+    }
+
+    function refreshPalette() {
+        if (!generatedColors)
+            return;
+        const colors = Object.assign({}, generatedColors);
+        for (const role of Object.keys(overrides)) {
+            const color = overrides[role];
+            colors[role] = color;
+            if (role === "primary")
+                colors.surface_tint = color;
+            // Preserve Matugen's foreground if readable, otherwise use the
+            // higher-contrast of black and white for this exact custom color.
+            const onRole = "on_" + role;
+            const fill = Qt.tint(Qt.color(colors.surface), Qt.color(color));
+            const bg = relativeLuminance(fill) + 0.05;
+            const fg = relativeLuminance(Qt.color(colors[onRole])) + 0.05;
+            if (Math.max(bg, fg) / Math.min(bg, fg) < 4.5)
+                colors[onRole] = bg / 0.05 > 1.05 / bg ? "#000000" : "#ffffff";
+        }
+
         paletteTransitionRunning = true;
         paletteTransitionTimer.restart();
 
@@ -177,9 +228,6 @@ Singleton {
             if (palette.hasOwnProperty(propertyName))
                 palette[propertyName] = colors[key];
         }
-
-        if (colors.source_color)
-            sourceColor = colors.source_color;
     }
 
     function colorMap() {
@@ -210,20 +258,45 @@ Singleton {
         return darkMode ? !isLightPalette : isLightPalette;
     }
 
+    function regenerate() {
+        if (ShellSettings.wallpaperAutoTheme && wallpaperPath)
+            runMatugen(["image", wallpaperPath]);
+        else
+            runMatugen(["color", "hex", seedColor]);
+    }
+
     function ensureStartupTheme() {
-        if (startupThemeChecked || !themeStateLoaded
+        if (startupThemeChecked || !ShellSettings.ready || !themeStateLoaded
                 || !wallpaperStateLoaded)
             return;
 
         startupThemeChecked = true;
-        if (paletteMatchesMode())
-            return;
+        if (!generatedColors)
+            applyColorMap(colorMap());
+        if (!paletteMatchesMode() || seedColor !== sourceColor)
+            regenerate();
+    }
 
-        console.warn("Theme: saved palette does not match mode; regenerating");
-        if (wallpaperPath && ShellSettings.wallpaperAutoTheme)
-            runMatugen(["image", wallpaperPath]);
-        else
-            runMatugen(["color", "hex", sourceColor]);
+    Connections {
+        target: ShellSettings
+
+        function onReadyChanged() {
+            Qt.callLater(root.ensureStartupTheme);
+        }
+
+        function onWallpaperAutoThemeChanged() {
+            if (root.startupThemeChecked)
+                Qt.callLater(root.regenerate);
+        }
+
+        function onCustomThemeColorChanged() {
+            if (root.startupThemeChecked && !ShellSettings.wallpaperAutoTheme)
+                Qt.callLater(root.regenerate);
+        }
+
+        function onThemeColorOverridesChanged() {
+            root.refreshPalette();
+        }
     }
 
     function syncSystemColorScheme() {
@@ -299,7 +372,7 @@ Singleton {
             scheme: scheme,
             wallpaperPath: wallpaperPath,
             sourceColor: sourceColor,
-            colors: colorMap()
+            colors: generatedColors || colorMap()
         }, null, 2));
     }
 
@@ -332,7 +405,7 @@ Singleton {
         if (matugenProcess.running)
             matugenProcess.running = false;
         else
-            startPendingMatugen();
+            Qt.callLater(startPendingMatugen);
     }
 
     /*
@@ -404,17 +477,23 @@ Singleton {
         if (storageReady)
             wallpaperStorage.setText(cleanPath + "\n");
         save();
-        if (generateTheme)
-            runMatugen(["image", cleanPath]);
+        if (generateTheme && ShellSettings.wallpaperAutoTheme)
+            regenerate();
     }
 
     function fromWallpaper(path) {
-        setWallpaper(path, true);
+        if (!stripFileProtocol(path))
+            return;
+        setWallpaper(path, ShellSettings.wallpaperAutoTheme);
+        ShellSettings.wallpaperAutoTheme = true;
     }
 
     function fromColor(colorValue) {
-        sourceColor = colorValue;
-        runMatugen(["color", "hex", colorValue]);
+        const color = ThemeColors.hex(colorValue);
+        if (!color)
+            return;
+        ShellSettings.customThemeColor = color;
+        ShellSettings.wallpaperAutoTheme = false;
     }
 
     function setMode(newMode) {
@@ -423,12 +502,10 @@ Singleton {
         if (mode === newMode && ready)
             return;
 
+        // Persist mode together with its generated palette. Writing the old
+        // palette here can replay an earlier mode during rapid switches.
         mode = newMode;
-        save();
-        if (wallpaperPath && ShellSettings.wallpaperAutoTheme)
-            runMatugen(["image", wallpaperPath]);
-        else
-            fromColor(sourceColor);
+        regenerate();
     }
 
     function toggleMode() {
@@ -451,10 +528,7 @@ Singleton {
             return;
 
         scheme = newScheme;
-        if (wallpaperPath)
-            runMatugen(["image", wallpaperPath]);
-        else
-            fromColor(sourceColor);
+        regenerate();
     }
 
     function load() {
@@ -501,6 +575,7 @@ Singleton {
         onExited: (exitCode, exitStatus) => {
             matugenProcess.exitCode = exitCode;
             if (exitCode === 0 && root.generatedOutput
+                    && root.pendingSourceArguments === null
                     && matugenProcess.requestedMode === root.mode
                     && matugenProcess.requestedScheme === root.scheme) {
                 root.applyMatugen(root.generatedOutput);
@@ -600,7 +675,7 @@ Singleton {
 
         onFileChanged: reload()
         onLoaded: {
-            if (root.storageReady)
+            if (root.storageReady && (!root.themeStateLoaded || !root.generating))
                 root.applySavedTheme(text());
         }
         onLoadFailed: error => {
@@ -700,6 +775,9 @@ Singleton {
                 scheme: root.scheme,
                 wallpaperPath: root.wallpaperPath,
                 sourceColor: root.sourceColor,
+                autoTheme: ShellSettings.wallpaperAutoTheme,
+                customThemeColor: ShellSettings.customThemeColor,
+                overrides: root.overrides,
                 generating: root.generating,
                 syncingApplications: root.syncingApplications,
                 applicationMatugenConfig:

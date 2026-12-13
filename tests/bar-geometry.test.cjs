@@ -83,8 +83,10 @@ const savedFields = [...settings.slice(settings.indexOf('    function save()'),
     settings.indexOf('    function applySavedSettings(')).matchAll(/^            \w+: (\w+),?$/gm)]
     .map(match => match[1]).filter(value => value !== '29');
 const spotlightSearch = fs.readFileSync(path.join(__dirname, '../common/SpotlightSearch.js'), 'utf8');
+const themeColors = fs.readFileSync(path.join(__dirname, '../common/ThemeColors.js'), 'utf8');
 const state = {console: {warn(message, error) { throw error; }}, Font: {Normal: 400}, storageReady: true, applyingState: false,
     Qt: {callLater() {}}, saveTimer: {restart() {}}, root: {save() {}},
+    ThemeColors: vm.runInNewContext(themeColors.replace(/^\.pragma library\s*/, '') + '\n({ hex, sanitizedOverrides })'),
     SpotlightSearch: vm.runInNewContext(spotlightSearch.replace(/^\.pragma library\s*/, '') + '\n({ engineFor })')};
 for (const field of savedFields) state[field] = undefined;
 state.settingsStorage = {setText(text) { state.saved = JSON.parse(text); }};
@@ -156,6 +158,24 @@ for (const engine of ['google', 'bing', 'baidu']) {
 }
 settingsContext.applySavedSettings('{"spotlightSearchEngine":"invalid"}');
 assert.equal(settingsContext.spotlightSearchEngine, 'google');
+
+settingsContext.applySavedSettings(JSON.stringify({
+    wallpaperAutoTheme: false, customThemeColor: 'AB0123',
+    themeColorOverrides: {
+        light: {primary: '#667788', secondary: 'invalid', background: '#000000'},
+        dark: {primary: '#ccbbaa'}
+    }
+}));
+settingsContext.save();
+assert.equal(settingsContext.saved.customThemeColor, '#ab0123');
+assert.equal(settingsContext.saved.wallpaperAutoTheme, false);
+assert.deepEqual(settingsContext.saved.themeColorOverrides, {
+    light: {primary: '#667788'}, dark: {primary: '#ccbbaa'}
+});
+settingsContext.resetDefaults();
+settingsContext.save();
+assert.equal(settingsContext.saved.customThemeColor, '');
+assert.deepEqual(settingsContext.saved.themeColorOverrides, {light: {}, dark: {}});
 
 assert.match(settings, /onBarPositionChanged: scheduleSave\(\)/);
 console.log(`${cases} popup geometry cases and shell settings persistence tests passed`);

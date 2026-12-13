@@ -6,6 +6,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.SystemTray
+import "ThemeColors.js" as ThemeColors
 import "ClockFormat.js" as ClockFormat
 import "SpotlightSearch.js" as SpotlightSearch
 
@@ -58,6 +59,8 @@ Singleton {
     property bool lockOnStartup: false
     property string wallpaperDirectory: ""
     property bool wallpaperAutoTheme: true
+    property string customThemeColor: ""
+    property var themeColorOverrides: ({ light: {}, dark: {} })
     property bool desktopSpectrumEnabled: true
     property string desktopSpectrumStyle: "bars"
     property string wallpaperFillMode: "PreserveAspectCrop"
@@ -387,7 +390,7 @@ Singleton {
             return;
 
         settingsStorage.setText(JSON.stringify({
-            version: 31,
+            version: 32,
             showActiveWindowIcon: showActiveWindowIcon,
             showEmptyWorkspaces: showEmptyWorkspaces,
             overviewBlurEnabled: overviewBlurEnabled,
@@ -425,6 +428,8 @@ Singleton {
             lockOnStartup: lockOnStartup,
             wallpaperDirectory: wallpaperDirectory,
             wallpaperAutoTheme: wallpaperAutoTheme,
+            customThemeColor: customThemeColor,
+            themeColorOverrides: themeColorOverrides,
             desktopSpectrumEnabled: desktopSpectrumEnabled,
             desktopSpectrumStyle: desktopSpectrumStyle,
             wallpaperFillMode: wallpaperFillMode,
@@ -456,7 +461,7 @@ Singleton {
         let needsMigration = false;
         try {
             const state = JSON.parse(data);
-            if (state.version !== 31 || "launchpadBackgroundMode" in state
+            if (state.version !== 32 || "launchpadBackgroundMode" in state
                     || "launcherUseSpotlight" in state)
                 needsMigration = true;
             if (typeof state.showActiveWindowIcon === "boolean")
@@ -611,6 +616,10 @@ Singleton {
                 wallpaperAutoTheme = state.wallpaperAutoTheme;
             else
                 needsMigration = true;
+            customThemeColor = ThemeColors.hex(state.customThemeColor);
+            const overrides = ThemeColors.sanitizedOverrides(state.themeColorOverrides);
+            if (JSON.stringify(overrides) !== JSON.stringify(themeColorOverrides))
+                themeColorOverrides = overrides;
             desktopSpectrumEnabled = state.desktopSpectrumEnabled !== false;
             desktopSpectrumStyle = desktopSpectrumStyles().includes(state.desktopSpectrumStyle)
                 ? state.desktopSpectrumStyle : "bars";
@@ -798,6 +807,8 @@ Singleton {
         lockOnStartup = false;
         wallpaperDirectory = "";
         wallpaperAutoTheme = true;
+        customThemeColor = "";
+        themeColorOverrides = { light: {}, dark: {} };
         desktopSpectrumEnabled = true;
         desktopSpectrumStyle = "bars";
         wallpaperFillMode = "PreserveAspectCrop";
@@ -865,6 +876,8 @@ Singleton {
     onLockOnStartupChanged: scheduleSave()
     onWallpaperDirectoryChanged: scheduleSave()
     onWallpaperAutoThemeChanged: scheduleSave()
+    onCustomThemeColorChanged: scheduleSave()
+    onThemeColorOverridesChanged: scheduleSave()
     onDesktopSpectrumEnabledChanged: scheduleSave()
     onDesktopSpectrumStyleChanged: scheduleSave()
     onWallpaperFillModeChanged: scheduleSave()

@@ -176,11 +176,6 @@ Singleton {
     Connections {
         target: ShellSettings
 
-        function onWallpaperAutoThemeChanged() {
-            if (ShellSettings.wallpaperAutoTheme && root.currentPath)
-                Theme.fromWallpaper(root.currentPath);
-        }
-
         function onWallpaperDirectoryChanged() {
             root.directoryReady = false;
             directoryProcess.running = true;

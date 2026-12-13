@@ -119,13 +119,12 @@ Item {
         }
     }
 
-    ColorDialog {
-        id: screenCornerColorDialog
+    SettingsColorPicker {
+        id: screenCornerPicker
 
         title: I18n.tr("screenCornerColor")
-        onAccepted: {
-            ShellSettings.screenCornerColor = selectedColor.toString();
-        }
+        allowAlpha: true
+        onAccepted: color => ShellSettings.screenCornerColor = color
     }
 
     Connections {
@@ -1391,7 +1390,8 @@ Item {
 
                             enabled: ShellSettings.screenCornersEnabled
                             opacity: enabled ? 1 : 0.62
-                            implicitWidth: Appearance.px(138)
+                            implicitWidth: Math.max(Appearance.px(138),
+                                Appearance.px(78) + cornerColorText.implicitWidth)
                             implicitHeight: Appearance.controlHeight
                             radius: Appearance.controlRadius
                             color: screenCornerColorMouse.containsMouse
@@ -1417,6 +1417,7 @@ Item {
                                 }
 
                                 PanelText {
+                                    id: cornerColorText
                                     Layout.fillWidth: true
                                     text: ShellSettings.screenCornerColor
                                         .toUpperCase()
@@ -1444,11 +1445,7 @@ Item {
                                 hoverEnabled: true
                                 cursorShape: enabled
                                     ? Qt.PointingHandCursor : Qt.ArrowCursor
-                                onClicked: {
-                                    screenCornerColorDialog.selectedColor =
-                                        ShellSettings.screenCornerColor;
-                                    screenCornerColorDialog.open();
-                                }
+                                onClicked: screenCornerPicker.pick(ShellSettings.screenCornerColor)
                             }
 
                             StyledToolTip {
