@@ -23,7 +23,7 @@ Rectangle {
     Layout.fillWidth: true
     implicitHeight: Appearance.px(175)
     radius: Appearance.featureRadius
-    color: Appearance.barLayer3
+    color: ShellSettings.barFrostedGlass ? Appearance.barSurfaceColor : Appearance.barLayer3
     clip: true
 
     MouseArea {

@@ -73,13 +73,14 @@ ClippingRectangle {
     Layout.fillWidth: true
     implicitHeight: content.implicitHeight + Appearance.px(28)
     radius: Appearance.featureRadius
-    color: cardPalette.layer3
+    color: root.glass ? Appearance.barSurfaceColor : cardPalette.layer3
     border.width: 1
     border.color: Appearance.withAlpha(cardPalette.outline, 0.58)
     clip: true
 
     Rectangle {
         anchors.fill: parent
+        visible: !root.glass
         gradient: Gradient {
             orientation: Gradient.Horizontal
             GradientStop { position: 0; color: Appearance.withAlpha(cardPalette.primary, 0.055) }

@@ -7,6 +7,9 @@ import qs.services
 MouseArea {
     id: root
 
+    readonly property bool showBadge: NotificationService.unreadCount > 0
+        && !NotificationService.doNotDisturb
+
     signal activated
 
     implicitWidth: Appearance.px(34)
@@ -38,11 +41,9 @@ MouseArea {
             anchors.centerIn: parent
             text: NotificationService.doNotDisturb
                 ? "󰂛"
-                : NotificationService.unreadCount > 0
+                : root.showBadge
                     ? "󰂞" : "󰂚"
-            color: NotificationService.unreadCount > 0
-                    && !NotificationService.doNotDisturb
-                ? Appearance.barPrimary : Appearance.barLayer0Text
+            color: root.showBadge ? Appearance.barPrimary : Appearance.barLayer0Text
             font {
                 family: Appearance.iconFontFamily
                 weight: Font.Normal
@@ -51,32 +52,16 @@ MouseArea {
         }
 
         Rectangle {
-            visible: NotificationService.unreadCount > 0
-                && !NotificationService.doNotDisturb
+            visible: root.showBadge
             anchors {
                 top: parent.top
                 right: parent.right
-                topMargin: Appearance.px(1)
-                rightMargin: Appearance.px(1)
+                margins: Appearance.px(2)
             }
-            width: Math.max(Appearance.px(9),
-                unreadText.implicitWidth + Appearance.px(4))
-            height: Appearance.px(9)
-            radius: Appearance.fullRadius
+            width: Appearance.px(7)
+            height: width
+            radius: width / 2
             color: Appearance.barTertiary
-
-            AppText {
-                id: unreadText
-                anchors.centerIn: parent
-                text: NotificationService.unreadCount > 99
-                    ? "99+" : NotificationService.unreadCount
-                color: Appearance.barOnPrimary
-                font {
-                    family: Appearance.fontFamily
-                    pixelSize: Appearance.px(6)
-                    weight: Font.Bold
-                }
-            }
         }
 
         Behavior on color {

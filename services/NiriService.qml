@@ -20,6 +20,7 @@ Singleton {
     property real overviewProgress: overviewOpen ? 1 : 0
     property string lastError: ""
     property var workspaceStates: ({})
+    property var workspaceHistory: ({})
     property var windowStates: ({})
     property int stateRevision: 0
     property bool layoutReady: false
@@ -172,10 +173,27 @@ Singleton {
         ++stateRevision;
     }
 
+    // IDs survive reordering. Keep older visits as replacements when Niri
+    // removes an empty workspace, and never carry visits across outputs.
+    function rememberWorkspaces(states) {
+        const history = {};
+        for (const workspace of Object.values(states)) {
+            if (!workspace.is_active || !workspace.output)
+                continue;
+            const output = workspace.output;
+            const current = Number(workspace.id);
+            const previous = workspaceHistory[output] ?? [];
+            history[output] = [current, ...previous.filter(id =>
+                id !== current && states[id]?.output === output)];
+        }
+        workspaceHistory = history;
+    }
+
     function replaceWorkspaces(items) {
         const states = {};
         for (const workspace of items ?? [])
             states[String(workspace.id)] = workspace;
+        rememberWorkspaces(states);
         publishWorkspaceStates(states);
     }
 
@@ -247,6 +265,7 @@ Singleton {
             if (Object.keys(updates).length > 0)
                 states[stateKey] = Object.assign({}, workspace, updates);
         }
+        rememberWorkspaces(states);
         publishWorkspaceStates(states);
     }
 
@@ -357,6 +376,7 @@ Singleton {
         onDisconnected: {
             root.connected = false;
             root.workspaceStates = ({});
+            root.workspaceHistory = ({});
             root.windowStates = ({});
             ++root.stateRevision;
             reconnectTimer.restart();

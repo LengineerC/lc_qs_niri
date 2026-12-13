@@ -10,10 +10,14 @@ Item {
     property bool verticalPresentation: false
     property string outputName: ""
     property Item activeItem: null
+    property real activeWorkspaceId: -1
+    property bool dropping: false
+    readonly property var recentIds: (NiriService.workspaceHistory[outputName] ?? []).slice(0, 3)
     property Item hoverItem: null
     property Item pressedItem: null
     property bool wheelLocked: false
     property Item draggedItem: null
+    property real dragSourceId: -1
     property int dragSourcePosition: -1
     property int dragTargetPosition: -1
     property real dragOffset: 0
@@ -42,6 +46,19 @@ Item {
             Theme.darkMode && !ShellSettings.barFrostedGlass ? 0.13 : 0.42),
         ShellSettings.barFrostedGlass ? 0.94 : 1)
 
+    readonly property color emptyNumberColor: Appearance.withAlpha(Appearance.barLayer0Text,
+        ShellSettings.barFrostedGlass ? 0.52 : 0.48)
+
+    // Keep the fade on the workspace ID, even when the visible slots move.
+    readonly property var visibleSlots: {
+        const slots = [];
+        for (const item of visibleWorkspaceItems()) {
+            if (item !== draggedItem)
+                slots[Math.round((item.x + item.dragShift) / delegateWidth)] = item;
+        }
+        return slots;
+    }
+
     implicitWidth: workspaceRow.implicitWidth + padding * 2
     implicitHeight: Appearance.barHeight
 
@@ -55,15 +72,32 @@ Item {
     }
 
     function refreshActiveItem() {
+        workspaceRow.forceLayout();
+        // Retain the drag preview until the model takes over the new order.
+        const dropped = dropping && (!draggedItem || !postDragRefresh.running
+            || visibleWorkspaceItems().indexOf(draggedItem) !== dragSourcePosition
+            || draggedItem.workspaceId !== dragSourceId
+            || Number(draggedItem.model.index) !== dragSourceWorkspaceIndex);
+        if (dropped)
+            clearWorkspaceDrag();
         for (let index = 0; index < workspaceRepeater.count; ++index) {
             const item = workspaceRepeater.itemAt(index);
             if (item?.onThisOutput && item.workspaceActive) {
+                const switched = item.workspaceId !== activeWorkspaceId;
                 activeItem = item;
+                activeWorkspaceId = item.workspaceId;
+                const center = item.x + item.width / 2 + item.dragShift;
+                // Repeated layout events must not interrupt a real switch.
+                if (dropped || switched || center !== activeIndicator.destination)
+                    activeIndicator.moveTo(center, !dropped && (switched || draggedItem !== null));
                 return;
             }
         }
-        // Niri can deliver the old and new workspace role updates separately.
-        // Keep the previous item for that event-loop turn instead of flashing.
+        // Keep the last geometry across a gap between Niri role updates.
+        if (workspaceRow.implicitWidth === 0) {
+            activeItem = null;
+            activeIndicator.positioned = false;
+        }
     }
 
     function beginHover(item) {
@@ -87,6 +121,8 @@ Item {
     }
 
     function startWorkspaceDrag(item): void {
+        if (dropping)
+            return;
         const items = visibleWorkspaceItems();
         const position = items.indexOf(item);
         if (position < 0)
@@ -95,6 +131,7 @@ Item {
         hoverClear.stop();
         hoverItem = null;
         draggedItem = item;
+        dragSourceId = item.workspaceId;
         dragSourcePosition = position;
         dragTargetPosition = position;
         dragOffset = 0;
@@ -164,22 +201,29 @@ Item {
         if (draggedItem !== item)
             return;
 
-        const workspaceId = Number(item.model.id);
-        const sourceIndex = dragSourceWorkspaceIndex;
-        const targetIndex = dragTargetWorkspaceIndex;
+        if (dragSourceWorkspaceIndex > 0 && dragTargetWorkspaceIndex > 0
+                && dragSourceWorkspaceIndex !== dragTargetWorkspaceIndex) {
+            dropping = true;
+            postDragRefresh.restart();
+            const result = NiriService.moveWorkspaceToIndex(item.workspaceId, dragTargetWorkspaceIndex);
+            if (result.ok) {
+                activeRefresh.restart();
+                return;
+            }
+            dropping = false;
+        }
+        clearWorkspaceDrag();
+    }
 
+    function clearWorkspaceDrag(): void {
         draggedItem = null;
+        dragSourceId = -1;
         dragSourcePosition = -1;
         dragTargetPosition = -1;
         dragOffset = 0;
         dragSourceWorkspaceIndex = -1;
         dragTargetWorkspaceIndex = -1;
-
-        if (sourceIndex > 0 && targetIndex > 0
-                && sourceIndex !== targetIndex) {
-            NiriService.moveWorkspaceToIndex(workspaceId, targetIndex);
-            postDragRefresh.restart();
-        }
+        dropping = false;
     }
 
     function switchRelative(direction) {
@@ -209,7 +253,11 @@ Item {
             outputWorkspaces[nextIndex].model.id);
     }
 
-    onOutputNameChanged: activeRefresh.restart()
+    onOutputNameChanged: {
+        activeWorkspaceId = -1;
+        activeIndicator.positioned = false;
+        activeRefresh.restart();
+    }
 
     Timer {
         id: activeRefresh
@@ -303,53 +351,48 @@ Item {
             margins: root.padding
         }
 
-        Rectangle {
+        Repeater {
+            model: root.visibleSlots.length
+            delegate: Item {
+                id: segment
+
+                required property int index
+                readonly property real leftJoin: root.visibleSlots[index - 1]?.highlight ?? 0
+                readonly property real rightJoin: root.visibleSlots[index + 1]?.highlight ?? 0
+
+                x: workspaceRow.x + index * root.delegateWidth
+                width: root.delegateWidth
+                height: Appearance.px(root.dotIndicator ? 18 : 26)
+                anchors.verticalCenter: parent.verticalCenter
+                opacity: (root.visibleSlots[index]?.highlight ?? 0)
+                    * (ShellSettings.barFrostedGlass ? 1 : 0.6)
+                visible: opacity > 0
+                clip: true
+
+                // Extend the ends into adjacent cells, clipping each cell once
+                // so translucent backgrounds never overlap at the joins.
+                Rectangle {
+                    anchors.fill: parent
+                    anchors.leftMargin: -radius * segment.leftJoin
+                    anchors.rightMargin: -radius * segment.rightJoin
+                    radius: height / 2
+                    color: Appearance.barSecondaryContainer
+                }
+            }
+        }
+
+        WorkspaceIndicator {
             id: activeIndicator
 
-            z: 0
-            // Keep the active pill visible when another workspace is being
-            // dragged across it. Only the active workspace itself uses the
-            // delegate's drag appearance while it is picked up.
-            visible: root.activeItem !== null && root.activeItem.visible
-                && root.activeItem.workspaceActive
-                && root.draggedItem !== root.activeItem
-            x: root.activeItem
-                ? workspaceRow.x + root.activeItem.x
-                    + root.activeItem.dragShift
-                    + (root.activeItem.width - width) / 2
-                : 0
             anchors.verticalCenter: parent.verticalCenter
-            // anchors.verticalCenterOffset: root.dotIndicator
-            //     ? Appearance.px(1) : 0
-            width: root.activeIndicatorWidth
-            height: root.activeIndicatorHeight
-            radius: Appearance.fullRadius
-            color: root.activeColor
-
-            Behavior on x {
-                NumberAnimation {
-                    duration: root.draggedItem !== null
-                        ? Appearance.fastDuration
-                        : Appearance.spatialDuration
-                    easing.type: root.draggedItem !== null
-                        ? Easing.OutCubic : Easing.BezierSpline
-                    easing.bezierCurve: Appearance.spatialCurve
-                }
-            }
-
-            Behavior on width {
-                NumberAnimation {
-                    duration: Appearance.fastDuration
-                    easing.type: Easing.OutCubic
-                }
-            }
-
-            Behavior on height {
-                NumberAnimation {
-                    duration: Appearance.fastDuration
-                    easing.type: Easing.OutCubic
-                }
-            }
+            x: workspaceRow.x + leftEdge - margin
+            // An opaque dot hover must not cover the travelling marker.
+            z: 0.75
+            visible: positioned && (!dragging || root.draggedItem !== root.activeItem)
+            markerWidth: root.activeIndicatorWidth
+            markerHeight: root.activeIndicatorHeight
+            fill: root.activeColor
+            dragging: root.draggedItem !== null
         }
 
         Rectangle {
@@ -366,9 +409,13 @@ Item {
             width: Appearance.px(22)
             height: Appearance.px(18)
             radius: Appearance.fullRadius
-            color: root.hoverItem?.selected
+            color: root.hoverItem === root.activeItem
                 ? Appearance.withAlpha(Appearance.barLayer0Text, 0.08)
                 : Appearance.barLayer1Hover
+            Behavior on color {
+                enabled: hoverIndicator.visible
+                ColorAnimation { duration: Appearance.fastDuration }
+            }
         }
 
         Row {
@@ -377,6 +424,7 @@ Item {
             z: 1
             anchors.centerIn: parent
             spacing: 0
+            onPositioningComplete: activeRefresh.restart()
 
             Repeater {
                 id: workspaceRepeater
@@ -390,17 +438,36 @@ Item {
                     required property var model
                     readonly property bool onThisOutput:
                         model.output === root.outputName
+                    readonly property real workspaceId: Number(model.id)
+                    readonly property bool recent: root.recentIds.includes(workspaceId)
+                    property real highlight: recent ? 1 : 0
+                    Behavior on highlight {
+                        enabled: targetValue === 0 && !root.draggedItem && !root.dropping
+                        NumberAnimation {
+                            duration: Appearance.fastDuration
+                            easing.type: Easing.InOutQuad
+                        }
+                    }
                     readonly property bool workspaceActive: model.isActive
                     readonly property bool workspaceEmpty:
                         Number(model.activeWindowId) === 0
                     readonly property bool shouldShow: onThisOutput
                         && (ShellSettings.showEmptyWorkspaces
                             || !workspaceEmpty || workspaceActive)
-                    readonly property bool selected: workspaceActive
                     readonly property bool beingDragged:
                         root.draggedItem === workspaceDelegate
                     readonly property real dragShift:
                         root.workspaceDragShift(workspaceDelegate)
+
+                    // Follow the actual marker across interrupted switches and
+                    // drag shifts, independently of when the model changes roles.
+                    readonly property real markerInset: {
+                        if (!activeIndicator.visible || beingDragged || !shouldShow)
+                            return -width;
+                        const center = x + width / 2 + shift.x;
+                        return Math.min(center - activeIndicator.leftEdge,
+                            activeIndicator.rightEdge - center);
+                    }
 
                     visible: shouldShow
                     width: shouldShow ? root.delegateWidth : 0
@@ -410,11 +477,12 @@ Item {
                     opacity: beingDragged && root.dotIndicator ? 0.92 : 1
 
                     transform: Translate {
+                        id: shift
                         x: workspaceDelegate.beingDragged
                             ? root.dragOffset : workspaceDelegate.dragShift
 
                         Behavior on x {
-                            enabled: !workspaceDelegate.beingDragged
+                            enabled: !workspaceDelegate.beingDragged && !root.dropping
                             NumberAnimation {
                                 duration: Appearance.fastDuration
                                 easing.type: Easing.OutCubic
@@ -435,6 +503,11 @@ Item {
                         }
                     }
 
+                    onDragShiftChanged: {
+                        if (root.activeItem === workspaceDelegate)
+                            activeRefresh.restart();
+                    }
+                    onWorkspaceIdChanged: activeRefresh.restart()
                     onWorkspaceActiveChanged: activeRefresh.restart()
                     onOnThisOutputChanged: activeRefresh.restart()
                     onShouldShowChanged: activeRefresh.restart()
@@ -460,23 +533,6 @@ Item {
                     }
 
                     Rectangle {
-                        // If Niri resets/replaces model rows during a reorder,
-                        // draw the active state from the delegate's own role
-                        // until activeRefresh resolves the global indicator to
-                        // this new item. It occupies the exact same geometry,
-                        // so the handoff is invisible.
-                        anchors.centerIn: parent
-                        visible: workspaceDelegate.workspaceActive
-                            && !workspaceDelegate.beingDragged
-                            && (!activeIndicator.visible
-                                || root.activeItem !== workspaceDelegate)
-                        width: root.activeIndicatorWidth
-                        height: root.activeIndicatorHeight
-                        radius: Appearance.fullRadius
-                        color: root.activeColor
-                    }
-
-                    Rectangle {
                         id: compactMarker
 
                         visible: root.dotIndicator
@@ -484,23 +540,17 @@ Item {
                         width: Appearance.px(8)
                         height: Appearance.px(8)
                         radius: Appearance.fullRadius
-                        color: workspaceDelegate.model.isUrgent
-                            ? Appearance.barTertiary
-                            : workspaceDelegate.selected
-                                    && !workspaceDelegate.beingDragged
-                                ? "transparent"
-                                    : workspaceDelegate.beingDragged
-                                        ? Appearance.barPrimaryContainerText
-                                        : Appearance.barSubtext
-
-                        Behavior on color {
-                            ColorAnimation {
-                                duration: Appearance.fastDuration
-                            }
-                        }
+                        color: workspaceDelegate.model.isUrgent ? Appearance.barTertiary
+                            : workspaceDelegate.beingDragged ? Appearance.barPrimaryContainerText
+                            : workspaceDelegate.recent ? Appearance.barSecondaryContainerText
+                            : Appearance.barSubtext
+                        opacity: !visible || workspaceDelegate.model.isUrgent ? 1
+                            : Math.max(0, Math.min(1, -workspaceDelegate.markerInset / width))
+                        scale: 0.6 + 0.4 * opacity
                     }
 
                     BarLabel {
+                        id: number
                         anchors.centerIn: parent
                         visible: !root.dotIndicator
                         rotation: root.verticalPresentation ? -90 : 0
@@ -509,14 +559,40 @@ Item {
                         elide: Text.ElideRight
                         text: model.name || model.index
                         color: workspaceDelegate.beingDragged ? root.raisedNumberColor
-                            : workspaceDelegate.selected ? root.numberColor
+                            : workspaceDelegate.markerInset >= width / 2 ? root.numberColor
                             : root.draggedItem === null && root.hoverItem === workspaceDelegate
                                 ? root.activeColor
-                                : (model.isUrgent ? Appearance.barTertiary : root.idleNumberColor)
+                            : model.isUrgent ? Appearance.barTertiary
+                            : workspaceDelegate.workspaceEmpty ? root.emptyNumberColor
+                            : workspaceDelegate.recent ? Appearance.barSecondaryContainerText
+                            : root.idleNumberColor
                         font {
                             family: Appearance.fontFamily
                             pixelSize: Appearance.fontSize + Appearance.px(1)
                             weight: Font.Bold
+                        }
+                    }
+
+                    // Wipe the foreground along the moving edge. Keep the text
+                    // on the native scene graph, including at fractional scales.
+                    Item {
+                        visible: number.visible && !workspaceDelegate.beingDragged
+                            && Math.abs(workspaceDelegate.markerInset) < number.width / 2
+                        clip: true
+                        x: visible ? activeIndicator.leftEdge - workspaceDelegate.x - shift.x : 0
+                        width: visible ? activeIndicator.rightEdge - activeIndicator.leftEdge : 0
+                        height: parent.height
+
+                        BarLabel {
+                            x: number.x - parent.x
+                            y: number.y
+                            width: number.width
+                            rotation: number.rotation
+                            horizontalAlignment: number.horizontalAlignment
+                            elide: number.elide
+                            text: number.text
+                            font: number.font
+                            color: root.numberColor
                         }
                     }
 
