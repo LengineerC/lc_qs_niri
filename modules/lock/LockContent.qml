@@ -16,9 +16,20 @@ Item {
     readonly property bool showCards: width >= Appearance.px(800)
         && height >= Appearance.px(480)
     readonly property int cardSpacing: Appearance.px(12)
+    // Interpolate in unscaled layout units, from the smallest three-column
+    // layout to a full-height desktop panel. Keep the compact layout intact.
+    readonly property real centerExpansion: showCards
+        ? Math.min(1, Math.max(0, height / Appearance.px(480) - 1)) : 0
+    function centerPx(base, expanded) {
+        return Appearance.px(base + (expanded - base) * centerExpansion);
+    }
+
     readonly property int clockSize: Math.max(Appearance.px(28),
-        Math.floor(Math.min(Appearance.px(96), height * 0.16,
+        Math.floor(Math.min(centerPx(96, 132), height * 0.16,
             (showCards ? width * 0.35 : width) / (ShellSettings.use12HourClock ? 3.7 : 3))))
+    readonly property int inputFontSize: Appearance.fontSize
+        + Math.round(Appearance.px(4) * centerExpansion)
+    readonly property int inputIconSize: centerPx(18, 22)
 
     function forceAuthFocus() {
         passwordInput.forceActiveFocus();
@@ -65,7 +76,7 @@ Item {
             Layout.preferredWidth: root.width * 0.38
             Layout.fillWidth: true
             Layout.fillHeight: true
-            spacing: Appearance.px(root.showCards ? 10 : 4)
+            spacing: root.showCards ? root.centerPx(10, 16) : Appearance.px(4)
 
             Item { Layout.fillHeight: true }
 
@@ -125,16 +136,16 @@ Item {
                 elide: Text.ElideRight
                 font {
                     family: Appearance.fontFamily
-                    pixelSize: Appearance.px(root.showCards ? 21 : 17)
+                    pixelSize: root.showCards ? root.centerPx(21, 27) : Appearance.px(17)
                     weight: Font.DemiBold
                 }
             }
 
             UserAvatar {
                 Layout.alignment: Qt.AlignHCenter
-                Layout.topMargin: Appearance.px(root.showCards ? 26 : 6)
+                Layout.topMargin: root.showCards ? root.centerPx(26, 42) : Appearance.px(6)
                 implicitSize: Math.min(
-                    Appearance.px(112),
+                    root.centerPx(112, 152),
                     root.height * (root.showCards ? 0.19 : 0.15))
                 imageInset: Appearance.px(3)
             }
@@ -147,7 +158,7 @@ Item {
                 elide: Text.ElideRight
                 font {
                     family: Appearance.fontFamily
-                    pixelSize: Appearance.largeFontSize
+                    pixelSize: Appearance.fontSize + root.centerPx(3, 8)
                     weight: Font.DemiBold
                 }
             }
@@ -155,9 +166,9 @@ Item {
             Rectangle {
                 Layout.alignment: Qt.AlignHCenter
                 Layout.fillWidth: true
-                Layout.maximumWidth: Appearance.px(390)
-                Layout.topMargin: Appearance.px(root.showCards ? 18 : 6)
-                implicitHeight: Appearance.px(root.showCards ? 56 : 49)
+                Layout.maximumWidth: root.centerPx(390, 470)
+                Layout.topMargin: root.showCards ? root.centerPx(18, 28) : Appearance.px(6)
+                implicitHeight: root.showCards ? root.centerPx(56, 68) : Appearance.px(49)
                 radius: Appearance.fullRadius
                 color: passwordInput.activeFocus
                     ? Appearance.barLayer3 : Appearance.barLayer2
@@ -173,10 +184,10 @@ Item {
                 RowLayout {
                     anchors {
                         fill: parent
-                        leftMargin: Appearance.px(18)
-                        rightMargin: Appearance.px(7)
+                        leftMargin: root.centerPx(18, 22)
+                        rightMargin: root.centerPx(7, 10)
                     }
-                    spacing: Appearance.px(10)
+                    spacing: root.centerPx(10, 14)
 
                     AppText {
                         id: authStateIcon
@@ -189,7 +200,7 @@ Item {
                         font {
                             family: Appearance.iconFontFamily
                             weight: Font.Normal
-                            pixelSize: Appearance.px(18)
+                            pixelSize: root.inputIconSize
                         }
 
                         RotationAnimation on rotation {
@@ -219,7 +230,7 @@ Item {
                             ?.unlockInProgress ?? false)
                         font {
                             family: Appearance.fontFamily
-                            pixelSize: Appearance.fontSize
+                            pixelSize: root.inputFontSize
                             letterSpacing: Appearance.px(4)
                         }
 
@@ -246,14 +257,14 @@ Item {
                             elide: Text.ElideRight
                             font {
                                 family: Appearance.fontFamily
-                                pixelSize: Appearance.fontSize
+                                pixelSize: root.inputFontSize
                             }
                         }
                     }
 
                     Rectangle {
-                        implicitWidth: Appearance.px(39)
-                        implicitHeight: Appearance.px(39)
+                        implicitWidth: root.centerPx(39, 48)
+                        implicitHeight: implicitWidth
                         radius: Appearance.fullRadius
                         color: unlockArea.containsMouse
                             ? Appearance.barPrimary
@@ -269,7 +280,7 @@ Item {
                             font {
                                 family: Appearance.iconFontFamily
                                 weight: Font.Normal
-                                pixelSize: Appearance.px(18)
+                                pixelSize: root.inputIconSize
                             }
                         }
 
@@ -328,6 +339,7 @@ Item {
                     horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.Wrap
                     font.pixelSize: Appearance.smallFontSize
+                        + Math.round(Appearance.px(3) * root.centerExpansion)
                 }
             }
         }

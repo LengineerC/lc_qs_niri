@@ -12,6 +12,11 @@ Item {
     id: root
 
     property bool useBarPalette: true
+    required property bool panelOpen
+    // A reopen during the closing animation reuses the same visible item.
+    // Reacquire the search field when Niri returns focus to the bar.
+    readonly property bool searchReady: panelOpen && visible && Window.active
+    onSearchReadyChanged: if (searchReady) searchInput.forceActiveFocus()
 
     BarPalette {
         id: panelPalette

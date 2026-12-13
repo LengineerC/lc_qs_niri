@@ -153,7 +153,7 @@ cmake、ninja、C++20 编译器、Qt 6 Core/Qml/Quick/ShaderTools
 
 Launcher IPC 在当前显示器打开居中的 Spotlight。Dock 启动器也打开 Spotlight，
 Bar 左侧系统图标打开小型应用面板。
-剪切板和系统监视器仍是由 Niri 管理的普通独立窗口。
+剪切板快捷键和 IPC 直接展开当前显示器的 Bar 剪切板面板。系统监视器保留独立窗口。
 
 ### `launcher`
 
@@ -182,9 +182,9 @@ Bar 左侧系统图标打开小型应用面板。
 
 | 命令 | 说明 |
 | --- | --- |
-| `qs ipc call clipboard open` | 打开剪切板历史 |
-| `qs ipc call clipboard close` | 关闭剪切板历史 |
-| `qs ipc call clipboard toggle` | 切换剪切板窗口显示状态 |
+| `qs ipc call clipboard open` | 展开当前显示器的 Bar 剪切板面板 |
+| `qs ipc call clipboard close` | 收起剪切板面板 |
+| `qs ipc call clipboard toggle` | 切换 Bar 剪切板面板的显示状态 |
 | `qs ipc call clipboard visible` | 返回当前是否显示 |
 
 ### `systemMonitor`

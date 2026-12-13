@@ -377,6 +377,7 @@ Item {
         id: clipboardPanelComponent
 
         ClipboardPanel {
+            panelOpen: root.shown
             onCloseRequested: root.close()
         }
     }

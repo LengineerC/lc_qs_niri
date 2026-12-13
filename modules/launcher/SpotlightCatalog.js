@@ -59,7 +59,7 @@ const settings = [
 
 const actions = [
     ["monitor", "systemMonitor", "󰍛", "resources 资源 进程"],
-    ["clipboard-window", "clipboard", "󰅍", "clipboard 剪贴板"],
+    ["clipboard-panel", "clipboard", "󰅍", "clipboard 剪贴板"],
     ["overview", "spotlightOverview", "󰕰", "niri workspace 工作区"],
     ["power", "powerManagement", "󰚥", "battery TLP 电池"],
     ["light", "spotlightLight", "󰖙", "theme 主题"],

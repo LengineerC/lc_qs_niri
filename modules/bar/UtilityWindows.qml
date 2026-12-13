@@ -54,53 +54,6 @@ Scope {
     }
 
     ManagedWindow {
-        id: clipboardWindow
-
-        title: "QuickShell " + I18n.tr("clipboard")
-        width: Math.min((screen?.width || Appearance.px(560) / 0.72) * 0.72,
-            Appearance.px(560))
-        height: Math.min((screen?.height || Appearance.px(640) / 0.82) * 0.82,
-            Appearance.px(640))
-        minimumWidth: Appearance.px(430)
-        minimumHeight: Appearance.px(400)
-
-        Loader {
-            anchors.fill: parent
-            active: clipboardWindow.visible
-            sourceComponent: ClipboardPanel {
-                useBarPalette: ShellSettings.barFrostedGlass
-                onCloseRequested: clipboardWindow.closeWindow()
-            }
-        }
-
-        Shortcut {
-            sequence: "Escape"
-            enabled: clipboardWindow.visible
-            onActivated: clipboardWindow.closeWindow()
-        }
-
-        IpcHandler {
-            target: "clipboard"
-
-            function open(): void {
-                clipboardWindow.openWindow();
-            }
-
-            function close(): void {
-                clipboardWindow.closeWindow();
-            }
-
-            function toggle(): void {
-                clipboardWindow.toggleWindow();
-            }
-
-            function visible(): bool {
-                return clipboardWindow.visible;
-            }
-        }
-    }
-
-    ManagedWindow {
         id: systemMonitorWindow
 
         title: "QuickShell " + I18n.tr("systemMonitor")

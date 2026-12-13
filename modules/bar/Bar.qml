@@ -2,17 +2,60 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Wayland
 import qs.common
 import qs.modules.sidebar
 import qs.services
 
 Scope {
+    id: root
+
+    function showClipboard(toggle) {
+        const focused = Object.values(NiriService.workspaceStates).find(ws => ws.is_focused);
+        const target = bars.instances.find(bar => bar.modelData?.name === focused?.output)
+            ?? bars.instances[0];
+        if (!target || NiriService.overviewOpen)
+            return;
+        for (const bar of bars.instances) {
+            if (bar !== target && bar.panelHost.clipboardPanelShown)
+                bar.panelHost.closePopup();
+        }
+        if (toggle && target.panelHost.clipboardPanelShown) {
+            target.panelHost.closePopup();
+        } else {
+            target.keyboardPopup = true;
+            target.panelHost.openClipboardPanel();
+        }
+    }
+
+    IpcHandler {
+        target: "clipboard"
+
+        function open(): void { root.showClipboard(false); }
+        function toggle(): void { root.showClipboard(true); }
+        function close(): void {
+            for (const bar of bars.instances) {
+                if (bar.panelHost.clipboardPanelShown)
+                    bar.panelHost.closePopup();
+            }
+        }
+        function visible(): bool {
+            return bars.instances.some(bar => bar.panelHost.clipboardPanelShown);
+        }
+    }
+
     Variants {
+        id: bars
         model: Quickshell.screens.filter(screen => screen && screen.name)
 
         PanelWindow {
             id: barWindow
+
+            readonly property alias panelHost: barContent
+            // Keep focus through a switch to another page of the same popup.
+            // Dropping it mid-switch would trigger the focus dismissal timer.
+            property bool keyboardPopup: false
 
             required property ShellScreen modelData
             // Translate the Bar body out of view without changing the stable
@@ -57,11 +100,14 @@ Scope {
 
             WlrLayershell.layer: WlrLayer.Top
             WlrLayershell.namespace: "quickshell:bar"
-            WlrLayershell.keyboardFocus:
-                    NiriService.overviewProgress <= 0
-                    && (barContent.popupShown
-                        || barContent.barContainsMouse)
-                ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+            // Niri only grants OnDemand focus on a click or a newly mapped
+            // surface. An IPC-opened clipboard needs the existing bar to
+            // receive typing immediately, including input method events.
+            WlrLayershell.keyboardFocus: NiriService.overviewProgress > 0
+                ? WlrKeyboardFocus.None
+                : keyboardPopup ? WlrKeyboardFocus.Exclusive
+                : barContent.popupShown || barContent.barContainsMouse
+                    ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
             // QuickShell 0.3's ext-background-effect support lets the
             // compositor blur only these visible shapes even though this
@@ -128,16 +174,34 @@ Scope {
                 id: overviewMask
             }
 
+            Shortcut {
+                sequence: "Escape"
+                enabled: barContent.clipboardPanelShown || barWindow.keyboardPopup
+                onActivated: barContent.closePopup()
+            }
+
             MouseArea {
                 anchors.fill: parent
-                onClicked: forceActiveFocus()
+                acceptedButtons: barWindow.keyboardPopup ? Qt.AllButtons : Qt.LeftButton
+                onPressed: mouse => {
+                    if (!barWindow.keyboardPopup)
+                        return;
+                    const panel = barContent.popupMask;
+                    const bar = barContent.barMask;
+                    if (!panel.contains(mapToItem(panel, mouse.x, mouse.y))
+                            && !bar.contains(mapToItem(bar, mouse.x, mouse.y)))
+                        barContent.closePopup();
+                }
+                onClicked: if (!barWindow.keyboardPopup) forceActiveFocus()
             }
 
             // Do not disable the whole Qt Quick subtree during overview.
             // Swap the Wayland input region instead, then restore a fresh,
             // fixed-coordinate mask after the slide-in animation completes.
+            // Exclusive focus cannot detect an outside click via focus loss.
+            // Only capture that click while the shortcut panel is active.
             mask: NiriService.overviewProgress > 0
-                ? overviewMask : normalMask
+                ? overviewMask : keyboardPopup ? null : normalMask
 
             Timer {
                 id: focusDismissTimer
@@ -156,10 +220,17 @@ Scope {
             }
 
             Connections {
+                target: SettingsLauncher
+                enabled: barWindow.keyboardPopup
+                function onOpenRequested() { barContent.closePopup(); }
+            }
+
+            Connections {
                 target: barContent
 
                 function onPopupShownChanged() {
                     if (!barContent.popupShown) {
+                        barWindow.keyboardPopup = false;
                         focusDismissTimer.stop();
                         return;
                     }

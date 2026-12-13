@@ -30,6 +30,7 @@ Item {
     signal sidebarRequested
     property bool trayExpanded: false
     readonly property Item notificationAnchor: notificationModule
+    readonly property Item clipboardAnchor: clipboardModule
     readonly property var activeWindow: NiriService.activeWindowForOutput(outputName)
     signal popupRequested(Item target, string page)
 
@@ -203,6 +204,7 @@ Item {
                     onActivated: root.popupRequested(this, "notifications")
                 }
                 ClipboardModule {
+                    id: clipboardModule
                     anchors.horizontalCenter: parent.horizontalCenter
                     height: Appearance.px(30)
                     onActivated: root.popupRequested(this, "clipboard")

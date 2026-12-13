@@ -341,7 +341,7 @@ Item {
         }
         const destinations = {
             monitor: ["systemMonitor", "open"],
-            "clipboard-window": ["clipboard", "open"],
+            "clipboard-panel": ["clipboard", "open"],
             "open-settings": ["settingsWindow", "open"]
         };
         const target = destinations[action] ?? ["settingsWindow", action];

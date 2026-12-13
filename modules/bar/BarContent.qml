@@ -32,6 +32,7 @@ Item {
     readonly property bool barContainsMouse: barHover.hovered && (vertical ? barHover.point.position.x >= barX && barHover.point.position.x < barX + Appearance.barHeight : barHover.point.position.y >= barY && barHover.point.position.y < barY + Appearance.barHeight)
     readonly property bool popupShown: popup.shown
     readonly property bool popupContainsMouse: popup.pointerInside
+    readonly property bool clipboardPanelShown: popup.shown && popup.page === "clipboard"
     readonly property bool notificationPanelShown: popup.shown && popup.page === "notifications"
     readonly property bool sidebarShown: LeftSidebarService.shown && LeftSidebarService.targetOutputName === root.outputName
     readonly property bool hostWindowActive: Window.active
@@ -79,6 +80,12 @@ Item {
         popup.showFor(target, pageName);
     }
 
+    function openClipboardPanel() {
+        if (clipboardPanelShown)
+            return;
+        showPopup(vertical ? verticalContent.clipboardAnchor : clipboardModule, "clipboard");
+    }
+
     function handleNotificationPanelAction(action, targetOutputName) {
         const targetsThisBar = targetOutputName === root.outputName;
 
@@ -102,7 +109,9 @@ Item {
     }
 
     function requestHostWindowFocus() {
-        root.forceActiveFocus(Qt.MouseFocusReason);
+        // A fast reopen can reuse the still-visible clipboard search field.
+        if (!clipboardPanelShown)
+            root.forceActiveFocus(Qt.MouseFocusReason);
         Window.window?.requestActivate();
     }
 
