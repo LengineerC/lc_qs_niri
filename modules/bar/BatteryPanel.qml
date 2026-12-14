@@ -12,6 +12,8 @@ Item {
 
     signal closeRequested
 
+    Component.onCompleted: BatteryService.refreshBattery()
+
     readonly property color accent: BatteryService.low ? Appearance.barError : Appearance.barPrimary
     readonly property string remaining: BatteryService.formatTime()
     readonly property string status: {

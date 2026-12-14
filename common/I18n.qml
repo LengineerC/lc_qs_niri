@@ -698,6 +698,8 @@ Singleton {
         discharging: ["放电", "DSG"],
         empty: ["耗尽", "EMPTY"],
         fullyCharged: ["满电", "FULL"],
+        chargeLimitShort: ["限充", "LIM"],
+        chargeLimitReached: ["已达充电上限", "Charge limit reached"],
         pendingCharge: ["待充", "P-CHG"],
         pendingDischarge: ["待放", "P-DSG"],
         pluggedIn: ["接电", "AC"],
