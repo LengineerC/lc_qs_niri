@@ -1080,7 +1080,7 @@ Item {
                         readonly property bool selected:
                             index === resultList.currentIndex
                         readonly property bool highlighted:
-                            selected || resultArea.containsMouse
+                            selected || resultHover.hovered
 
                         width: resultList.width
                             - (resultList.contentHeight > resultList.height
@@ -1088,7 +1088,7 @@ Item {
                         height: Appearance.px(modelData.kind === "copy" ? 68 : 54)
                         radius: Appearance.px(13)
                         color: selected ? root.selectedColor
-                            : resultArea.containsMouse
+                            : resultHover.hovered
                                 ? root.hoveredColor
                                 : root.idleResultColor
 
@@ -1111,8 +1111,8 @@ Item {
                                 visible: resultDelegate.modelData.kind === "app"
                                 iconSize: Appearance.px(38)
                                 iconName: resultDelegate.modelData.icon || ""
-                                hovered: resultArea.containsMouse
-                                pressed: resultArea.pressed
+                                hovered: resultHover.hovered
+                                pressed: resultTap.pressed
                             }
 
                             Image {
@@ -1180,14 +1180,18 @@ Item {
 
                         }
 
-                        MouseArea {
-                            id: resultArea
-                            anchors.fill: parent
-                            hoverEnabled: true
+                        HoverHandler {
+                            id: resultHover
                             cursorShape: Qt.PointingHandCursor
+                        }
+
+                        TapHandler {
+                            id: resultTap
+                            // Share the press with SpotlightAppDrag until a drag starts.
+                            gesturePolicy: TapHandler.DragThreshold
                             acceptedButtons: Qt.LeftButton | Qt.RightButton
-                            onClicked: event => {
-                                if (event.button === Qt.RightButton) {
+                            onTapped: (point, button) => {
+                                if (button === Qt.RightButton) {
                                     if (["file", "folder", "clipboard"].includes(resultDelegate.modelData.kind))
                                         context.popup();
                                 } else {
