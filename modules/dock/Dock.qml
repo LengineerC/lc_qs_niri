@@ -492,7 +492,7 @@ Scope {
             }
 
             Timer {
-                interval: 240
+                interval: 500
                 running: dockWindow.visible && dockWindow.autoHide && dockWindow.edgeRevealed
                     && !dockWindow.keepRevealed
                 onTriggered: dockWindow.edgeRevealed = false
@@ -520,7 +520,7 @@ Scope {
 
             Timer {
                 id: previewClose
-                interval: 260
+                interval: 200
                 onTriggered: if (!preview.pointerInside) dockWindow.closePreview()
             }
 
