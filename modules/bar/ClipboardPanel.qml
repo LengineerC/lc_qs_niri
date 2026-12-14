@@ -266,7 +266,7 @@ Item {
                             required property var modelData
                             required property int index
                             readonly property bool selected: index === historyList.currentIndex
-                            readonly property bool isImage: modelData.kind === "image"
+                            readonly property bool isImage: modelData.imageUrls.length > 0
                             readonly property color ink: selected
                                 ? panelPalette.primaryContainerText : panelPalette.layer0Text
 
@@ -329,24 +329,35 @@ Item {
                                         Layout.preferredHeight: item?.implicitHeight ?? Appearance.px(134)
                                         active: historyEntry.isImage
                                         visible: active
-                                        sourceComponent: Item {
-                                            readonly property real ratio: preview.implicitWidth / Math.max(1, preview.implicitHeight)
-                                            implicitHeight: Math.min(Appearance.px(134), width / Math.max(0.01, ratio))
-                                            ClippingRectangle {
-                                                width: Math.min(parent.width, parent.height * parent.ratio)
-                                                height: parent.height
-                                                radius: Appearance.fieldRadius
-                                                color: "transparent"
+                                        sourceComponent: Row {
+                                            id: previews
+                                            spacing: Appearance.spacingTiny
+                                            readonly property int count: historyEntry.modelData.imageUrls.length
+                                            readonly property real cellWidth: Math.max(1,
+                                                (width - spacing * (count - 1)) / count)
 
-                                                Image {
-                                                    id: preview
-                                                    anchors.fill: parent
-                                                    source: "file://" + historyEntry.modelData.path
-                                                    asynchronous: true
-                                                    cache: false
-                                                    fillMode: Image.PreserveAspectFit
-                                                    sourceSize.width: Appearance.px(460)
-                                                    sourceSize.height: Appearance.px(150)
+                                            Repeater {
+                                                model: historyEntry.modelData.imageUrls
+                                                delegate: ClippingRectangle {
+                                                    id: thumbnail
+                                                    required property string modelData
+                                                    readonly property real ratio: preview.implicitWidth
+                                                        / Math.max(1, preview.implicitHeight)
+                                                    height: Math.min(Appearance.px(134), previews.cellWidth / Math.max(0.01, ratio))
+                                                    width: Math.min(previews.cellWidth, height * ratio)
+                                                    radius: Appearance.fieldRadius
+                                                    color: "transparent"
+
+                                                    Image {
+                                                        id: preview
+                                                        anchors.fill: parent
+                                                        source: thumbnail.modelData
+                                                        asynchronous: true
+                                                        cache: false
+                                                        fillMode: Image.PreserveAspectFit
+                                                        sourceSize.width: Appearance.px(460)
+                                                        sourceSize.height: Appearance.px(150)
+                                                    }
                                                 }
                                             }
                                         }
@@ -358,7 +369,9 @@ Item {
                                             const entry = historyEntry.modelData;
                                             const time = entry.timestamp
                                                 ? I18n.locale.toString(new Date(entry.timestamp * 1000), "MM-dd HH:mm") : "";
-                                            return [time, root.formatSize(entry.size)].filter(Boolean).join("   ·   ");
+                                            const detail = historyEntry.isImage && entry.kind === "text"
+                                                ? entry.preview : root.formatSize(entry.size);
+                                            return [time, detail].filter(Boolean).join("   ·   ");
                                         }
                                         color: historyEntry.selected ? historyEntry.ink : panelPalette.layer1Text
                                         font.pixelSize: Appearance.smallFontSize

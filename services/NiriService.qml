@@ -276,7 +276,7 @@ Singleton {
 
         const desktop = DesktopEntries.byId(query)
             ?? DesktopEntries.heuristicLookup(query);
-        return desktop?.icon ? Quickshell.iconPath(desktop.icon) : "";
+        return desktop?.icon ? AppIcons.source(desktop.icon) : "";
     }
 
     function activeWindowForOutput(outputName) {

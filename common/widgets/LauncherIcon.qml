@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Effects
-import Quickshell
 import Quickshell.Widgets
 import qs.common
 
@@ -21,7 +20,7 @@ Item {
 
     IconImage {
         anchors.fill: parent
-        source: Quickshell.iconPath(root.iconName, "application-x-executable")
+        source: AppIcons.source(root.iconName)
         asynchronous: true
         opacity: ShellSettings.monochromeAppIconsActive
             ? Appearance.monochromeAppIconOpacity : 1

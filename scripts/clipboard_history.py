@@ -9,9 +9,12 @@ from pathlib import Path
 import subprocess
 import sys
 import time
+from urllib.parse import unquote, urlsplit
 
 
 PREVIEW_BYTES = 32768
+IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".avif",
+                  ".heic", ".heif", ".tif", ".tiff", ".svg", ".jxl"}
 
 
 @contextmanager
@@ -144,6 +147,30 @@ def capture(directory, max_bytes, max_entries):
     print("changed", flush=True)
 
 
+def local_images(text):
+    """Recognize local URI lists without changing the stored copy/paste payload."""
+    lines = [line for line in text.splitlines() if line and not line.startswith("#")]
+    if lines and lines[0] in ("copy", "cut"):
+        lines.pop(0)
+    images = []
+    for line in lines:
+        if not line.startswith("file://"):
+            return []
+        try:
+            url = urlsplit(line)
+            if url.netloc not in ("", "localhost") or url.query or url.fragment:
+                return []
+            path = Path(unquote(url.path, errors="strict"))
+            if not path.is_absolute() or path.suffix.lower() not in IMAGE_SUFFIXES:
+                return []
+            if not path.is_file():
+                return []
+        except (OSError, ValueError):
+            return []
+        images.append(path)
+    return images
+
+
 def list_entries(directory):
     directory.mkdir(parents=True, exist_ok=True)
     for metadata_path in history_files(directory):
@@ -154,11 +181,16 @@ def list_entries(directory):
         if not data_path.exists():
             continue
         if metadata.get("kind") == "text":
-            preview = data_path.read_bytes()[:PREVIEW_BYTES].decode(
-                "utf-8", "replace"
-            )
+            with data_path.open("rb") as stream:
+                data = stream.read(PREVIEW_BYTES + 1)
+            preview = data[:PREVIEW_BYTES].decode("utf-8", "replace")
+            images = local_images(preview) if len(data) <= PREVIEW_BYTES else []
+            if images:
+                preview = ", ".join(image.name for image in images)
         else:
             preview = ""
+            images = [data_path] if metadata.get("kind") == "image" else []
+        metadata["imageUrls"] = [image.absolute().as_uri() for image in images[:3]]
         metadata["preview"] = preview
         metadata["path"] = str(data_path)
         print(json.dumps(metadata, ensure_ascii=False), flush=True)

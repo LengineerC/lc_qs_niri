@@ -110,6 +110,8 @@ PanelWindow {
 
                 required property string modelData
                 readonly property var windowInfo: root.windows.find(window => String(window.id) === modelData)
+                // Keep the one-shot capture independent of title and focus updates.
+                readonly property bool captureActive: root.visible && !!windowInfo
                 width: root.thumbnailWidth
                 height: thumbnails.height
                 hoverEnabled: true
@@ -163,6 +165,7 @@ PanelWindow {
                         anchors.fill: parent
                         fillMode: Image.PreserveAspectFit
                         asynchronous: true
+                        retainWhileLoading: true
                         cache: false
                     }
                 }
@@ -171,7 +174,7 @@ PanelWindow {
                     command: ["bash", Quickshell.shellPath("scripts/dock-preview.sh"), tile.modelData,
                         String(Math.min(640, Math.round(root.thumbnailWidth * 2))),
                         String(Math.min(480, Math.round(root.cardHeight * 2)))]
-                    running: root.visible && !!tile.windowInfo
+                    running: tile.captureActive
                     stdout: StdioCollector {
                         id: thumbnailOutput
                     }

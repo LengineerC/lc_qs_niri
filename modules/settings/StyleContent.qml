@@ -13,6 +13,9 @@ Item {
 
     signal closeRequested
 
+    // Recheck on entry in case the filesystem missed a directory notification.
+    Component.onCompleted: WallpaperService.refresh()
+
     component PanelText: AppText {
         color: SettingsPalette.layer1Text
         font {

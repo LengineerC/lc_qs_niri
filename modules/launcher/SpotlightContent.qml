@@ -189,7 +189,7 @@ Item {
                 .filter(entry => Catalog.matches([entry.preview, entry.mime], query))
                 .map(entry => Object.assign(row("clipboard", entry.preview
                     || I18n.tr("spotlightImage"), entry.mime, "󰅍", entry.id), {
-                        imagePath: entry.kind === "image" ? entry.path : "",
+                        imageUrl: entry.imageUrls[0] ?? "",
                         genericName: detailedClipboard
                             ? [entry.mime, Math.ceil(entry.size / 1024) + " KiB",
                                 entry.timestamp ? new Date(entry.timestamp * 1000).toLocaleString() : ""]
@@ -1116,11 +1116,10 @@ Item {
                             }
 
                             Image {
-                                visible: !!resultDelegate.modelData.imagePath
+                                visible: !!resultDelegate.modelData.imageUrl
                                 Layout.preferredWidth: Appearance.px(38)
                                 Layout.preferredHeight: Appearance.px(38)
-                                source: visible ? "file://" + resultDelegate.modelData.imagePath
-                                    .split("/").map(encodeURIComponent).join("/") : ""
+                                source: resultDelegate.modelData.imageUrl ?? ""
                                 sourceSize.width: Appearance.px(76)
                                 sourceSize.height: Appearance.px(76)
                                 fillMode: Image.PreserveAspectFit
@@ -1129,7 +1128,7 @@ Item {
 
                             AppText {
                                 visible: resultDelegate.modelData.kind !== "app"
-                                    && !resultDelegate.modelData.imagePath
+                                    && !resultDelegate.modelData.imageUrl
                                 Layout.preferredWidth: Appearance.px(38)
                                 horizontalAlignment: Text.AlignHCenter
                                 text: resultDelegate.modelData.glyph ?? ""

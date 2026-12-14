@@ -59,12 +59,13 @@ Singleton {
     }
 
     function stripFileProtocol(path) {
-        return String(path).replace(/^file:\/\//, "");
+        const value = String(path);
+        return value.startsWith("file://") ? decodeURIComponent(value.slice(7)) : value;
     }
 
     function fileUrl(path) {
         const value = stripFileProtocol(path);
-        return value ? "file://" + value : "";
+        return value ? "file://" + value.split("/").map(encodeURIComponent).join("/") : "";
     }
 
     function load() {
@@ -72,13 +73,8 @@ Singleton {
     }
 
     function refresh() {
-        if (!directoryReady)
-            return;
-        if (scanProcess.running)
-            scanProcess.running = false;
-        scanProcess.items = [];
-        scanProcess.previews = ({});
-        scanProcess.running = true;
+        if (directoryReady)
+            scanDelay.restart();
     }
 
     function previewUrl(path) {
@@ -91,9 +87,10 @@ Singleton {
         const cleanPath = stripFileProtocol(path).replace(/\/+$/, "");
         if (!cleanPath)
             return;
-        ShellSettings.wallpaperDirectory = cleanPath;
-        directoryReady = false;
-        directoryProcess.running = true;
+        if (ShellSettings.wallpaperDirectory === cleanPath)
+            prepareDirectory();
+        else
+            ShellSettings.wallpaperDirectory = cleanPath;
     }
 
     function apply(path) {
@@ -171,34 +168,73 @@ Singleton {
         apply(wallpapers[index]);
     }
 
-    Component.onCompleted: directoryProcess.running = true
+    function prepareDirectory() {
+        directoryReady = false;
+        scanDelay.stop();
+        if (!directoryProcess.running) {
+            directoryProcess.requested = directory;
+            directoryProcess.running = true;
+        }
+    }
+
+    Component.onCompleted: prepareDirectory()
 
     Connections {
         target: ShellSettings
 
         function onWallpaperDirectoryChanged() {
-            root.directoryReady = false;
-            directoryProcess.running = true;
+            root.prepareDirectory();
         }
     }
 
     Process {
         id: directoryProcess
-        command: ["mkdir", "-p", root.directory, root.cacheDirectory]
-        onExited: {
-            root.directoryReady = true;
+        property string requested
+        command: ["mkdir", "-p", "--", requested, root.cacheDirectory]
+        onExited: exitCode => {
+            if (requested !== root.directory) {
+                root.prepareDirectory();
+                return;
+            }
+            root.directoryReady = exitCode === 0;
             root.refresh();
+        }
+    }
+
+    // Watch the directory itself without trying to read its contents as a file.
+    FileView {
+        path: root.directoryReady ? root.directory : ""
+        preload: false
+        watchChanges: true
+        printErrors: false
+        onFileChanged: root.refresh()
+    }
+
+    Timer {
+        id: scanDelay
+        interval: 250
+        onTriggered: {
+            if (scanProcess.running) {
+                scanProcess.refreshAgain = true;
+                return;
+            }
+            scanProcess.requested = root.directory;
+            scanProcess.items = [];
+            scanProcess.previews = ({});
+            scanProcess.running = true;
         }
     }
 
     Process {
         id: scanProcess
 
+        property string requested
+        property bool refreshAgain: false
         property var items: []
         property var previews: ({})
         command: [
             "python3", root.previewScriptPath, "scan",
-            root.directory, root.cacheDirectory
+            requested, root.cacheDirectory
         ]
         stdout: SplitParser {
             onRead: line => {
@@ -212,10 +248,20 @@ Singleton {
             }
         }
         onStarted: root.scanning = true
-        onExited: {
-            root.wallpapers = scanProcess.items;
-            root.previewPaths = Object.assign({}, scanProcess.previews);
+        onExited: exitCode => {
+            if (exitCode === 0 && requested === root.directory && root.directoryReady) {
+                const changed = items.length !== root.wallpapers.length
+                    || items.some((path, index) => path !== root.wallpapers[index]);
+                if (changed || items.some(path => previews[path] !== root.previewPaths[path]))
+                    root.previewPaths = previews;
+                if (changed)
+                    root.wallpapers = items;
+            }
             root.scanning = false;
+            if (refreshAgain) {
+                refreshAgain = false;
+                root.refresh();
+            }
         }
     }
 

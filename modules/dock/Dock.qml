@@ -110,8 +110,7 @@ Scope {
             // Hidden desktop entries can still supply artwork for running windows.
             if (appId && (entry?.synthetic || entry?.missing))
                 source = DesktopEntries.byId(appId)?.icon || source;
-            return source.startsWith("/") ? Qt.resolvedUrl("file://" + source)
-                : Quickshell.iconPath(source, "application-x-executable");
+            return AppIcons.source(source);
         }
         property bool holdReady: false
         property real pressPosition: 0

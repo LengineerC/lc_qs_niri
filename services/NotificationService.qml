@@ -707,11 +707,10 @@ Singleton {
             return Quickshell.iconPath("dialog-information");
         const appIcon = normaliseImageSource(entry.appIcon);
         if (appIcon)
-            return Quickshell.iconPath(appIcon,
-                "dialog-information");
+            return AppIcons.source(appIcon, "dialog-information");
         const desktop = desktopEntryFor(entry);
         return desktop?.icon
-            ? Quickshell.iconPath(desktop.icon, "dialog-information")
+            ? AppIcons.source(desktop.icon, "dialog-information")
             : Quickshell.iconPath("dialog-information");
     }
 

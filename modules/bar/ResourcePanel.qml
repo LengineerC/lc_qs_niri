@@ -637,10 +637,7 @@ Item {
                                                 processEntry.desktopEntry
                                                     !== null
                                             source: visible
-                                                ? Quickshell.iconPath(
-                                                    processEntry
-                                                        .desktopEntry.icon,
-                                                    "application-x-executable")
+                                                ? AppIcons.source(processEntry.desktopEntry.icon)
                                                 : ""
                                             opacity: ShellSettings
                                                     .monochromeAppIconsActive

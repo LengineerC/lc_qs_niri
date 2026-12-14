@@ -312,7 +312,9 @@ Scope {
                             width: Appearance.px(60)
                             height: width
                             visible: thumbnail.status !== Image.Ready
-                            source: icon.modelData.iconUrl || Quickshell.iconPath(icon.modelData.icon || "text-x-generic", true)
+                            source: icon.modelData.iconUrl || (icon.modelData.kind === "application"
+                                ? AppIcons.source(icon.modelData.icon, "")
+                                : Quickshell.iconPath(icon.modelData.icon || "text-x-generic", true))
                                 || Qt.resolvedUrl("icons/" + (icon.modelData.kind || "file") + ".svg")
                             sourceSize.width: width
                             sourceSize.height: height

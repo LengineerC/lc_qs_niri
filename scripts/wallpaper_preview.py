@@ -2,8 +2,8 @@
 
 import hashlib
 import json
-import os
 import pathlib
+import stat
 import subprocess
 import sys
 
@@ -51,15 +51,23 @@ def scan(directory: str, cache_directory: str) -> int:
     if not root.is_dir():
         return 0
 
-    files = [
-        item
-        for item in root.iterdir()
-        if item.is_file() and item.suffix.lower() in EXTENSIONS
-    ]
-    files.sort(key=lambda item: item.stat().st_mtime_ns, reverse=True)
+    files = []
+    for item in root.iterdir():
+        if item.suffix.lower() not in EXTENSIONS:
+            continue
+        try:
+            info = item.stat()
+        except OSError:
+            # An import or rename can remove a file during the scan.
+            continue
+        if stat.S_ISREG(info.st_mode):
+            files.append((info.st_mtime_ns, item))
+    files.sort(reverse=True)
 
-    for item in files:
+    for _, item in files:
         preview = preview_path(str(item), cache_directory)
+        if not preview and not item.is_file():
+            continue
         print(
             json.dumps(
                 {"path": str(item.resolve()), "preview": preview},
