@@ -9,6 +9,33 @@ function desktopKeys(entry) {
         .filter(key => key !== "");
 }
 
+function processNames(output) {
+    const names = new Set();
+    for (const line of output.split("\n")) {
+        const [comm, exe] = line.split("|");
+        if (!comm || !exe || exe === "-")
+            continue;
+        names.add(appKey(comm));
+        names.add(appKey(exe.split("/").pop()));
+    }
+    return names;
+}
+
+function matchesBackgroundApp(entry, names) {
+    if (desktopKeys(entry).some(key => names.has(key)))
+        return true;
+
+    const command = Array.from(entry.command ?? []);
+    let executable = appKey(command.shift()?.split("/").pop());
+    if (executable === "env") {
+        const program = command.find(arg => !arg.startsWith("-") && !arg.includes("="));
+        executable = appKey(program?.split("/").pop());
+    }
+    // Shared launchers say nothing about which application is running.
+    return !!executable && !/^(?:sh|bash|zsh|env|flatpak|snap|gtk-launch|java|python[\d.]*|electron\d*|node|wine(64)?|waydroid)$/.test(executable)
+        && names.has(executable);
+}
+
 function exactDesktop(entries, query) {
     return entries.find(entry => appKey(entry.id) === query)
         ?? entries.find(entry => appKey(entry.startupClass) === query)

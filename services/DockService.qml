@@ -4,6 +4,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Services.SystemTray
 import qs.common
 import "../modules/dock/DockMath.js" as DockMath
 
@@ -26,8 +27,19 @@ Singleton {
     property var pendingLaunches: ({})
     property string spotlightDragId: ""
 
+    readonly property var trayNames: {
+        const names = new Set();
+        for (const item of SystemTray.items.values) {
+            for (const value of [item.id, item.title, item.tooltipTitle]) {
+                if (value)
+                    names.add(DockMath.appKey(value));
+            }
+        }
+        return names;
+    }
+
     onItemsChanged: finishLaunches()
-    onFocusedWindowIdChanged: finishLaunches()
+    onTrayNamesChanged: finishLaunches()
 
     function itemForKey(key) {
         return items.find(item => item.key === key) ?? null;
@@ -88,50 +100,60 @@ Singleton {
         openNew(item);
     }
 
+    function hasWindowOrTray(item) {
+        return item.windows.length > 0 || DockMath.matchesBackgroundApp(item.entry, trayNames);
+    }
+
     function openNew(item) {
         if (!item?.entry?.execute)
             return;
 
-        const now = Date.now();
-        const previousLaunch = pendingLaunches[item.key];
-        const launch = {
-            existingWindows: item.windows.map(window => Number(window.id)),
-            previousFocus: Number(focusedWindowId),
-            bounceAt: previousLaunch?.bounceAt ?? now + 500,
-            showBounce: previousLaunch?.showBounce ?? false,
-            deadline: now + 10000
-        };
-        item.entry.execute();
-        pendingLaunches = Object.assign({}, pendingLaunches, { [item.key]: launch });
+        if (pendingLaunches[item.key] || hasWindowOrTray(item)) {
+            item.entry.execute();
+            return;
+        }
+
+        // Take a snapshot before execute() so the new process cannot match itself.
+        processCheck.requests.push(item.key);
+        if (!processCheck.running)
+            processCheck.running = true;
+    }
+
+    Process {
+        id: processCheck
+        property var requests: []
+        command: ["ps", "-x", "-ww", "--delimiter", "|", "-o", "comm=,exe="]
+        stdout: StdioCollector { id: processList }
+        onExited: exitCode => {
+            const names = DockMath.processNames(exitCode === 0 ? processList.text : "");
+            const keys = requests;
+            requests = [];
+            for (const key of keys) {
+                const item = root.itemForKey(key);
+                if (!item?.entry?.execute)
+                    continue;
+                if (!root.pendingLaunches[key] && !root.hasWindowOrTray(item)
+                        && !DockMath.matchesBackgroundApp(item.entry, names)) {
+                    root.pendingLaunches = Object.assign({}, root.pendingLaunches,
+                        { [key]: Date.now() + 10000 });
+                }
+                item.entry.execute();
+            }
+        }
     }
 
     function finishLaunches() {
         const launches = Object.entries(pendingLaunches ?? {});
-        if (launches.length === 0)
+        if (!launches.length)
             return;
-
         const now = Date.now();
-        const focused = Number(focusedWindowId);
-        const next = Object.assign({}, pendingLaunches);
-        let changed = false;
-
-        for (const [key, launch] of launches) {
+        const next = {};
+        for (const [key, deadline] of launches) {
             const item = itemForKey(key);
-            // Some single-instance apps open by focusing an existing window.
-            const arrived = item?.windows.some(window => {
-                const id = Number(window.id);
-                return !launch.existingWindows.includes(id)
-                    || (id === focused && id !== launch.previousFocus);
-            });
-            if (!item || arrived || now >= launch.deadline) {
-                delete next[key];
-                changed = true;
-            } else if (!launch.showBounce && now >= launch.bounceAt) {
-                next[key] = Object.assign({}, launch, { showBounce: true });
-                changed = true;
-            }
+            if (item && now < deadline && !hasWindowOrTray(item))
+                next[key] = deadline;
         }
-        if (changed)
+        if (Object.keys(next).length !== launches.length)
             pendingLaunches = next;
     }
 
@@ -165,11 +187,23 @@ Singleton {
         });
     }
 
+    onPendingLaunchesChanged: launchTimeout.schedule()
+
     Timer {
-        interval: 50
-        repeat: true
-        running: Object.keys(root.pendingLaunches).length > 0
-        onTriggered: root.finishLaunches()
+        id: launchTimeout
+        function schedule() {
+            stop();
+            const deadlines = Object.values(root.pendingLaunches);
+            if (deadlines.length) {
+                interval = Math.max(1, Math.min(...deadlines) - Date.now());
+                start();
+            }
+        }
+        onTriggered: {
+            root.finishLaunches();
+            if (!running)
+                schedule();
+        }
     }
 
     IpcHandler {

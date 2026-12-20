@@ -26,6 +26,22 @@ assert.equal(context.findDesktop(entries, 'files'), entries[1]);
 assert.equal(context.findDesktop(entries, 'org.gnome.Nautilus'), entries[1]);
 assert.equal(context.findDesktop(entries, 'org.gnome.Nautilus.desktop'), entries[1]);
 assert.equal(context.findDesktop([entries[0]], 'files'), null);
+
+const running = context.processNames([
+    'FlClash|/usr/lib/flclash/FlClash',
+    'electron39|/usr/bin/electron39',
+    'cc-switch|/usr/bin/cc-switch',
+    'long-executable|/opt/apps/long-executable-name',
+    'flatpak|/usr/bin/flatpak'
+].join('\n'));
+assert.equal(context.matchesBackgroundApp({id: 'flclash.desktop'}, running), true);
+assert.equal(context.matchesBackgroundApp({startupClass: 'CC-Switch'}, running), true);
+assert.equal(context.matchesBackgroundApp({command: ['/usr/bin/env', 'LANG=C', '/opt/apps/long-executable-name']}, running), true);
+assert.equal(context.matchesBackgroundApp({name: 'LocalSend'}, new Set(['localsend'])), true);
+assert.equal(context.matchesBackgroundApp({id: 'switch'}, running), false);
+assert.equal(context.matchesBackgroundApp({id: 'test', command: ['electron39', '/opt/test']}, running), false);
+assert.equal(context.matchesBackgroundApp({id: 'org.app.Example', command: ['flatpak', 'run', 'org.app.Example']}, running), false);
+
 assert.equal(context.isPinned(entries[1], ['firefox', 'files']), true);
 assert.deepEqual(Array.from(context.removePinned(
     ['firefox', 'files', 'org.gnome.Nautilus'], entries[1])), ['firefox']);

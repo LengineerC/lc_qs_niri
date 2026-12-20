@@ -96,7 +96,8 @@ Scope {
         readonly property bool pinned: item?.pinned ?? false
         readonly property var slot: dock.layout.slots[index]
         readonly property bool beingDragged: dock.draggedIcon === icon
-        readonly property bool bounceActive: (DockService.pendingLaunches[modelData]?.showBounce ?? false)
+        readonly property double bounceDeadline: DockService.pendingLaunches[modelData] ?? 0
+        readonly property bool bounceActive: bounceDeadline > 0
             && dock.visible && dock.acceptsDockInput && !beingDragged
         readonly property int bounceDuration: Math.max(90,
             Math.min(320, ShellSettings.dockAnimationDuration))
@@ -137,10 +138,12 @@ Scope {
 
         onEntered: dock.startHover(icon)
         onExited: dock.endHover(icon)
-        onBounceActiveChanged: {
-            if (bounceActive && !launchBounce.running)
-                launchBounce.start();
+        function startBounce() {
+            // Only start a full jump if it can land before the timeout.
+            if (bounceActive && Date.now() + 2 * bounceDuration <= bounceDeadline)
+                launchBounce.restart();
         }
+        onBounceActiveChanged: if (bounceActive && !launchBounce.running) startBounce()
         onWindowCountChanged: {
             if (containsMouse && windowCount > 0)
                 dock.startHover(icon);
@@ -215,10 +218,7 @@ Scope {
                 duration: icon.bounceDuration
                 easing.type: Easing.InQuad
             }
-            onFinished: {
-                if (icon.bounceActive)
-                    restart();
-            }
+            onFinished: icon.startBounce()
         }
 
         Image {
