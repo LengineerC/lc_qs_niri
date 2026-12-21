@@ -1,0 +1,27 @@
+// Standalone alternative to the Niri Matugen palette. KDL uses RRGGBBAA.
+layout {
+    tab-indicator {
+        active-color   "#ffffffd6"
+        inactive-color "#ffffff3d"
+        urgent-color   "#ffffff"
+    }
+
+    insert-hint {
+        color "#ffffff75"
+    }
+
+    focus-ring {
+        width 2
+        active-color   "#ffffffed"
+        inactive-color "#80808066"
+        urgent-color   "#ffffff"
+        active-gradient from="#fffffff5" to="#ddddddd4" angle=-135
+    }
+}
+
+recent-windows {
+    highlight {
+        active-color "#ffffff90"
+        urgent-color "#ffffff9e"
+    }
+}

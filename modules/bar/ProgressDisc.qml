@@ -22,8 +22,8 @@ Item {
         inverted ? Appearance.barOnPrimary : warning ? Appearance.barError : Appearance.barPrimary, 1)
     readonly property color iconColor: Appearance.withAlpha(
         warning ? Appearance.barOnError : Appearance.barOnPrimary, 1)
-    readonly property color trackColor:
-        Appearance.withAlpha(Appearance.mix(fillColor, iconColor, 0.30), 0.78)
+    readonly property color trackColor: Appearance.withAlpha(
+        Appearance.mix(fillColor, iconColor, 0.30), ShellSettings.barFrostedGlass ? 0.65 : 0.78)
 
     implicitWidth: implicitSize
     implicitHeight: implicitSize

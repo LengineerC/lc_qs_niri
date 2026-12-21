@@ -643,7 +643,7 @@ Scope {
                 transform: Translate { x: dockWindow.slideX; y: dockWindow.slideY }
                 radius: Appearance.normalRadius
                 color: ShellSettings.barFrostedGlass ? Appearance.barSurfaceColor : Appearance.layer2
-                border.width: 1
+                border.width: ShellSettings.barFrostedGlass ? 0 : 1
                 border.color: Appearance.barOutline
                 layer.enabled: ShellSettings.shadowEnabled
                 layer.effect: MultiEffect {

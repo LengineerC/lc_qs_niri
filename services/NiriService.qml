@@ -1,6 +1,7 @@
 pragma Singleton
 pragma ComponentBehavior: Bound
 
+import QtCore
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -28,6 +29,32 @@ Singleton {
     property string layoutError: ""
     readonly property bool layoutApplying: layoutProcess.running
     readonly property string overviewBackdropColor: String(Theme.palette.m3background)
+
+    // Only switch the dedicated Niri theme selector. Never overwrite a user's
+    // ordinary Matugen output or tie theme changes to workspace initialization.
+    FileView {
+        readonly property string header: "// Managed by lc_qs_niri: Niri theme selection.\n"
+        readonly property string themePath: ShellSettings.barFrostedGlass
+            ? Quickshell.shellPath("theme/niri-glass.kdl") : "matugen-material.kdl"
+        path: root.connected && ShellSettings.ready
+            ? decodeURIComponent(String(StandardPaths.writableLocation(StandardPaths.ConfigLocation))
+                .replace(/^file:\/\//, "")) + "/niri/matugen.kdl" : ""
+        atomicWrites: true
+        printErrors: false
+
+        function syncTheme() {
+            if (!loaded || !text().startsWith(header))
+                return;
+            const next = header + "include " + JSON.stringify(themePath) + " optional=true\n";
+            if (text() !== next)
+                setText(next);
+        }
+
+        onLoaded: Qt.callLater(syncTheme)
+        onThemePathChanged: if (loaded) Qt.callLater(syncTheme)
+        onSaved: Quickshell.execDetached(["niri", "msg", "action", "load-config-file"])
+        onSaveFailed: console.warn("Niri: cannot write theme selector", path)
+    }
 
     function applyLayout(value) {
         if (!connected || !ShellSettings.ready)

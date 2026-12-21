@@ -308,6 +308,17 @@ jpg、jpeg、png、webp
 
 点击色块打开内置选择器，可切换 HEX、RGB、HSL 和 HSV。主题微调和屏幕圆角还支持 RGBA，A 的取值为 0 到 1，八位 HEX 使用 Qt 的 `#AARRGGBB` 顺序。Matugen 源色只使用不透明颜色。左上角并排显示原色和新色，点击可还原。按回车确认，按 Esc 取消。
 
+### Niri 毛玻璃配色
+
+如果 Niri 的主配置已包含 `include "matugen.kdl"`，可以让 QS 随毛玻璃开关切换配色。先把现有的 `~/.config/niri/matugen.kdl` 保存为同目录下的 `matugen-material.kdl`，再将 Matugen 配置中仅 `[templates.niri]` 的 `output_path` 改为 `~/.config/niri/matugen-material.kdl`。在原来的 `matugen.kdl` 中写入以下两行并重载 QS。
+
+```kdl
+// Managed by lc_qs_niri: Niri theme selection.
+include "matugen-material.kdl" optional=true
+```
+
+QS 只管理带有上述标记的文件。开启毛玻璃时加载 `theme/niri-glass.kdl`，关闭时恢复最新的 Matugen 配色。切换配色不改写工作区或 Overview 设置。
+
 ### `theme`
 
 | 命令 | 说明 |
